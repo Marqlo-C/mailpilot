@@ -160,8 +160,9 @@ export function useResumeDraftSheet({
     const viewport = viewportRef.current;
     if (!viewport) return;
     const measure = () => {
+      // Reserve 2px to prevent subpixel float rounding from triggering a 1px horizontal scrollbar in Fit mode.
       const available =
-        viewport.clientWidth - RESUME_VIEWPORT_HORIZONTAL_PADDING_PX;
+        viewport.clientWidth - RESUME_VIEWPORT_HORIZONTAL_PADDING_PX - 2;
       if (available <= 0) return;
       setFitScale(available / SHEET_WIDTH);
     };

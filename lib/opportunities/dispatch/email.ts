@@ -40,7 +40,12 @@ import { buildOpportunityResumePreview } from "./resume";
  */
 export async function prepareOpportunityDraft(
   accountId: string,
-  opportunityId: string
+  opportunityId: string,
+  options?: {
+    /** Explicit user-initiated Rewrite — bump temperature, vary wording, and surface LLM errors. */
+    forceRewrite?: boolean;
+    previousDraftBody?: string | null;
+  }
 ): Promise<{ subject: string; body: string; recipient: string | null }> {
   const account = await prisma.account.findUnique({
     where: { id: accountId },
@@ -69,6 +74,23 @@ export async function prepareOpportunityDraft(
       .join("\n")
   );
 
+  const rules = parseAccountRules(account?.settings?.rules);
+  const previousPlain = options?.previousDraftBody
+    ? htmlToPlainEmail(options.previousDraftBody).trim()
+    : "";
+  // Extract only the first body line (after greeting) to ban repeating the same
+  // opening without pasting the whole prior draft (which primes 8B models to copy it).
+  const previousOpening = previousPlain
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .find((line) => line.length > 12 && !/^(hi|hey|hello|dear)\b/i.test(line))
+    ?.slice(0, 70);
+  const rewriteInstruction = options?.forceRewrite
+    ? previousOpening
+      ? `Write a genuinely fresh, distinct version with a different opening sentence, rhythm, and emphasis. Do NOT start with or paraphrase "${previousOpening}".`
+      : "Write a genuinely fresh, distinct version with a new opening sentence, rhythm, and emphasis."
+    : undefined;
+
   const draft = await draftContextualEmail({
     candidate: slim,
     profile,
@@ -81,11 +103,16 @@ export async function prepareOpportunityDraft(
     },
     inboundSnippet: context.inboundSnippet,
     inboundSubject,
+    customInstruction: rewriteInstruction,
+    temperature: options?.forceRewrite ? 0.85 : undefined,
+    throwOnFallback: Boolean(options?.forceRewrite),
     llmConfig: {
       provider: normalizeProvider(account?.settings?.llmProvider),
       localOllamaUrl: account?.settings?.localOllamaUrl,
       ollamaModel: account?.settings?.ollamaModel,
-      allowCloudFallback: parseAccountRules(account?.settings?.rules).allowCloudFallback,
+      allowCloudFallback: rules.allowCloudFallback,
+      accountId,
+      accountRules: rules,
     },
   });
 
@@ -159,6 +186,7 @@ export async function refineOpportunityDraft(
     .filter(Boolean)
     .join("\n---\n");
 
+  const rules = parseAccountRules(account?.settings?.rules);
   const draft = await draftContextualEmail({
     candidate: slim,
     profile,
@@ -172,11 +200,15 @@ export async function refineOpportunityDraft(
     inboundSnippet,
     inboundSubject,
     customInstruction: trimmed,
+    temperature: 0.5,
+    throwOnFallback: true,
     llmConfig: {
       provider: normalizeProvider(account?.settings?.llmProvider),
       localOllamaUrl: account?.settings?.localOllamaUrl,
       ollamaModel: account?.settings?.ollamaModel,
-      allowCloudFallback: parseAccountRules(account?.settings?.rules).allowCloudFallback,
+      allowCloudFallback: rules.allowCloudFallback,
+      accountId,
+      accountRules: rules,
     },
   });
 

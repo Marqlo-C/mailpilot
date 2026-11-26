@@ -30,6 +30,10 @@ export type DraftContextualEmailParams = {
   /** Original inbound email subject — used for deterministic `Re:` reply subjects. */
   inboundSubject?: string | null;
   customInstruction?: string;
+  /** Optional sampling temperature (e.g., 0.7 on explicit Rewrite for fresh variations). */
+  temperature?: number;
+  /** When true (explicit Rewrite/Refine), throw on LLM failure instead of returning static fallback text. */
+  throwOnFallback?: boolean;
   llmConfig: {
     provider: LlmProvider;
     localOllamaUrl?: string | null;
@@ -251,7 +255,7 @@ export async function draftContextualEmail(
     input.candidate.persona ??
     (input.profile ? await getCachedOrSynthesizePersona(input.profile, input.dbClient) : null);
 
-  const systemPrompt = persona
+  const baseSystemPrompt = persona
     ? `${CONTEXTUAL_DRAFT_SYSTEM_PROMPT}
 
 CANDIDATE PERSONA (mandatory — adapt voice; do not override with fake seniority):
@@ -259,6 +263,14 @@ CANDIDATE PERSONA (mandatory — adapt voice; do not override with fake seniorit
 - timelineContext: ${persona.timelineContext}
 - toneGuidance: ${persona.toneGuidance}`
     : CONTEXTUAL_DRAFT_SYSTEM_PROMPT;
+
+  const customInstr = input.customInstruction?.trim();
+  const systemPrompt = customInstr
+    ? `${baseSystemPrompt}
+
+REWRITE / REFINEMENT INSTRUCTION (mandatory — follow closely):
+${customInstr}`
+    : baseSystemPrompt;
 
   const result = await callLLMWithFallback({
     systemPrompt,
@@ -287,9 +299,15 @@ CANDIDATE PERSONA (mandatory — adapt voice; do not override with fake seniorit
     allowCloudFallback: input.llmConfig.allowCloudFallback,
     accountId: input.llmConfig.accountId,
     accountRules: input.llmConfig.accountRules,
+    temperature: input.temperature,
   });
 
   const parsed = result ? contextualDraftSchema.safeParse(result) : null;
+  if (!parsed?.success && input.throwOnFallback) {
+    throw new Error(
+      "Could not generate a new email draft from the AI model. Check your AI connection and try again."
+    );
+  }
   const rawBody = parsed?.success
     ? parsed.data.body
     : defaultBodyParagraphs({

@@ -151,6 +151,7 @@ export function ResumeDraftSheet({
             viewportRef={sheet.viewportRef}
             pagesContainerRef={sheet.pagesContainerRef}
             zoom={sheet.zoom}
+            fitMode={sheet.zoomChoice === "fit"}
             totalCanvasHeight={sheet.totalCanvasHeight}
             displayPages={sheet.displayPages}
             firstHeadingBlockId={sheet.firstHeadingBlockId}

@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useState, type ChangeEvent, type Ref } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { AlignLeft, MailOpen, Paperclip, Undo2, UserRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AttachmentChip } from "@/components/ui/composites/attachment-chip";
@@ -46,6 +54,97 @@ function parseRecipientField(raw: string): string {
   const parsed = parseFromHeader(trimmed);
   if (parsed?.email) return parsed.email;
   return trimmed.toLowerCase();
+}
+
+const FIELD_UNDO_GROUP_MS = 400;
+const FIELD_UNDO_LIMIT = 40;
+
+/**
+ * Per-field undo/redo for controlled `<input>` elements so `Cmd+Z` / `Ctrl+Z`
+ * inside `To` or `Subject` undoes that field and never leaks into the TipTap
+ * email body's document-level undo stack when the native input stack is empty.
+ */
+function useScopedFieldUndo(
+  value: string,
+  setValue: (next: string) => void,
+  resetKey: string
+) {
+  const pastRef = useRef<string[]>([]);
+  const futureRef = useRef<string[]>([]);
+  const lastValueRef = useRef(value);
+  const lastGroupAtRef = useRef(0);
+  const applyingRef = useRef(false);
+
+  useEffect(() => {
+    pastRef.current = [];
+    futureRef.current = [];
+    lastGroupAtRef.current = 0;
+    lastValueRef.current = value;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (applyingRef.current) {
+      applyingRef.current = false;
+      lastValueRef.current = value;
+      return;
+    }
+    const prev = lastValueRef.current;
+    if (prev === value) return;
+    const now = Date.now();
+    // Group rapid typing bursts; external replacements (e.g. AI rewrite) always push a step.
+    if (now - lastGroupAtRef.current > FIELD_UNDO_GROUP_MS || pastRef.current.length === 0) {
+      pastRef.current = [...pastRef.current.slice(-(FIELD_UNDO_LIMIT - 1)), prev];
+    }
+    lastGroupAtRef.current = now;
+    futureRef.current = [];
+    lastValueRef.current = value;
+  }, [value]);
+
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const isUndo = key === "z" && !event.shiftKey;
+      const isRedo =
+        (key === "z" && event.shiftKey) ||
+        (key === "y" && event.ctrlKey && !event.metaKey);
+      if (!isUndo && !isRedo) return;
+
+      // Always consume Cmd/Ctrl+Z so Chrome never falls through to undo the TipTap body.
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (isUndo) {
+        const prev = pastRef.current[pastRef.current.length - 1];
+        if (prev === undefined) return;
+        pastRef.current = pastRef.current.slice(0, -1);
+        futureRef.current = [lastValueRef.current, ...futureRef.current].slice(
+          0,
+          FIELD_UNDO_LIMIT
+        );
+        lastGroupAtRef.current = 0;
+        applyingRef.current = true;
+        setValue(prev);
+        return;
+      }
+
+      const next = futureRef.current[0];
+      if (next === undefined) return;
+      futureRef.current = futureRef.current.slice(1);
+      pastRef.current = [
+        ...pastRef.current.slice(-(FIELD_UNDO_LIMIT - 1)),
+        lastValueRef.current,
+      ];
+      lastGroupAtRef.current = 0;
+      applyingRef.current = true;
+      setValue(next);
+    },
+    [setValue]
+  );
+
+  return onKeyDown;
 }
 
 export function EmailEditorPanel({
@@ -122,6 +221,16 @@ export function EmailEditorPanel({
   const toDisplay = toFocused
     ? recipient
     : formatRecipientField(recipientName, recipient);
+  const handleToKeyDown = useScopedFieldUndo(
+    recipient,
+    setRecipient,
+    baselineRecipient
+  );
+  const handleSubjectKeyDown = useScopedFieldUndo(
+    subject,
+    setSubject,
+    baselineSubject
+  );
 
   const {
     editor,
@@ -246,6 +355,7 @@ export function EmailEditorPanel({
             onEditFocus?.();
           }}
           onBlur={() => setToFocused(false)}
+          onKeyDown={handleToKeyDown}
           onChange={(e) => setRecipient(parseRecipientField(e.target.value))}
           disabled={emailBusy}
           trailing={
@@ -269,6 +379,7 @@ export function EmailEditorPanel({
           aria-label="Subject"
           value={subject}
           onFocus={() => onEditFocus?.()}
+          onKeyDown={handleSubjectKeyDown}
           onChange={(e) => setSubject(e.target.value)}
           disabled={emailBusy}
           trailing={

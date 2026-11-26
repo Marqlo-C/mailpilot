@@ -136,6 +136,10 @@ export function useOpportunityDraftFlow({
   const emailBusy = refining || retrying;
 
   const activeOpportunityKey = open && opportunity ? opportunity.id : null;
+  const opportunityRef = useRef(opportunity);
+  useEffect(() => {
+    opportunityRef.current = opportunity;
+  }, [opportunity]);
   const [prevOpportunityKey, setPrevOpportunityKey] = useState<string | null>(
     null
   );
@@ -163,15 +167,15 @@ export function useOpportunityDraftFlow({
   }
 
   useEffect(() => {
-    if (!open || !opportunity) return;
+    if (!activeOpportunityKey) return;
 
     let cancelled = false;
     cancelAll();
 
     void (async () => {
       const [draftResult, resumeResult] = await Promise.all([
-        prepareOpportunityDraftForReview(opportunity.id),
-        getOpportunityResumeStateAction(opportunity.id),
+        prepareOpportunityDraftForReview(activeOpportunityKey),
+        getOpportunityResumeStateAction(activeOpportunityKey),
       ]);
       if (cancelled) return;
 
@@ -185,7 +189,9 @@ export function useOpportunityDraftFlow({
       } else {
         const nextSubject = draftResult.data.subject;
         const nextRecipient =
-          draftResult.data.recipient ?? opportunity.recipientEmail ?? "";
+          draftResult.data.recipient ??
+          opportunityRef.current?.recipientEmail ??
+          "";
         setSubject(nextSubject);
         setBaselineSubject(nextSubject);
         setEmailBodyFromPlain(setBody, draftResult.data.body);
@@ -218,18 +224,14 @@ export function useOpportunityDraftFlow({
       cancelled = true;
       cancelAll();
     };
-  }, [open, opportunity, cancelAll]);
+  }, [activeOpportunityKey, cancelAll]);
 
   const resumeHistory = useResumeDraftHistory();
   const clearResumeHistory = resumeHistory.clear;
 
   useEffect(() => {
-    if (!open || !opportunity) {
-      clearResumeHistory();
-      return;
-    }
     clearResumeHistory();
-  }, [open, opportunity, clearResumeHistory]);
+  }, [activeOpportunityKey, clearResumeHistory]);
 
   const applyResumeResult = useCallback((data: OpportunityResumePreview) => {
     setResume(data);
