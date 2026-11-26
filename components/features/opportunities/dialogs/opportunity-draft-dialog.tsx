@@ -106,17 +106,6 @@ export function OpportunityDraftDialog({
       setRefineTarget("email");
     }
   }, [setRefineTarget]);
-  const onResumeExpanded = useCallback(() => {
-    editEntryCameraApiRef.current?.onExpanded();
-  }, []);
-  const { onLayoutChanged: onSplitLayoutChanged } = useResumeEditSplit({
-    groupRef: splitGroupRef,
-    enabled: open && isDesktopSplit && flow.attachResume,
-    editMode: resumeEditMode,
-    onUserLayoutChanged: onLayoutChanged,
-    onExpanded: onResumeExpanded,
-  });
-
   const [emailToolbarEl, setEmailToolbarEl] = useState<HTMLDivElement | null>(
     null
   );
@@ -136,6 +125,19 @@ export function OpportunityDraftDialog({
     resumeToolbarEl,
     open && isDesktopSplit && flow.attachResume
   );
+
+  const onResumeExpanded = useCallback((expandedResumeWidthPx?: number) => {
+    editEntryCameraApiRef.current?.onExpanded(expandedResumeWidthPx);
+  }, []);
+  const { onLayoutChanged: onSplitLayoutChanged } = useResumeEditSplit({
+    groupRef: splitGroupRef,
+    enabled: open && isDesktopSplit && flow.attachResume,
+    editMode: resumeEditMode,
+    emailMinPx: emailToolbarMinPx,
+    minSplitPct: minSplit,
+    onUserLayoutChanged: onLayoutChanged,
+    onExpanded: onResumeExpanded,
+  });
 
   const { resumePdfUrl } = useDraftPdf(flow.resume?.pdfBase64);
 

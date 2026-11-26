@@ -251,6 +251,10 @@ export function classifyResumeEditProbe(
   return "external";
 }
 
+/** Interactive controls and popovers inside `[data-resume-toolbar]` that preserve edit mode. */
+const RESUME_TOOLBAR_CONTROL_SELECTOR =
+  "button, input, select, textarea, a[href], [role='button'], [role='radio'], [role='tab'], [role='switch'], [role='menuitem'], [role='spinbutton'], [role='combobox'], [role='dialog'], [data-resume-toolbar-control]";
+
 /**
  * Classify a DOM target for edit-mode enter/stay/exit.
  * `resumeRoot` is `[data-resume-draft-root]`; null ⇒ detached context.
@@ -283,11 +287,19 @@ export function classifyResumeEditTarget(
       )
   );
 
+  // Only actual controls/popovers inside the resume toolbar preserve edit mode;
+  // empty toolbar whitespace falls through to `resume-other` and exits edit mode.
+  const isToolbarControl = Boolean(
+    target.closest("[data-resume-toolbar]") &&
+      target.closest(RESUME_TOOLBAR_CONTROL_SELECTOR)
+  );
+
   const isResumeLocal = Boolean(
     target.closest("[data-resume-line-toolbar]") ||
       target.closest("[data-resume-ace-refine]") ||
-      target.closest("[data-resume-toolbar]") ||
+      isToolbarControl ||
       target.closest("[data-resume-toolbar-portal]") ||
+      target.closest('[data-slot="resizable-handle"]') ||
       isViewportScrollbar
   );
   const line = target.closest("[data-resume-line]");

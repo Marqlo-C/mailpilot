@@ -176,10 +176,10 @@ export function ResumeDraftToolbar({
         ) : null}
         <div
           data-resume-zoom-control=""
-          tabIndex={-1}
-          className="flex items-center gap-1.5 outline-none"
+          className="flex items-center gap-1.5"
         >
           <div
+            data-resume-toolbar-control=""
             onMouseDown={(event) => {
               // Keep contenteditable focus — chips must not steal caret / enter edit.
               event.preventDefault();
@@ -200,18 +200,31 @@ export function ResumeDraftToolbar({
               className={cn("shrink-0", disabled && "pointer-events-none")}
             />
           </div>
-          <NumericField
-            value={zoomPercent}
-            onChange={onZoomPercentChange}
-            min={Math.round(RESUME_ZOOM_MIN * 100)}
-            max={Math.round(RESUME_ZOOM_MAX * 100)}
-            step={RESUME_ZOOM_PERCENT_STEP}
-            percent
-            steppers
-            disabled={disabled}
-            aria-label="Resume zoom percent"
-            className="shrink-0"
-          />
+          <div
+            data-resume-toolbar-control=""
+            tabIndex={-1}
+            className="outline-none"
+            onKeyDown={(event) => {
+              // NumericField blurs its <input> on Enter; hold focus on this
+              // resume-local wrapper so committing a custom zoom never exits edit mode.
+              if (event.key === "Enter") {
+                event.currentTarget.focus({ preventScroll: true });
+              }
+            }}
+          >
+            <NumericField
+              value={zoomPercent}
+              onChange={onZoomPercentChange}
+              min={Math.round(RESUME_ZOOM_MIN * 100)}
+              max={Math.round(RESUME_ZOOM_MAX * 100)}
+              step={RESUME_ZOOM_PERCENT_STEP}
+              percent
+              steppers
+              disabled={disabled}
+              aria-label="Resume zoom percent"
+              className="shrink-0"
+            />
+          </div>
         </div>
       </div>
 
@@ -256,7 +269,7 @@ export function ResumeDraftToolbar({
             <ToolbarDivider />
           </>
         ) : null}
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
@@ -364,7 +377,7 @@ export function ResumeDraftToolbar({
             {notesOpen ? <DashedBorderRing cutout="top-right" /> : null}
           </Button>
         ) : null}
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"

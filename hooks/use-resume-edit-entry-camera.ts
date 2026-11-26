@@ -24,8 +24,8 @@ import {
 import { editableMeasureEl } from "@/lib/resume-draft/line-measure";
 
 export type ResumeEditEntryCameraApi = {
-  /** Split finished expanding — run pending entry camera once. */
-  onExpanded: () => void;
+  /** Split expand glide started — run pending entry camera in sync. */
+  onExpanded: (expandedViewportWidth?: number) => void;
   cancel: () => void;
 };
 
@@ -48,7 +48,7 @@ type UseResumeEditEntryCameraArgs = {
   liveZoom?: number;
   getLiveZoom: () => number;
   /** Resolve the real max-pane edit zoom for the live device & orientation. */
-  getTargetZoom?: () => number;
+  getTargetZoom?: (viewportWidthOverride?: number) => number;
   applyManualZoom: (scale: number) => void;
   /** Capture Fit/100/125/custom before the entry lerp overwrites it. */
   getZoomSnapshot: () => ResumeEditZoomSnapshot;
@@ -251,66 +251,69 @@ export function useResumeEditEntryCamera({
    * When entering edit mode via the Refine button (no editable pointerdown),
    * anchors on the refined line so the sheet zooms to fill the expanded pane.
    */
-  const runEditEntryCamera = useCallback(() => {
-    if (consumedRef.current) return;
-    if (pinchActiveRef.current) return;
+  const runEditEntryCamera = useCallback(
+    (expandedViewportWidth?: number) => {
+      if (consumedRef.current) return;
+      if (pinchActiveRef.current) return;
 
-    let contentLocal = pendingLocalRef.current;
-    let mouseScreen: ResumeEditScreenPoint = { ...pointerScreenRef.current };
+      let contentLocal = pendingLocalRef.current;
+      let mouseScreen: ResumeEditScreenPoint = { ...pointerScreenRef.current };
 
-    if (!contentLocal) {
-      const refineId = refineForRef.current;
-      const viewport = viewportRef.current;
-      const pages = pagesContainerRef.current;
-      if (!refineId || !viewport || !pages) return;
-      const line = Array.from(
-        pages.querySelectorAll<HTMLElement>("[data-resume-line]")
-      ).find((el) => el.getAttribute("data-resume-line") === refineId);
-      if (!line) return;
-      const editable = editableMeasureEl(line);
-      const tRect = editable.getBoundingClientRect();
-      const pRect = pages.getBoundingClientRect();
-      const vRect = viewport.getBoundingClientRect();
-      const center: ResumeEditScreenPoint = {
-        x: tRect.left + tRect.width / 2,
-        y: tRect.top + tRect.height / 2,
-      };
-      contentLocal = screenToPageLocal(
-        center,
-        { x: pRect.left, y: pRect.top },
-        getLiveZoom()
-      );
-      const padY = Math.min(48, vRect.height / 4);
-      const padX = Math.min(24, vRect.width / 4);
-      mouseScreen = {
-        x: Math.min(vRect.right - padX, Math.max(vRect.left + padX, center.x)),
-        y: Math.min(vRect.bottom - padY, Math.max(vRect.top + padY, center.y)),
-      };
-    }
+      if (!contentLocal) {
+        const refineId = refineForRef.current;
+        const viewport = viewportRef.current;
+        const pages = pagesContainerRef.current;
+        if (!refineId || !viewport || !pages) return;
+        const line = Array.from(
+          pages.querySelectorAll<HTMLElement>("[data-resume-line]")
+        ).find((el) => el.getAttribute("data-resume-line") === refineId);
+        if (!line) return;
+        const editable = editableMeasureEl(line);
+        const tRect = editable.getBoundingClientRect();
+        const pRect = pages.getBoundingClientRect();
+        const vRect = viewport.getBoundingClientRect();
+        const center: ResumeEditScreenPoint = {
+          x: tRect.left + tRect.width / 2,
+          y: tRect.top + tRect.height / 2,
+        };
+        contentLocal = screenToPageLocal(
+          center,
+          { x: pRect.left, y: pRect.top },
+          getLiveZoom()
+        );
+        const padY = Math.min(48, vRect.height / 4);
+        const padX = Math.min(24, vRect.width / 4);
+        mouseScreen = {
+          x: Math.min(vRect.right - padX, Math.max(vRect.left + padX, center.x)),
+          y: Math.min(vRect.bottom - padY, Math.max(vRect.top + padY, center.y)),
+        };
+      }
 
-    consumedRef.current = true;
-    pendingLocalRef.current = null;
-    // Snapshot before lerp mutates choice → custom / max-pane fit zoom.
-    preEditZoomRef.current = getZoomSnapshot();
-    const targetZoom = getTargetZoom
-      ? getTargetZoom()
-      : RESUME_EDIT_ENTRY_ZOOM;
+      consumedRef.current = true;
+      pendingLocalRef.current = null;
+      // Snapshot before lerp mutates choice → custom / max-pane fit zoom.
+      preEditZoomRef.current = getZoomSnapshot();
+      const targetZoom = getTargetZoom
+        ? getTargetZoom(expandedViewportWidth)
+        : RESUME_EDIT_ENTRY_ZOOM;
 
-    if (!animateRef.current) {
-      queueScaleAndScroll(targetZoom, contentLocal, mouseScreen);
-      return;
-    }
+      if (!animateRef.current) {
+        queueScaleAndScroll(targetZoom, contentLocal, mouseScreen);
+        return;
+      }
 
-    runLerp(contentLocal, mouseScreen, targetZoom);
-  }, [
-    getLiveZoom,
-    getTargetZoom,
-    getZoomSnapshot,
-    pagesContainerRef,
-    queueScaleAndScroll,
-    runLerp,
-    viewportRef,
-  ]);
+      runLerp(contentLocal, mouseScreen, targetZoom);
+    },
+    [
+      getLiveZoom,
+      getTargetZoom,
+      getZoomSnapshot,
+      pagesContainerRef,
+      queueScaleAndScroll,
+      runLerp,
+      viewportRef,
+    ]
+  );
 
   // Primary scroll apply: after React commits the new scale to the canvas.
   useLayoutEffect(() => {
@@ -498,7 +501,11 @@ export function useResumeEditEntryCamera({
               ),
             };
             exitPinRef.current = { contentLocal, screenPos };
-            exitPinTimerRef.current = window.setTimeout(clearExitPin, 220);
+            // Stay pinned across the full exit split glide + final Fit ResizeObserver commit.
+            exitPinTimerRef.current = window.setTimeout(
+              clearExitPin,
+              RESUME_EDIT_ENTRY_LERP_MS + 120
+            );
           }
         }
       }

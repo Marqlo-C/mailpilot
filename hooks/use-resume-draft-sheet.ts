@@ -145,10 +145,16 @@ export function useResumeDraftSheet({
     []
   );
 
-  const getEditEntryZoom = useCallback(() => {
+  const getEditEntryZoom = useCallback((viewportWidthOverride?: number) => {
     const viewport = viewportRef.current;
+    const width =
+      typeof viewportWidthOverride === "number" &&
+      Number.isFinite(viewportWidthOverride) &&
+      viewportWidthOverride > 0
+        ? viewportWidthOverride
+        : viewport?.clientWidth ?? 0;
     return resolveEditEntryZoom({
-      viewportWidth: viewport?.clientWidth ?? 0,
+      viewportWidth: width,
       sheetWidth: SHEET_WIDTH,
       fallbackZoom: fitScaleRef.current,
     });
@@ -425,9 +431,25 @@ export function useResumeDraftSheet({
     dismissRefine();
   }
 
+  function focusLineEditable(nodeId: string): boolean {
+    const container = pagesContainerRef.current ?? rootRef.current;
+    if (!container) return false;
+    const line = Array.from(
+      container.querySelectorAll<HTMLElement>("[data-resume-line]")
+    ).find((el) => el.getAttribute("data-resume-line") === nodeId);
+    const editable = line?.querySelector<HTMLElement>(
+      "[contenteditable='true']"
+    );
+    if (!editable) return false;
+    editable.focus({ preventScroll: true });
+    return true;
+  }
+
   function openRefine(nodeId: string) {
     setNotesOpen(false);
     if (refineFor === nodeId) {
+      // Unselecting Refine returns directly to manual inline editing on the same line.
+      focusLineEditable(nodeId);
       dismissRefine();
       return;
     }
@@ -436,7 +458,10 @@ export function useResumeDraftSheet({
   }
 
   function toggleNotes() {
-    dismissRefine();
+    if (refineFor) {
+      notesTriggerRef.current?.focus({ preventScroll: true });
+      dismissRefine();
+    }
     setNotesOpen((open) => !open);
   }
 
