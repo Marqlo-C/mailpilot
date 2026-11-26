@@ -221,6 +221,15 @@ export function useOpportunityDraftFlow({
   }, [open, opportunity, cancelAll]);
 
   const resumeHistory = useResumeDraftHistory();
+  const clearResumeHistory = resumeHistory.clear;
+
+  useEffect(() => {
+    if (!open || !opportunity) {
+      clearResumeHistory();
+      return;
+    }
+    clearResumeHistory();
+  }, [open, opportunity, clearResumeHistory]);
 
   const applyResumeResult = useCallback((data: OpportunityResumePreview) => {
     setResume(data);
@@ -281,6 +290,7 @@ export function useOpportunityDraftFlow({
   function generateResume(summaryPreference = includeSummary) {
     if (!opportunity) return;
     const wasRegenerate = Boolean(resume);
+    const previousDraft = resume?.draft ?? null;
     setResumeAction("regenerate");
     const signal = startTask(TASK_RESUME);
     void (async () => {
@@ -305,7 +315,7 @@ export function useOpportunityDraftFlow({
           );
           return;
         }
-        resumeHistory.clear();
+        if (previousDraft) resumeHistory.recordBefore(previousDraft);
         applyResumeResult(result.data);
         toast.success(
           wasRegenerate ? "Resume rewritten" : "Resume created"
@@ -327,6 +337,7 @@ export function useOpportunityDraftFlow({
 
   function handleResumeRefine() {
     if (!opportunity || !refinePrompt.trim()) return;
+    const previousDraft = resume?.draft ?? null;
     setResumeAction("refine");
     const signal = startTask(TASK_RESUME);
     void (async () => {
@@ -350,7 +361,7 @@ export function useOpportunityDraftFlow({
           );
           return;
         }
-        resumeHistory.clear();
+        if (previousDraft) resumeHistory.recordBefore(previousDraft);
         applyResumeResult(result.data);
         setRefinePrompt("");
         toast.success("Resume refined");
@@ -476,7 +487,7 @@ export function useOpportunityDraftFlow({
           return;
         }
         setSubject(result.data.subject);
-        setBaselineSubject(result.data.subject);
+        setBaselineSubject((prev) => prev || result.data!.subject);
         setEmailBodyFromPlain(setBody, result.data.body);
         setRefinePrompt("");
         emailSnapshotRef.current = null;
@@ -516,7 +527,7 @@ export function useOpportunityDraftFlow({
           return;
         }
         setSubject(result.data.subject);
-        setBaselineSubject(result.data.subject);
+        setBaselineSubject((prev) => prev || result.data!.subject);
         setEmailBodyFromPlain(setBody, result.data.body);
         if (result.data.recipient) {
           setRecipient(result.data.recipient);

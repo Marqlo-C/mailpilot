@@ -29,6 +29,8 @@ export type ResumeLineFloatAnchor = {
   left: number;
   width: number;
   height: number;
+  /** Full bounding bottom across all wrapped lines (used when flipping below multiline text). */
+  bottom?: number;
 };
 
 export type ResumeLineFloatMeta = {
@@ -37,14 +39,16 @@ export type ResumeLineFloatMeta = {
 };
 
 /**
- * Bottom edge of the sheet's fixed resume toolbar (+ gap).
- * Float is portaled to `document.body` at a high z-index, so placement — not
- * stacking — must keep it from covering this chrome on scroll.
+ * Bottom edge of the sheet's fixed resume toolbar and any open Ace refine
+ * dropdown (+ gap). Float is portaled to `document.body` at a high z-index,
+ * so placement — not stacking — must keep it from ever covering this chrome.
  */
 function resumeSheetToolbarFloor(): number {
   if (typeof document === "undefined") return VIEWPORT_PAD;
   let floor = VIEWPORT_PAD;
-  for (const el of document.querySelectorAll("[data-resume-toolbar]")) {
+  for (const el of document.querySelectorAll(
+    "[data-resume-toolbar], [data-resume-ace-refine]"
+  )) {
     if (!(el instanceof HTMLElement)) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
@@ -91,8 +95,23 @@ export function placeLineToolbar(
     typeof window !== "undefined" ? window.innerHeight : anchor.top + CHIP_H;
   const clip = resumeCanvasClipRect();
 
+  const lineBottom = anchor.bottom ?? anchor.top + anchor.height;
+
   // Line scrolled out of the resume canvas — don't float over sibling panes.
-  if (clip && !rectsIntersect(anchor, clip)) return null;
+  if (
+    clip &&
+    !rectsIntersect(
+      {
+        top: anchor.top,
+        left: anchor.left,
+        width: anchor.width,
+        height: Math.max(anchor.height, lineBottom - anchor.top),
+      },
+      clip
+    )
+  ) {
+    return null;
+  }
 
   const minTop = Math.max(
     resumeSheetToolbarFloor(),
@@ -104,17 +123,18 @@ export function placeLineToolbar(
   const minLeft = clip ? clip.left + VIEWPORT_PAD : VIEWPORT_PAD;
   const maxRight = clip ? clip.right - VIEWPORT_PAD : windowW - VIEWPORT_PAD;
 
-  // Line fully under the fixed chrome / above the clip — hide.
-  if (anchor.top + anchor.height <= minTop) return null;
+  // Line fully under the fixed chrome / refine dropdown or below the clip — hide.
+  if (lineBottom <= minTop) return null;
   if (anchor.top >= maxBottom) return null;
 
   const aboveTop = anchor.top - CHIP_H - CHIP_GAP;
-  const belowTop = anchor.top + anchor.height + CHIP_GAP;
-  let top =
+  const belowTop = lineBottom + CHIP_GAP;
+  const top =
     aboveTop >= minTop
       ? aboveTop
       : Math.min(belowTop, maxBottom - CHIP_H);
-  if (top < minTop) top = minTop;
+  // Never overlap the fixed toolbar or Ace refine dropdown.
+  if (top < minTop) return null;
   if (top + CHIP_H > maxBottom) return null;
 
   const idealLeft = anchor.left + anchor.width / 2 - CHIP_W / 2;
