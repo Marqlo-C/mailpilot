@@ -19,6 +19,8 @@ import {
   StatusDot,
   type StatusDotTone,
 } from "@/components/ui/composites/status-dot";
+import { Loader } from "@/components/ui/loader";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { cn } from "@/lib/utils";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
 import { toast } from "sonner";
@@ -394,14 +396,25 @@ export function OllamaFlyout({ accountId }: { accountId: string }) {
       <div className="space-y-1 px-0.5">
         <p className="text-[13px] font-semibold text-[#e4f7f3]">Local Ollama</p>
         <div className="flex items-center gap-2">
-          <StatusDot
-            tone={statusTone}
-            size="md"
-            ping={connection === "checking"}
-          />
-          <p className="min-w-0 flex-1 truncate text-[11px] text-[#e4f7f3]/60">
-            {message ?? "Ready to check"}
-          </p>
+          {connection === "checking" ? (
+            <>
+              <Loader size="sm" className="shrink-0 text-[#e4f7f3]" aria-hidden />
+              <TextShimmer
+                as="p"
+                surface="dark"
+                className="min-w-0 flex-1 truncate text-[11px] font-normal"
+              >
+                {message ?? "Checking connection…"}
+              </TextShimmer>
+            </>
+          ) : (
+            <>
+              <StatusDot tone={statusTone} size="md" ping={false} />
+              <p className="min-w-0 flex-1 truncate text-[11px] text-[#e4f7f3]/60">
+                {message ?? "Ready to check"}
+              </p>
+            </>
+          )}
         </div>
       </div>
 

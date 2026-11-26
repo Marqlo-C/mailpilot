@@ -17,6 +17,17 @@ export const WAVE_PERIOD_PX = WAVE_SEGMENT_PX * 2; // 28px (peak → trough → 
 /** Idle crawl speed — constant across all wave components to ensure synchronized motion */
 export const WAVE_CYCLE_MS = 1900;
 
+/**
+ * Harmonic loader/shimmer cadence derived from {@link WAVE_CYCLE_MS} (1900ms):
+ * - WaveLoader: 3/4 × 1900ms = 1425ms (bar stagger 130ms → bar 5 crests at 520ms)
+ * - TextShimmer: 2 × WaveLoader = 2850ms (2:1 with WaveLoader, 3:2 with WAVE_CYCLE_MS;
+ *   all three align on the downbeat every 5700ms).
+ */
+export const WAVE_LOADER_CYCLE_MS = (WAVE_CYCLE_MS * 3) / 4;
+export const WAVE_LOADER_BAR_STAGGER_MS = 130;
+export const WAVE_LOADER_HANDOFF_MS = WAVE_LOADER_BAR_STAGGER_MS * 4;
+export const TEXT_SHIMMER_CYCLE_MS = WAVE_LOADER_CYCLE_MS * 2;
+
 /** Default wave vertical metrics for sliders */
 export const WAVE_SLIDER_MID_Y = 6;
 export const WAVE_SLIDER_AMP_Y = 3;

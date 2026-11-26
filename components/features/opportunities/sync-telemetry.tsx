@@ -23,7 +23,9 @@ import { useSidebarFlyout } from "@/components/layout/sidebar-flyout-provider";
 import { useFlyoutPresence } from "@/components/ui/composites/bulk-actions-flyout";
 import { ConfirmActionDialog } from "@/components/ui/composites/confirm-action-dialog";
 import { StatusDot } from "@/components/ui/composites/status-dot";
+import { Loader } from "@/components/ui/loader";
 import { NumberTicker } from "@/components/ui/number-ticker";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { LabelTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
@@ -218,35 +220,45 @@ export function SyncTelemetry({
       ? aceQueuedProgress
         ? `Ace reviewing ${aceQueuedProgress.processed}${
             aceQueuedProgress.total != null
-              ? ` / ${aceQueuedProgress.total}`
+              ? ` of ${aceQueuedProgress.total}`
               : ""
           }`
         : syncKind === "queued" || (syncPendingTotal && syncPendingTotal > 0)
           ? "Ace reviewing"
-          : "Sorting inbox"
+          : "Sorting email"
       : pendingCount > 0
         ? `${pendingCount} ${pendingCount === 1 ? "email" : "emails"} awaiting Ace`
         : "Inbox up to date";
 
   const syncingLabel = aceQueuedProgress ? (
-    <>
-      Ace reviewing{" "}
+    <TextShimmer
+      surface="dark"
+      className="inline-flex items-baseline gap-1 whitespace-nowrap"
+    >
+      <span>Ace reviewing</span>
       <span className="inline-flex items-baseline gap-1 tabular-nums">
-        <NumberTicker value={aceQueuedProgress.processed} />
+        <span className="font-semibold text-[#e4f7f3]">
+          <NumberTicker value={aceQueuedProgress.processed} />
+        </span>
         {aceQueuedProgress.total != null ? (
-          <span>/ {aceQueuedProgress.total}</span>
+          <>
+            <span>of</span>
+            <span className="font-semibold text-[#e4f7f3]">
+              {aceQueuedProgress.total}
+            </span>
+          </>
         ) : null}
       </span>
-      …
-    </>
+      <span>…</span>
+    </TextShimmer>
   ) : syncKind === "queued" ||
     (syncPendingTotal != null &&
       syncPendingTotal > 0 &&
       (lastSyncPendingProcessed == null ||
         lastSyncPendingProcessed < syncPendingTotal)) ? (
-    <>Ace reviewing…</>
+    <TextShimmer surface="dark">Ace reviewing…</TextShimmer>
   ) : (
-    <>Sorting inbox…</>
+    <TextShimmer surface="dark">Sorting email…</TextShimmer>
   );
 
   /** Same size-8 circular control as Local Ollama’s check-connection button. */
@@ -381,7 +393,7 @@ export function SyncTelemetry({
               (forceOpen || panel || showTelemetryActions) && "mp-flyout-chunk"
             )}
           >
-            <StatusDot tone="busy" />
+            <Loader size="sm" className="shrink-0 text-[#e4f7f3]" aria-hidden />
             {compact ? null : (
               <span className={restLabelClass}>{syncingLabel}</span>
             )}

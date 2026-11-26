@@ -128,7 +128,7 @@ export function ToolbarSelectAll({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inputRef.current) {
       inputRef.current.indeterminate = indeterminate && !checked;
     }

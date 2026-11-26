@@ -100,8 +100,8 @@ const config: Config = {
         },
       },
       animation: {
-        wave: "wave 1s ease-in-out infinite",
-        shimmer: "shimmer 4s infinite linear",
+        wave: "wave 1.425s ease-in-out infinite",
+        shimmer: "shimmer 2.85s infinite linear",
         "skeleton-shimmer": "skeleton-shimmer 1.4s ease-in-out infinite",
         "wavy-dash": "wavy-dash 1.9s linear infinite",
       },
