@@ -1,17 +1,19 @@
-import React from "react";
-import { Plus, SquareArrowOutUpRight, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+"use client";
+
+import React, { useState } from "react";
+import { Plus, SquareArrowOutUpRight, X } from "lucide-react";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   BULLET_ROW_CLASSNAME,
   BulletSquircle,
 } from "@/components/ui/tactile";
+import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
+import { cn } from "@/lib/utils";
 import type { MasterProfileUpdateInput } from "@/lib/validations/profile.schema";
-import { CollapsedSection, Field, newId } from "./common";
+import { Field, moveListItem, ProfileEntryCard } from "./common";
 import { TagListEditor } from "./skills-section";
-import { EducationSection } from "./education-section";
-import { CredentialsSection } from "./credentials-section";
 
 export function ProjectPointsEditor({
   description,
@@ -22,64 +24,93 @@ export function ProjectPointsEditor({
   bullets: string[];
   onChange: (next: { description: string; bullets: string[] }) => void;
 }) {
+  const [bulletDraft, setBulletDraft] = useState("");
+
+  function addBullet() {
+    const text = bulletDraft.trim();
+    if (!text) return;
+    onChange({ description, bullets: [...bullets, text] });
+    setBulletDraft("");
+  }
+
   return (
     <div className="space-y-2">
-      <Label>Bullet points</Label>
-      <div className="flex items-center gap-2">
-        <Input
-          placeholder="Description"
-          value={description}
-          onChange={(e) => onChange({ description: e.target.value, bullets })}
-        />
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={() => onChange({ description: "", bullets })}
-          aria-label="Clear description"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      {bullets.map((bullet, bulletIndex) => (
-        <div key={bulletIndex} className={BULLET_ROW_CLASSNAME}>
-          <BulletSquircle />
-          <Input
-            variant="bare"
-            value={bullet}
-            inputClassName="text-sm leading-5 text-foreground"
-            onChange={(e) =>
-              onChange({
-                description,
-                bullets: bullets.map((item, i) =>
-                  i === bulletIndex ? e.target.value : item
-                ),
-              })
-            }
-          />
-          <button
-            type="button"
-            className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() =>
-              onChange({
-                description,
-                bullets: bullets.filter((_, i) => i !== bulletIndex),
-              })
-            }
-            aria-label="Remove bullet"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ))}
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onChange({ description, bullets: [...bullets, ""] })}
-      >
-        <Plus className="h-4 w-4" />
-        Add bullet
-      </Button>
+      <Label className="text-[11px] font-medium text-muted-foreground">
+        Summary & Highlights
+      </Label>
+      <Input
+        placeholder="Short one-line summary…"
+        value={description}
+        clearable
+        onClear={() => onChange({ description: "", bullets })}
+        onChange={(e) => onChange({ description: e.target.value, bullets })}
+      />
+      {bullets.length > 0 ? (
+        <ul className="space-y-2">
+          {bullets.map((bullet, bulletIndex) => (
+            <li
+              key={bulletIndex}
+              className={cn(
+                BULLET_ROW_CLASSNAME,
+                "items-start rounded-lg border border-border/60 bg-card px-2.5 py-2"
+              )}
+            >
+              <BulletSquircle />
+              <Input
+                multiline
+                rows={2}
+                variant="bare"
+                className="min-w-0 flex-1"
+                inputClassName="min-h-[2.25rem] resize-y text-xs leading-relaxed text-foreground"
+                value={bullet}
+                onChange={(e) =>
+                  onChange({
+                    description,
+                    bullets: bullets.map((item, i) =>
+                      i === bulletIndex ? e.target.value : item
+                    ),
+                  })
+                }
+              />
+              <button
+                type="button"
+                className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                onClick={() =>
+                  onChange({
+                    description,
+                    bullets: bullets.filter((_, i) => i !== bulletIndex),
+                  })
+                }
+                aria-label="Remove bullet"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Input
+        placeholder="Add a highlight and press Enter…"
+        value={bulletDraft}
+        onChange={(e) => setBulletDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addBullet();
+          }
+        }}
+        trailing={
+          bulletDraft.trim() ? (
+            <FieldTrailingButton
+              aria-label="Add bullet"
+              title="Add bullet"
+              onClick={addBullet}
+            >
+              <Plus className="size-3.5" aria-hidden />
+            </FieldTrailingButton>
+          ) : null
+        }
+      />
     </div>
   );
 }
@@ -87,134 +118,128 @@ export function ProjectPointsEditor({
 export function ProjectsSection({
   form,
   setForm,
+  expandedId,
 }: {
   form: MasterProfileUpdateInput;
   setForm: React.Dispatch<React.SetStateAction<MasterProfileUpdateInput>>;
+  expandedId?: string | null;
 }) {
+  if (form.projects.length === 0) {
+    return (
+      <p className="py-8 text-center text-xs text-muted-foreground">
+        No projects added yet. Use{" "}
+        <span className="font-medium text-foreground">Add project</span> above
+        to add one.
+      </p>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <CollapsedSection title={`Projects (${form.projects.length})`}>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Projects</h3>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
+    <div className="space-y-2">
+      {form.projects.map((project, index) => (
+        <ProfileEntryCard
+          key={project.id ?? index}
+          title={project.name.trim() || `Project ${index + 1}`}
+          subtitle={project.description.trim() || null}
+          badge={
+            project.bullets.length > 0
+              ? `${project.bullets.length} ${project.bullets.length === 1 ? "bullet" : "bullets"}`
+              : null
+          }
+          defaultOpen={Boolean(expandedId && project.id === expandedId)}
+          onMoveUp={
+            index > 0
+              ? () =>
+                  setForm((f) => ({
+                    ...f,
+                    projects: moveListItem(f.projects, index, -1),
+                  }))
+              : undefined
+          }
+          onMoveDown={
+            index < form.projects.length - 1
+              ? () =>
+                  setForm((f) => ({
+                    ...f,
+                    projects: moveListItem(f.projects, index, 1),
+                  }))
+              : undefined
+          }
+          onRemove={() =>
+            setForm((f) => ({
+              ...f,
+              projects: f.projects.filter((_, i) => i !== index),
+            }))
+          }
+          removeLabel="Remove project"
+          extraHeaderAction={
+            project.link ? (
+              <a
+                href={project.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                title="Open link"
+              >
+                <SquareArrowOutUpRight className="size-3.5" aria-hidden />
+              </a>
+            ) : null
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label="Name"
+              value={project.name}
+              onChange={(v) =>
                 setForm((f) => ({
                   ...f,
-                  projects: [
-                    ...f.projects,
-                    {
-                      id: newId(),
-                      name: "",
-                      description: "",
-                      technologies: [],
-                      link: null,
-                      bullets: [],
-                    },
-                  ],
+                  projects: f.projects.map((p, i) =>
+                    i === index ? { ...p, name: v } : p
+                  ),
                 }))
               }
-            >
-              <Plus className="h-4 w-4" />
-              Add project
-            </Button>
+            />
+            <Field
+              label="Link"
+              type="url"
+              placeholder="https://…"
+              value={project.link ?? ""}
+              onChange={(v) =>
+                setForm((f) => ({
+                  ...f,
+                  projects: f.projects.map((p, i) =>
+                    i === index ? { ...p, link: v || null } : p
+                  ),
+                }))
+              }
+            />
           </div>
-          {form.projects.map((project, index) => (
-            <div
-              key={project.id ?? index}
-              className="space-y-3 rounded-md border border-border p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 leading-none min-w-0 max-w-full">
-                  <h4 className="text-sm font-semibold text-foreground truncate leading-none">
-                    Project {index + 1}
-                  </h4>
-                  {project.link ? (
-                    <a
-                      href={project.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center self-center text-muted-foreground/60 hover:text-foreground transition-colors shrink-0 p-0.5"
-                      title="Open repository"
-                    >
-                      <SquareArrowOutUpRight className="size-3.5 shrink-0" />
-                    </a>
-                  ) : null}
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setForm((f) => ({
-                      ...f,
-                      projects: f.projects.filter((_, i) => i !== index),
-                    }))
-                  }
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-              <Field
-                label="Name"
-                value={project.name}
-                onChange={(v) =>
-                  setForm((f) => ({
-                    ...f,
-                    projects: f.projects.map((p, i) =>
-                      i === index ? { ...p, name: v } : p
-                    ),
-                  }))
-                }
-              />
-              <TagListEditor
-                label="Tools & Methods"
-                values={project.technologies}
-                onChange={(values) =>
-                  setForm((f) => ({
-                    ...f,
-                    projects: f.projects.map((p, i) =>
-                      i === index ? { ...p, technologies: values } : p
-                    ),
-                  }))
-                }
-              />
-              <ProjectPointsEditor
-                description={project.description}
-                bullets={project.bullets}
-                onChange={({ description, bullets }) =>
-                  setForm((f) => ({
-                    ...f,
-                    projects: f.projects.map((p, i) =>
-                      i === index ? { ...p, description, bullets } : p
-                    ),
-                  }))
-                }
-              />
-              <Field
-                label="Link"
-                type="url"
-                value={project.link ?? ""}
-                onChange={(v) =>
-                  setForm((f) => ({
-                    ...f,
-                    projects: f.projects.map((p, i) =>
-                      i === index ? { ...p, link: v || null } : p
-                    ),
-                  }))
-                }
-              />
-            </div>
-          ))}
-        </div>
-      </CollapsedSection>
-
-      <EducationSection form={form} setForm={setForm} />
-
-      <CredentialsSection form={form} setForm={setForm} />
+          <TagListEditor
+            label="Tools & Methods"
+            values={project.technologies}
+            onChange={(values) =>
+              setForm((f) => ({
+                ...f,
+                projects: f.projects.map((p, i) =>
+                  i === index ? { ...p, technologies: values } : p
+                ),
+              }))
+            }
+          />
+          <ProjectPointsEditor
+            description={project.description}
+            bullets={project.bullets}
+            onChange={({ description, bullets }) =>
+              setForm((f) => ({
+                ...f,
+                projects: f.projects.map((p, i) =>
+                  i === index ? { ...p, description, bullets } : p
+                ),
+              }))
+            }
+          />
+        </ProfileEntryCard>
+      ))}
     </div>
   );
 }

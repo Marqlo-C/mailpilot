@@ -12,6 +12,7 @@ import {
 } from "@/app/actions/opportunities";
 import { useSidebarCollapse } from "@/components/layout/sidebar-collapse-provider";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
+import { InlineErrorBanner } from "@/components/ui/composites/inline-error-banner";
 import { getCompanyLogoUrl } from "@/lib/utils/company-logo";
 import { ViewEmailDialog } from "@/components/ui/composites/view-email-dialog";
 import {
@@ -299,7 +300,9 @@ export function OpportunityDraftDialog({
           <TextShimmer>Preparing draft…</TextShimmer>
         </div>
       ) : flow.error ? (
-        <p className="flex-1 px-4 py-8 text-sm text-destructive">{flow.error}</p>
+        <div className="flex-1 p-4">
+          <InlineErrorBanner>{flow.error}</InlineErrorBanner>
+        </div>
       ) : (
         <div
           className={cn(

@@ -58,7 +58,7 @@ export function OpportunityCardDescription({
           }}
           disabled={!modalBody || isMultiSelect}
           className={cn(
-            "min-h-[2.5rem] w-full px-6 text-left text-xs leading-relaxed text-foreground/80 sm:px-8 dark:text-foreground/85",
+            "min-h-[2.5rem] w-full text-left text-xs leading-relaxed text-foreground/80 dark:text-foreground/85",
             "line-clamp-2 transition-colors",
             modalBody && !isMultiSelect
               ? "cursor-pointer hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"

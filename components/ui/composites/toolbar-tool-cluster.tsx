@@ -1,9 +1,47 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
 
 import { LabelTooltip } from "@/components/ui/tooltip";
+import {
+  LIGHT_RAIL_SURFACE_BG_CLASSNAME,
+  LIGHT_RAIL_SURFACE_HIGHLIGHT_BG_CLASSNAME,
+} from "@/components/ui/styles/rail-surface";
 import { cn } from "@/lib/utils";
+
+/** Shared top strip chrome for composer pane toolbars (Email / Resume). */
+export const PANE_TOOLBAR_STRIP_CLASSNAME =
+  "relative z-20 flex w-full max-w-full shrink-0 items-center gap-2 overflow-visible rounded-t-lg border-b border-border/60 bg-card/80 px-3 py-3 text-xs backdrop-blur-sm";
+
+/** Vertical 1px hairline separator between tool clusters inside a pane toolbar. */
+export function PaneToolbarDivider({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("mx-0.5 h-4 w-px shrink-0 self-center bg-border/70", className)}
+    />
+  );
+}
+
+/** Shared top toolbar strip inside a {@link ComposerPlate}. */
+export function PaneToolbarStrip({
+  stripRef,
+  className,
+  children,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & {
+  stripRef?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <div
+      ref={stripRef}
+      className={cn(PANE_TOOLBAR_STRIP_CLASSNAME, className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * Same plate language as compact {@link SegmentedControl} / light tab rail —
@@ -11,7 +49,8 @@ import { cn } from "@/lib/utils";
  */
 export const TOOLBAR_TOOL_CLUSTER_CLASSNAME = cn(
   "inline-flex h-8 shrink-0 items-center gap-1 self-center overflow-visible",
-  "rounded-lg border border-border bg-[hsl(var(--tab-rail-light))] p-0.5 shadow-sm"
+  "rounded-lg border border-border p-0.5 shadow-sm",
+  LIGHT_RAIL_SURFACE_BG_CLASSNAME
 );
 
 /** Compact tab-rail chip shapes (hover/active fill only — no teal edge). */
@@ -26,7 +65,8 @@ export const TOOLBAR_TOOL_CLUSTER_BTN_CLASSNAME = cn(
 );
 
 export const TOOLBAR_TOOL_CLUSTER_BTN_ACTIVE_CLASSNAME = cn(
-  "bg-[hsl(var(--tab-rail-light-highlight))] font-semibold text-foreground shadow-sm",
+  LIGHT_RAIL_SURFACE_HIGHLIGHT_BG_CLASSNAME,
+  "font-semibold text-foreground shadow-sm",
   "hover:bg-[hsl(var(--tab-rail-light-highlight))] hover:text-foreground"
 );
 

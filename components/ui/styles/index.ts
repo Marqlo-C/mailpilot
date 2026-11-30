@@ -3,6 +3,7 @@ export * from "./brand-selection";
 export * from "./field-chrome";
 export * from "./press-feedback";
 export * from "./primary-action-btn";
+export * from "./rail-surface";
 export * from "./secondary-action-btn";
 export * from "./select-checkbox";
 export * from "./select-highlight";

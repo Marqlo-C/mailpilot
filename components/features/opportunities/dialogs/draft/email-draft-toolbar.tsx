@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/app-menu";
 import { Button } from "@/components/ui/button";
 import {
+  PaneToolbarDivider,
+  PaneToolbarStrip,
   ToolbarClusterIconButton,
   ToolbarToolCluster,
   TOOLBAR_TOOL_CLUSTER_BTN_ACTIVE_CLASSNAME,
@@ -97,15 +99,6 @@ export type EmailDraftToolbarProps = {
   /** Root strip — used to measure intrinsic min width for the draft split. */
   toolbarRef?: Ref<HTMLDivElement>;
 };
-
-function ToolbarDivider() {
-  return (
-    <span
-      aria-hidden
-      className="mx-0.5 h-4 w-px shrink-0 self-center bg-border/70"
-    />
-  );
-}
 
 function SwatchGrid({
   swatches,
@@ -198,10 +191,7 @@ export function EmailDraftToolbar({
     : "Include tailored resume";
 
   return (
-    <div
-      ref={toolbarRef}
-      className="relative z-20 flex w-full max-w-full shrink-0 items-center gap-2 overflow-visible rounded-t-lg border-b border-border/60 bg-card/80 px-3 py-3 text-xs backdrop-blur-sm"
-    >
+    <PaneToolbarStrip stripRef={toolbarRef}>
       <div
         className={cn(
           // shrink-0 — never let the strip compress square icon buttons.
@@ -226,7 +216,7 @@ export function EmailDraftToolbar({
           </ToolbarClusterIconButton>
         </ToolbarToolCluster>
 
-        <ToolbarDivider />
+        <PaneToolbarDivider />
 
         <ToolbarToolCluster label="Text style">
           <ToolbarClusterIconButton
@@ -348,7 +338,7 @@ export function EmailDraftToolbar({
           </DropdownMenu>
         </ToolbarToolCluster>
 
-        <ToolbarDivider />
+        <PaneToolbarDivider />
 
         <SegmentedControl
           size="xs"
@@ -373,7 +363,7 @@ export function EmailDraftToolbar({
             (disabled || attachLocked) && "pointer-events-none opacity-50"
           )}
         >
-          <ToolbarDivider />
+          <PaneToolbarDivider />
           <LabelTooltip label={resumeTip} side="bottom">
             <Button
               type="button"
@@ -398,6 +388,6 @@ export function EmailDraftToolbar({
           </LabelTooltip>
         </div>
       ) : null}
-    </div>
+    </PaneToolbarStrip>
   );
 }

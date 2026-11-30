@@ -91,8 +91,15 @@ export function ActionDialogShell({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        closeDisabled={pending}
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (pending) event.preventDefault();
+        }}
         className={cn(
-          "flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0",
+          "flex max-h-[90vh] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full",
           SIZE_CLASS[size],
           contentClassName
         )}

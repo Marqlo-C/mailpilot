@@ -1,31 +1,28 @@
 "use client";
 
 import React, {
-  useCallback,
-  useEffect,
-  useRef,
   useState,
   type ChangeEvent,
-  type KeyboardEvent,
   type Ref,
 } from "react";
-import { AlignLeft, MailOpen, Paperclip, Undo2, UserRound } from "lucide-react";
+import { AlignLeft, MailOpen, Paperclip, UserRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AttachmentChip } from "@/components/ui/composites/attachment-chip";
+import { BusySkeletonOverlay } from "@/components/ui/composites/busy-status-chip";
+import { ComposerPlate } from "@/components/ui/composites/composer-plate";
 import {
-  COMPOSER_SPLIT_PLATE_CLASSNAME,
-  COMPOSER_SPLIT_PLATE_FOCUS_CLASSNAME,
-} from "@/components/ui/styles/field-chrome";
-import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
+  FieldTrailingButton,
+  RevertFieldButton,
+} from "@/components/ui/tactile/text-field";
 import { formatSize } from "@/hooks/use-draft-pdf";
 import { useContentSettleKey } from "@/hooks/use-content-settle-key";
+import { useScopedFieldUndo } from "@/hooks/use-scoped-field-undo";
 import type {
   OriginalEmailPreview,
   OpportunityResumePreview,
 } from "@/app/actions/opportunities";
 import { parseFromHeader } from "@/lib/gmail/email-utils";
 import { cn } from "@/lib/utils";
-import { BusyStatusChip } from "@/components/ui/composites/busy-status-chip";
 import { DraftAttachResumeChip } from "./draft-attach-controls";
 import {
   EmailBodyEditorContent,
@@ -54,97 +51,6 @@ function parseRecipientField(raw: string): string {
   const parsed = parseFromHeader(trimmed);
   if (parsed?.email) return parsed.email;
   return trimmed.toLowerCase();
-}
-
-const FIELD_UNDO_GROUP_MS = 400;
-const FIELD_UNDO_LIMIT = 40;
-
-/**
- * Per-field undo/redo for controlled `<input>` elements so `Cmd+Z` / `Ctrl+Z`
- * inside `To` or `Subject` undoes that field and never leaks into the TipTap
- * email body's document-level undo stack when the native input stack is empty.
- */
-function useScopedFieldUndo(
-  value: string,
-  setValue: (next: string) => void,
-  resetKey: string
-) {
-  const pastRef = useRef<string[]>([]);
-  const futureRef = useRef<string[]>([]);
-  const lastValueRef = useRef(value);
-  const lastGroupAtRef = useRef(0);
-  const applyingRef = useRef(false);
-
-  useEffect(() => {
-    pastRef.current = [];
-    futureRef.current = [];
-    lastGroupAtRef.current = 0;
-    lastValueRef.current = value;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetKey]);
-
-  useEffect(() => {
-    if (applyingRef.current) {
-      applyingRef.current = false;
-      lastValueRef.current = value;
-      return;
-    }
-    const prev = lastValueRef.current;
-    if (prev === value) return;
-    const now = Date.now();
-    // Group rapid typing bursts; external replacements (e.g. AI rewrite) always push a step.
-    if (now - lastGroupAtRef.current > FIELD_UNDO_GROUP_MS || pastRef.current.length === 0) {
-      pastRef.current = [...pastRef.current.slice(-(FIELD_UNDO_LIMIT - 1)), prev];
-    }
-    lastGroupAtRef.current = now;
-    futureRef.current = [];
-    lastValueRef.current = value;
-  }, [value]);
-
-  const onKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      const mod = event.metaKey || event.ctrlKey;
-      if (!mod || event.altKey) return;
-      const key = event.key.toLowerCase();
-      const isUndo = key === "z" && !event.shiftKey;
-      const isRedo =
-        (key === "z" && event.shiftKey) ||
-        (key === "y" && event.ctrlKey && !event.metaKey);
-      if (!isUndo && !isRedo) return;
-
-      // Always consume Cmd/Ctrl+Z so Chrome never falls through to undo the TipTap body.
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (isUndo) {
-        const prev = pastRef.current[pastRef.current.length - 1];
-        if (prev === undefined) return;
-        pastRef.current = pastRef.current.slice(0, -1);
-        futureRef.current = [lastValueRef.current, ...futureRef.current].slice(
-          0,
-          FIELD_UNDO_LIMIT
-        );
-        lastGroupAtRef.current = 0;
-        applyingRef.current = true;
-        setValue(prev);
-        return;
-      }
-
-      const next = futureRef.current[0];
-      if (next === undefined) return;
-      futureRef.current = futureRef.current.slice(1);
-      pastRef.current = [
-        ...pastRef.current.slice(-(FIELD_UNDO_LIMIT - 1)),
-        lastValueRef.current,
-      ];
-      lastGroupAtRef.current = 0;
-      applyingRef.current = true;
-      setValue(next);
-    },
-    [setValue]
-  );
-
-  return onKeyDown;
 }
 
 export function EmailEditorPanel({
@@ -263,14 +169,10 @@ export function EmailEditorPanel({
         Body
       </label>
       {emailBusy ? (
-        <>
-          <EmailDraftBusySkeleton />
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-3">
-            <BusyStatusChip
-              label={emailBusyLabel ?? "Working on email…"}
-            />
-          </div>
-        </>
+        <BusySkeletonOverlay
+          skeleton={<EmailDraftBusySkeleton />}
+          label={emailBusyLabel ?? "Working on email…"}
+        />
       ) : (
         <EmailBodyEditorContent editor={editor} />
       )}
@@ -360,14 +262,11 @@ export function EmailEditorPanel({
           disabled={emailBusy}
           trailing={
             recipientDirty ? (
-              <FieldTrailingButton
-                title="Revert to original"
-                aria-label="Revert recipient"
+              <RevertFieldButton
+                label="Revert recipient"
                 disabled={emailBusy}
-                onClick={onRevertRecipient}
-              >
-                <Undo2 className="size-3.5" aria-hidden />
-              </FieldTrailingButton>
+                onRevert={onRevertRecipient}
+              />
             ) : null
           }
         />
@@ -385,14 +284,11 @@ export function EmailEditorPanel({
           trailing={
             <>
               {subjectDirty ? (
-                <FieldTrailingButton
-                  title="Revert to original"
-                  aria-label="Revert subject"
+                <RevertFieldButton
+                  label="Revert subject"
                   disabled={emailBusy}
-                  onClick={onRevertSubject}
-                >
-                  <Undo2 className="size-3.5" aria-hidden />
-                </FieldTrailingButton>
+                  onRevert={onRevertSubject}
+                />
               ) : null}
               {originalEmail ? (
                 <FieldTrailingButton
@@ -414,16 +310,11 @@ export function EmailEditorPanel({
   );
 
   return (
-    <div
-      className={cn(
-        "relative flex h-full min-h-0 min-w-0 w-full max-w-full flex-col lg:min-h-0",
-        attachResume && "lg:max-w-full",
-        COMPOSER_SPLIT_PLATE_CLASSNAME,
-        bodyFocused && COMPOSER_SPLIT_PLATE_FOCUS_CLASSNAME
-      )}
+    <ComposerPlate
+      focused={bodyFocused}
+      className={cn(attachResume && "lg:max-w-full")}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg">
-        <EmailDraftToolbar
+      <EmailDraftToolbar
           toolbarRef={toolbarRef}
           editor={editor}
           disabled={emailBusy}
@@ -446,7 +337,6 @@ export function EmailEditorPanel({
           attachLocked={attachLocked}
         />
         {fields}
-      </div>
-    </div>
+    </ComposerPlate>
   );
 }

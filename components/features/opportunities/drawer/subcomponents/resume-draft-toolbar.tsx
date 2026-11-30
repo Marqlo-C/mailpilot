@@ -2,17 +2,14 @@
 
 import type { Ref, RefObject } from "react";
 import {
-  Bot,
+  BotMessageSquare,
   CircleArrowDown,
   Gauge,
   Maximize,
-  MessageSquare,
-  MessageSquareMore,
-  BotMessageSquare,
+  PencilSparkles,
   Redo2,
   Summary,
   Undo2,
-  WandSparkles,
 } from "lucide-react";
 
 import {
@@ -21,7 +18,10 @@ import {
   AppMenuItem,
 } from "@/components/ui/app-menu";
 import { Button } from "@/components/ui/button";
+import { AceNotesButton } from "@/components/ui/composites/ace-notes-button";
 import {
+  PaneToolbarDivider,
+  PaneToolbarStrip,
   ToolbarClusterIconButton,
   ToolbarToolCluster,
 } from "@/components/ui/composites/toolbar-tool-cluster";
@@ -31,11 +31,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/loader";
-import {
-  DASHED_BORDER_RING_PARENT_SVG_CLASSNAME,
-  DASHED_OUTLINE_STROKE_CLASSNAME,
-  DashedBorderRing,
-} from "@/components/ui/tactile/dashed-border-ring";
 import { BRAND_SELECTION_TOGGLE_ACTIVE_CLASSNAME } from "@/components/ui/styles/brand-selection";
 import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
 import { NumericField } from "@/components/ui/tactile/numeric-field";
@@ -101,15 +96,6 @@ export type ResumeDraftToolbarProps = {
   onRedo?: () => void;
 };
 
-function ToolbarDivider() {
-  return (
-    <span
-      aria-hidden
-      className="mx-0.5 h-4 w-px shrink-0 self-center bg-border/70"
-    />
-  );
-}
-
 /** Zoom + summary/gauge/notes/export controls and refine / notes popovers. */
 export function ResumeDraftToolbar({
   disabled,
@@ -144,11 +130,7 @@ export function ResumeDraftToolbar({
   const showHistory = typeof onUndo === "function" && typeof onRedo === "function";
 
   return (
-    <div
-      ref={toolbarRef}
-      data-resume-toolbar=""
-      className="relative z-20 flex w-full max-w-full shrink-0 items-center gap-2 overflow-visible rounded-t-lg border-b border-border/60 bg-card/80 px-3 py-3 text-xs backdrop-blur-sm"
-    >
+    <PaneToolbarStrip stripRef={toolbarRef} data-resume-toolbar="">
       <div className="flex shrink-0 items-center gap-1.5">
         {showHistory ? (
           <>
@@ -171,7 +153,7 @@ export function ResumeDraftToolbar({
                 <Redo2 aria-hidden />
               </ToolbarClusterIconButton>
             </ToolbarToolCluster>
-            <ToolbarDivider />
+            <PaneToolbarDivider />
           </>
         ) : null}
         <div
@@ -236,7 +218,7 @@ export function ResumeDraftToolbar({
       >
         {showSummaryToggle ? (
           <>
-            <ToolbarDivider />
+            <PaneToolbarDivider />
             <LabelTooltip
               label={
                 includeSummary
@@ -266,7 +248,7 @@ export function ResumeDraftToolbar({
                 <Summary aria-hidden />
               </Button>
             </LabelTooltip>
-            <ToolbarDivider />
+            <PaneToolbarDivider />
           </>
         ) : null}
         <DropdownMenu modal={false}>
@@ -321,61 +303,14 @@ export function ResumeDraftToolbar({
           </AppMenuContent>
         </DropdownMenu>
         {strategyRationale ? (
-          <Button
+          <AceNotesButton
             ref={notesTriggerRef}
-            type="button"
-            variant={notesOpen ? "secondary" : "outline"}
-            size="sm"
+            active={notesOpen}
             disabled={disabled}
-            aria-expanded={notesOpen}
-            aria-label="Tailoring notes"
-            title="Tailoring notes"
-            className={cn(
-              "group relative h-8 w-8 overflow-visible border border-input px-0 motion-safe:active:scale-100 [&_svg]:size-[19px] [&_svg.notes-msg]:!size-[14px]",
-              DASHED_BORDER_RING_PARENT_SVG_CLASSNAME,
-              notesOpen && "border-transparent"
-            )}
+            label="Tailoring notes"
             onMouseDown={(event) => event.preventDefault()}
             onClick={onToggleNotes}
-          >
-            <Bot strokeWidth={1.5} aria-hidden />
-            <MessageSquare
-              strokeWidth={1.9}
-              aria-hidden
-              className={cn(
-                "notes-msg pointer-events-none absolute -right-1 -top-1 !size-[14px] transition-[fill] duration-150 ease-apple-snappy",
-                notesOpen
-                  ? cn(
-                      "fill-secondary group-hover:fill-secondary/80",
-                      DASHED_OUTLINE_STROKE_CLASSNAME
-                    )
-                  : "fill-card text-foreground/40 group-hover:fill-accent"
-              )}
-            />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_top_right,#000_70%,transparent_92%)] [-webkit-mask-image:linear-gradient(to_top_right,#000_70%,transparent_92%)]"
-            >
-              <MessageSquare
-                strokeWidth={1.9}
-                className={cn(
-                  "notes-msg absolute -right-1 -top-1 !size-[14px] transition-[fill] duration-150 ease-apple-snappy",
-                  notesOpen
-                    ? cn(
-                        "fill-secondary group-hover:fill-secondary/80",
-                        DASHED_OUTLINE_STROKE_CLASSNAME
-                      )
-                    : "fill-card text-foreground group-hover:fill-accent"
-                )}
-              />
-            </span>
-            <MessageSquareMore
-              strokeWidth={1.9}
-              aria-hidden
-              className="notes-msg pointer-events-none absolute -right-1 -top-1 !size-[14px] text-foreground [&_path:first-child]:opacity-0"
-            />
-            {notesOpen ? <DashedBorderRing cutout="top-right" /> : null}
-          </Button>
+          />
         ) : null}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
@@ -475,12 +410,12 @@ export function ResumeDraftToolbar({
                 aria-label="Refine line"
                 disabled={disabled || !instruction.trim()}
               >
-                <WandSparkles className="size-3.5" aria-hidden />
+                <PencilSparkles className="size-3.5" aria-hidden />
               </FieldTrailingButton>
             }
           />
         </form>
       ) : null}
-    </div>
+    </PaneToolbarStrip>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 import { CloudUpload, FileText, FolderGit2, X } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { toast } from "sonner";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
 
@@ -32,9 +33,9 @@ import type { MasterProfileInput } from "@/lib/validations/profile.schema";
 import { flattenSkillItems } from "@/lib/profile/skill-groups";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/composites/action-button";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
 import { LogoFrameIcon } from "@/components/ui/logo-frame";
-import { PRIMARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/primary-action-btn";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WaveToggle } from "@/components/ui/tactile/wave-toggle";
@@ -283,45 +284,38 @@ export function ResumeUploadDialog({
         }}
         primaryAction={
           editMode ? (
-            <button
-              type="button"
-              disabled={!draft || pending}
+            <ActionButton
+              tone="primary"
+              loading={pending}
+              disabled={!draft}
               onClick={onSave}
-              className={cn(PRIMARY_ACTION_BTN_CLASSNAME)}
             >
-              {pending ? (
-                <Loader size="sm" />
-              ) : null}
-              <span>Save Master Profile</span>
-            </button>
+              Save Master Profile
+            </ActionButton>
           ) : (
-            <button
-              type="button"
-              disabled={!canParse || pending}
+            <ActionButton
+              tone="primary"
+              loading={pending}
+              disabled={!canParse}
               onClick={handleSubmit}
-              className={cn(PRIMARY_ACTION_BTN_CLASSNAME)}
             >
-              <span>
-                {pending
-                  ? "Processing…"
-                  : forceReinfer
-                    ? "Test Run Ingestion"
-                    : "Parse & Ingest Profile"}
-              </span>
-            </button>
+              {pending
+                ? "Processing…"
+                : forceReinfer
+                  ? "Test Run Ingestion"
+                  : "Parse & Ingest Profile"}
+            </ActionButton>
           )
         }
         secondaryAction={
           editMode && canParse ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-8"
+            <ActionButton
+              tone="secondary"
               disabled={pending}
               onClick={handleSubmit}
             >
               {forceReinfer ? "Test Run Ingestion" : "Parse & Ingest"}
-            </Button>
+            </ActionButton>
           ) : undefined
         }
       >
@@ -491,9 +485,10 @@ export function ResumeUploadDialog({
                       </span>
                     </p>
                   ) : loadingCacheInfo ? (
-                    <p className="text-[11px] text-muted-foreground animate-pulse">
-                      Checking dev resume cache…
-                    </p>
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <Loader size="sm" />
+                      <TextShimmer>Checking dev resume cache…</TextShimmer>
+                    </div>
                   ) : (
                     <p className="text-[11px] text-muted-foreground italic">
                       Upload a resume once to cache it for one-click re-runs.

@@ -6,14 +6,15 @@ import {
   ChevronDown,
   ChevronUp,
   Minus,
+  PencilSparkles,
   Plus,
-  WandSparkles,
 } from "lucide-react";
 
 import {
   TOOLBAR_TOOL_CLUSTER_BTN_CLASSNAME,
 } from "@/components/ui/composites/toolbar-tool-cluster";
 import { BRAND_SELECTION_GLOW_CLASSNAME } from "@/components/ui/styles/brand-selection";
+import { LIGHT_RAIL_SURFACE_BG_CLASSNAME } from "@/components/ui/styles/rail-surface";
 import { cn } from "@/lib/utils";
 
 /** Floating cluster height (`h-8` = 32px) — keep in sync with the portal. */
@@ -228,7 +229,8 @@ export function ResumeLineFloatToolbar({
         role="toolbar"
         aria-label={`${label} actions`}
         className={cn(
-          "inline-flex h-8 shrink-0 cursor-default items-center overflow-hidden rounded-lg border border-border bg-[hsl(var(--tab-rail-light))] shadow-sm",
+          "inline-flex h-8 shrink-0 cursor-default items-center overflow-hidden rounded-lg border border-border shadow-sm",
+          LIGHT_RAIL_SURFACE_BG_CLASSNAME,
           "animate-in fade-in-0 zoom-in-95 duration-100"
         )}
       >
@@ -283,7 +285,7 @@ export function ResumeLineFloatToolbar({
             refining && cn("bg-accent text-brand hover:bg-accent hover:text-brand", BRAND_SELECTION_GLOW_CLASSNAME)
           )}
         >
-          <WandSparkles aria-hidden />
+          <PencilSparkles aria-hidden />
         </button>
       </div>
     </div>,
