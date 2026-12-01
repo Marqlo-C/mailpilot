@@ -51,8 +51,11 @@ export function LoginView() {
                   />
                 </span>
               </div>
-              <h1 className="font-wordmark mt-3 text-2xl font-bold tracking-tight">
-                We&apos;re so glad you made it! But...
+              <h1 className="font-wordmark mt-3 text-2xl font-bold leading-tight tracking-tight">
+                <span className="text-balance">We&apos;re so glad you made it!</span>
+                <span className="mt-0.5 block text-lg font-semibold text-muted-foreground">
+                  But&hellip;
+                </span>
               </h1>
               <p className="mx-auto mt-3 w-[100%] rounded-lg border border-dashed border-[#ffab72] bg-[#ffab72]/9 px-3 py-2 text-justify text-[10px] leading-relaxed text-muted-foreground">
                 {/* Last push used invalid `text-[sm]`, so the label inherited 10px from the p. */}
