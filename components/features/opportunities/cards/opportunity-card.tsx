@@ -30,7 +30,6 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WavyDashedLine } from "@/components/ui/tactile/wavy-dashed-line";
 import {
   variantToJobsTabKey,
   type JobCardAction,
@@ -426,7 +425,7 @@ export function OpportunityCard({
           >
             <h3
               className={cn(
-                "truncate text-base font-semibold leading-snug",
+                "truncate text-lg font-semibold leading-snug",
                 isSelected ? "text-muted-foreground" : "text-foreground"
               )}
               title={opportunity.title}
@@ -435,10 +434,7 @@ export function OpportunityCard({
             </h3>
             <div className="mt-1 flex h-4 items-center gap-1.5">
               <h4
-                className={cn(
-                  "truncate text-xs font-medium capitalize leading-none",
-                  isSelected ? "text-muted-foreground" : "text-foreground/80"
-                )}
+                className="truncate text-xs font-medium capitalize leading-none text-muted-foreground"
               >
                 {opportunity.company}
               </h4>
@@ -614,11 +610,8 @@ export function OpportunityCard({
         />
       </div>
 
-      {/* 5. Pinned bottom action bar — secondary · primary · ⋮ */}
-      {/* pr matches action gap-2 so ⋮ sits evenly vs left button and card edge */}
-      <div className="mt-auto flex flex-col">
-        <WavyDashedLine orientation="horizontal" />
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-4 sm:py-3.5">
+      {/* 5. Pinned bottom action bar — divider-less footer matching ActionDialogShell rhythm */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-0">
             <div className="flex min-w-0 items-center gap-2">
               {onToggleSelect ? (
                 <label
@@ -682,7 +675,6 @@ export function OpportunityCard({
                 />
               ) : null}
             </div>
-        </div>
       </div>
     </article>
   );

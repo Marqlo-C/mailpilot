@@ -4,6 +4,7 @@ import {
   formatOpportunityCardTeaser,
   formatOpportunityModalBody,
 } from "@/lib/opportunities/context/card-description";
+import { LIGHT_RAIL_SURFACE_BG_CLASSNAME } from "@/components/ui/styles/rail-surface";
 import { OpportunityDescriptionDialog } from "./opportunity-description-dialog";
 import { cn } from "@/lib/utils";
 
@@ -39,13 +40,18 @@ export function OpportunityCardDescription({
 }: OpportunityCardDescriptionProps) {
   const context = { roleTitle: title, company, location, salary };
   const teaser = formatOpportunityCardTeaser(description, context);
+  const quotedTeaser = teaser
+    ? teaser.replace(/^["“”'‘’]+|["“”'‘’]+$/g, "").trim()
+    : "";
   const modalBody = formatOpportunityModalBody(description, context);
 
-  if (!teaser && !modalBody) return null;
+  if (!quotedTeaser && !modalBody) return null;
+
+  const isInteractive = Boolean(modalBody && !isMultiSelect);
 
   return (
     <>
-      {teaser ? (
+      {quotedTeaser ? (
         <button
           type="button"
           onClick={(e) => {
@@ -56,17 +62,25 @@ export function OpportunityCardDescription({
             }
             onOpenChange(true);
           }}
-          disabled={!modalBody || isMultiSelect}
+          disabled={!isInteractive}
           className={cn(
-            "min-h-[2.5rem] w-full text-left text-xs leading-relaxed text-foreground/80 dark:text-foreground/85",
-            "line-clamp-2 transition-colors",
-            modalBody && !isMultiSelect
-              ? "cursor-pointer hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            "group/desc w-full rounded-xl border border-border/50 px-3.5 py-2.5 text-left transition-colors",
+            LIGHT_RAIL_SURFACE_BG_CLASSNAME,
+            "dark:bg-muted/30",
+            isInteractive
+              ? "cursor-pointer hover:border-border/80 hover:bg-[hsl(var(--tab-rail-light-highlight))]/55 dark:hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               : "cursor-default select-none pointer-events-none"
           )}
-          aria-label={modalBody && !isMultiSelect ? "View full job description" : undefined}
+          aria-label={isInteractive ? "View full job description" : undefined}
         >
-          {teaser}
+          <span
+            className={cn(
+              "block min-h-[2.5rem] line-clamp-2 text-[13px] italic leading-relaxed text-foreground/85 dark:text-foreground/90 transition-colors",
+              isInteractive && "group-hover/desc:text-foreground"
+            )}
+          >
+            &ldquo;{quotedTeaser}&rdquo;
+          </span>
         </button>
       ) : null}
 
