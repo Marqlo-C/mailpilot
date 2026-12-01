@@ -245,11 +245,13 @@ export function useEmailBodyEditor({
 
   useEffect(() => {
     if (!editor) return;
-    editor.setEditable(!disabled);
+    // Pass emitUpdate = false so toggling editable after emailBusy never emits
+    // a stale `onUpdate` that overwrites a newly rewritten/refined `body`.
+    editor.setEditable(!disabled, false);
   }, [editor, disabled]);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || disabled) return;
     const incoming = body.trim()
       ? looksLikeMarkup(body)
         ? sanitizeEmailHtml(body)
@@ -259,7 +261,7 @@ export function useEmailBodyEditor({
     if (incoming === current) return;
     editor.commands.setContent(incoming, { emitUpdate: false });
     syncFromEditor(editor);
-  }, [body, editor, syncFromEditor]);
+  }, [body, disabled, editor, syncFromEditor]);
 
   const toggleMark = useCallback(
     (mark: MarkKey) => {

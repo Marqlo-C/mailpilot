@@ -1,9 +1,12 @@
-import React from "react";
-import { Plus, Trash2 } from "lucide-react";
+"use client";
+
+import React, { useState } from "react";
+import { Plus } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type { MasterProfileUpdateInput } from "@/lib/validations/profile.schema";
-import { CollapsedSection, Field } from "./common";
+import { Field, ProfileEntryCard } from "./common";
+import { TagListEditor } from "./skills-section";
 
 export function CredentialsSection({
   form,
@@ -12,277 +15,242 @@ export function CredentialsSection({
   form: MasterProfileUpdateInput;
   setForm: React.Dispatch<React.SetStateAction<MasterProfileUpdateInput>>;
 }) {
+  const [expandedCertIndex, setExpandedCertIndex] = useState<number | null>(
+    null
+  );
+  const [expandedAwardIndex, setExpandedAwardIndex] = useState<number | null>(
+    null
+  );
+
   return (
     <div className="space-y-6">
-      <CollapsedSection
-        title={`Certifications & Licenses (${form.certifications.length})`}
-      >
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Certifications & Licenses</h3>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setForm((f) => ({
-                  ...f,
-                  certifications: [
-                    ...f.certifications,
-                    { name: "", issuer: null, date: null, url: null },
-                  ],
-                }))
-              }
-            >
-              <Plus className="h-4 w-4" />
-              Add certification
-            </Button>
-          </div>
-          {form.certifications.length === 0 ? (
-            <p className="text-sm text-muted-foreground">None listed.</p>
-          ) : null}
-          {form.certifications.map((item, index) => (
-            <div
-              key={`cert-${index}`}
-              className="space-y-3 rounded-md border border-border p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-medium">Certification {index + 1}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Remove certification"
-                  onClick={() =>
-                    setForm((f) => ({
-                      ...f,
-                      certifications: f.certifications.filter(
-                        (_, i) => i !== index
-                      ),
-                    }))
-                  }
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label="Name"
-                  value={item.name}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      certifications: f.certifications.map((row, i) =>
-                        i === index ? { ...row, name: v } : row
-                      ),
-                    }))
-                  }
-                />
-                <Field
-                  label="Issuer"
-                  value={item.issuer ?? ""}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      certifications: f.certifications.map((row, i) =>
-                        i === index ? { ...row, issuer: v || null } : row
-                      ),
-                    }))
-                  }
-                />
-                <Field
-                  label="Date"
-                  value={item.date ?? ""}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      certifications: f.certifications.map((row, i) =>
-                        i === index ? { ...row, date: v || null } : row
-                      ),
-                    }))
-                  }
-                />
-                <Field
-                  label="URL"
-                  type="url"
-                  value={item.url ?? ""}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      certifications: f.certifications.map((row, i) =>
-                        i === index ? { ...row, url: v || null } : row
-                      ),
-                    }))
-                  }
-                />
-              </div>
-            </div>
-          ))}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Certifications & Licenses ({form.certifications.length})
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => {
+              const nextIndex = form.certifications.length;
+              setExpandedCertIndex(nextIndex);
+              setForm((f) => ({
+                ...f,
+                certifications: [
+                  ...f.certifications,
+                  { name: "", issuer: null, date: null, url: null },
+                ],
+              }));
+            }}
+          >
+            <Plus className="size-3.5" aria-hidden />
+            <span>Add certification</span>
+          </Button>
         </div>
-      </CollapsedSection>
-
-      <CollapsedSection title={`Honors & Awards (${form.awards.length})`}>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Honors & Awards</h3>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setForm((f) => ({
-                  ...f,
-                  awards: [
-                    ...f.awards,
-                    {
-                      title: "",
-                      issuer: null,
-                      date: null,
-                      description: null,
-                    },
-                  ],
-                }))
-              }
-            >
-              <Plus className="h-4 w-4" />
-              Add honor
-            </Button>
-          </div>
-          {form.awards.length === 0 ? (
-            <p className="text-sm text-muted-foreground">None listed.</p>
-          ) : null}
-          {form.awards.map((item, index) => (
-            <div
-              key={`award-${index}`}
-              className="space-y-3 rounded-md border border-border p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-medium">Honor {index + 1}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Remove honor"
-                  onClick={() =>
-                    setForm((f) => ({
-                      ...f,
-                      awards: f.awards.filter((_, i) => i !== index),
-                    }))
-                  }
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label="Title"
-                  value={item.title}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      awards: f.awards.map((row, i) =>
-                        i === index ? { ...row, title: v } : row
-                      ),
-                    }))
-                  }
-                />
-                <Field
-                  label="Issuer"
-                  value={item.issuer ?? ""}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      awards: f.awards.map((row, i) =>
-                        i === index ? { ...row, issuer: v || null } : row
-                      ),
-                    }))
-                  }
-                />
-                <Field
-                  label="Date"
-                  value={item.date ?? ""}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      awards: f.awards.map((row, i) =>
-                        i === index ? { ...row, date: v || null } : row
-                      ),
-                    }))
-                  }
-                />
-                <Field
-                  label="Description"
-                  value={item.description ?? ""}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      awards: f.awards.map((row, i) =>
-                        i === index ? { ...row, description: v || null } : row
-                      ),
-                    }))
-                  }
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </CollapsedSection>
-
-      <CollapsedSection title={`Activities & Interests (${form.interests.length})`}>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Activities & Interests</h3>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setForm((f) => ({
-                  ...f,
-                  interests: [...f.interests, ""],
-                }))
-              }
-            >
-              <Plus className="h-4 w-4" />
-              Add activity
-            </Button>
-          </div>
-          {form.interests.length === 0 ? (
-            <p className="text-sm text-muted-foreground">None listed.</p>
-          ) : null}
+        {form.certifications.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border/60 py-4 text-center text-xs text-muted-foreground">
+            No certifications listed.
+          </p>
+        ) : (
           <div className="space-y-2">
-            {form.interests.map((interest, index) => (
-              <div key={`interest-${index}`} className="flex items-center gap-2">
-                <Input
-                  value={interest}
-                  placeholder="e.g. Open Source, Distance Running, Mentorship"
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      interests: f.interests.map((item, i) =>
-                        i === index ? e.target.value : item
-                      ),
-                    }))
-                  }
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setForm((f) => ({
-                      ...f,
-                      interests: f.interests.filter((_, i) => i !== index),
-                    }))
-                  }
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
+            {form.certifications.map((item, index) => (
+              <ProfileEntryCard
+                key={`cert-${index}`}
+                title={item.name.trim() || `Certification ${index + 1}`}
+                subtitle={item.issuer?.trim() || null}
+                meta={item.date?.trim() || null}
+                defaultOpen={expandedCertIndex === index}
+                onRemove={() =>
+                  setForm((f) => ({
+                    ...f,
+                    certifications: f.certifications.filter(
+                      (_, i) => i !== index
+                    ),
+                  }))
+                }
+                removeLabel="Remove certification"
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Name"
+                    value={item.name}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        certifications: f.certifications.map((row, i) =>
+                          i === index ? { ...row, name: v } : row
+                        ),
+                      }))
+                    }
+                  />
+                  <Field
+                    label="Issuer"
+                    value={item.issuer ?? ""}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        certifications: f.certifications.map((row, i) =>
+                          i === index ? { ...row, issuer: v || null } : row
+                        ),
+                      }))
+                    }
+                  />
+                  <Field
+                    label="Date"
+                    value={item.date ?? ""}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        certifications: f.certifications.map((row, i) =>
+                          i === index ? { ...row, date: v || null } : row
+                        ),
+                      }))
+                    }
+                  />
+                  <Field
+                    label="URL"
+                    type="url"
+                    placeholder="https://…"
+                    value={item.url ?? ""}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        certifications: f.certifications.map((row, i) =>
+                          i === index ? { ...row, url: v || null } : row
+                        ),
+                      }))
+                    }
+                  />
+                </div>
+              </ProfileEntryCard>
             ))}
           </div>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Honors & Awards ({form.awards.length})
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => {
+              const nextIndex = form.awards.length;
+              setExpandedAwardIndex(nextIndex);
+              setForm((f) => ({
+                ...f,
+                awards: [
+                  ...f.awards,
+                  {
+                    title: "",
+                    issuer: null,
+                    date: null,
+                    description: null,
+                  },
+                ],
+              }));
+            }}
+          >
+            <Plus className="size-3.5" aria-hidden />
+            <span>Add honor</span>
+          </Button>
         </div>
-      </CollapsedSection>
+        {form.awards.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border/60 py-4 text-center text-xs text-muted-foreground">
+            No honors or awards listed.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {form.awards.map((item, index) => (
+              <ProfileEntryCard
+                key={`award-${index}`}
+                title={item.title.trim() || `Honor ${index + 1}`}
+                subtitle={item.issuer?.trim() || null}
+                meta={item.date?.trim() || null}
+                defaultOpen={expandedAwardIndex === index}
+                onRemove={() =>
+                  setForm((f) => ({
+                    ...f,
+                    awards: f.awards.filter((_, i) => i !== index),
+                  }))
+                }
+                removeLabel="Remove honor"
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Title"
+                    value={item.title}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        awards: f.awards.map((row, i) =>
+                          i === index ? { ...row, title: v } : row
+                        ),
+                      }))
+                    }
+                  />
+                  <Field
+                    label="Issuer"
+                    value={item.issuer ?? ""}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        awards: f.awards.map((row, i) =>
+                          i === index ? { ...row, issuer: v || null } : row
+                        ),
+                      }))
+                    }
+                  />
+                  <Field
+                    label="Date"
+                    value={item.date ?? ""}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        awards: f.awards.map((row, i) =>
+                          i === index ? { ...row, date: v || null } : row
+                        ),
+                      }))
+                    }
+                  />
+                  <Field
+                    label="Description"
+                    value={item.description ?? ""}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        awards: f.awards.map((row, i) =>
+                          i === index ? { ...row, description: v || null } : row
+                        ),
+                      }))
+                    }
+                  />
+                </div>
+              </ProfileEntryCard>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2 rounded-lg border border-border/60 bg-card p-3.5 shadow-sm">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Activities & Interests ({form.interests.length})
+        </p>
+        <TagListEditor
+          label="activity or interest"
+          hideHeading
+          placeholder="Add an activity or interest (Enter or comma)…"
+          values={form.interests}
+          onChange={(interests) => setForm((f) => ({ ...f, interests }))}
+        />
+      </div>
     </div>
   );
 }

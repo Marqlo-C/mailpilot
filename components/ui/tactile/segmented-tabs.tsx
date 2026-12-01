@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { BRAND_SELECTION_EDGE_BEFORE_CLASSNAME } from "@/components/ui/styles/brand-selection";
+import { LIGHT_RAIL_SURFACE_BG_CLASSNAME } from "@/components/ui/styles/rail-surface";
 import {
   persistTabRail,
   readTabRail,
@@ -166,8 +167,10 @@ export const tabRailInactiveTextClassName = {
 } as const;
 
 /** Light rail — near-white plate above the page, white selected chip, same teal edge. */
-export const lightRailListClassName =
-  "inline-flex h-auto w-auto max-w-full items-center justify-start gap-2.5 self-start overflow-x-auto overscroll-x-contain no-scrollbar scroll-smooth [-webkit-overflow-scrolling:touch] rounded-xl border border-border bg-[hsl(var(--tab-rail-light))] p-1 pr-3 text-foreground/60 shadow-md";
+export const lightRailListClassName = cn(
+  "inline-flex h-auto w-auto max-w-full items-center justify-start gap-2.5 self-start overflow-x-auto overscroll-x-contain no-scrollbar scroll-smooth [-webkit-overflow-scrolling:touch] rounded-xl border border-border p-1 pr-3 text-foreground/60 shadow-md",
+  LIGHT_RAIL_SURFACE_BG_CLASSNAME
+);
 
 export const lightRailTriggerClassName = cn(
   "group relative inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium shadow-none transition-all duration-150 ease-apple-snappy motion-safe:active:scale-[0.98] data-[state=active]:bg-[hsl(var(--tab-rail-light-highlight))] data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=inactive]:hover:bg-foreground/[0.06] data-[state=inactive]:hover:text-foreground",

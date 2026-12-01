@@ -49,6 +49,10 @@ export const SUBSCRIPTION_CARD_SURFACE_CLASS =
 export const SUBSCRIPTION_ROW_HOVER_CLASS =
   "transition-colors duration-150 ease-apple-snappy hover:bg-muted/30 motion-safe:active:bg-muted/45";
 
+/** 1px perforated vertical divider matching horizontal `bg-border/60` row rules. */
+export const SUBSCRIPTION_ROW_PERFORATED_DIVIDER_CLASS =
+  "h-full w-px bg-[repeating-linear-gradient(to_bottom,hsl(var(--border)/0.6)_0_4px,transparent_4px_9px)]";
+
 export function senderLogoSrc(email: string): string | null {
   const domain = getCleanDomain(email);
   return domain ? faviconUrlForDomain(domain) : null;

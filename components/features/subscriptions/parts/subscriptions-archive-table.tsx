@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { DatabaseX, Trash2 } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { CompanyLogo } from "@/components/ui/logo-frame";
-import { WavyDashedLine } from "@/components/ui/tactile/wavy-dashed-line";
 import { RowMenuTrigger } from "@/components/ui/composites/row-menu-trigger";
 import {
   AppMenuContent,
@@ -20,8 +19,8 @@ import {
   METRICS_GAP_CLASS,
   SUBSCRIPTION_CARD_SURFACE_CLASS,
   SUBSCRIPTION_ROW_HEIGHT_CLASS,
-  SUBSCRIPTION_ROW_HEIGHT_PX,
   SUBSCRIPTION_ROW_HOVER_CLASS,
+  SUBSCRIPTION_ROW_PERFORATED_DIVIDER_CLASS,
   clutterForArchiveEntry,
   computeMetricColumnWidths,
   senderLogoSrc,
@@ -121,9 +120,10 @@ export function ArchiveDesktopRow({
       )}
     >
       {showRowDivider ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] translate-y-1/2">
-          <WavyDashedLine orientation="horizontal" />
-        </div>
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-px bg-border/60"
+          aria-hidden
+        />
       ) : null}
       <div className="flex h-full min-w-0 flex-[1_1_45%] items-center gap-2.5 sm:gap-3 pl-3 pr-2 sm:pr-3">
         <CompanyLogo
@@ -157,11 +157,11 @@ export function ArchiveDesktopRow({
           <ClutterStatBadge score={clutter} width={metricWidths.clutter} />
         </div>
 
-        <div className="hidden min-[1120px]:flex h-full shrink-0 items-center justify-center self-stretch px-2 sm:px-3">
-          <WavyDashedLine
-            orientation="vertical"
-            length={SUBSCRIPTION_ROW_HEIGHT_PX}
-          />
+        <div
+          className="hidden min-[1120px]:flex h-full shrink-0 items-center justify-center self-stretch px-2 sm:px-3"
+          aria-hidden
+        >
+          <div className={SUBSCRIPTION_ROW_PERFORATED_DIVIDER_CLASS} />
         </div>
 
         <div

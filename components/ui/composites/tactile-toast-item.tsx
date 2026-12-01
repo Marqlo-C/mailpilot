@@ -21,7 +21,8 @@ import {
   BULK_FLYOUT_PILL_CLASSNAME,
   BulkActionSeparator,
 } from "@/components/ui/composites/bulk-actions-flyout";
-import { StatusDot } from "@/components/ui/composites/status-dot";
+import { Loader } from "@/components/ui/loader";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import type {
   TactileToastRecord,
   TactileToastType,
@@ -57,7 +58,7 @@ function ToastTypeIcon({
 
   switch (type) {
     case "loading":
-      return <StatusDot tone="busy" size="md" />;
+      return <Loader size="sm" className="text-[#e4f7f3]" aria-hidden />;
     case "success":
       return (
         <CheckCircle2
@@ -160,9 +161,18 @@ export function TactileToastItem({
             centerLabel ? "items-center text-center" : "flex-1"
           )}
         >
-          <span className="truncate whitespace-nowrap text-[#e4f7f3]">
-            {toast.title}
-          </span>
+          {toast.type === "loading" ? (
+            <TextShimmer
+              surface="dark"
+              className="truncate whitespace-nowrap text-[13px] font-medium"
+            >
+              {toast.title}
+            </TextShimmer>
+          ) : (
+            <span className="truncate whitespace-nowrap text-[#e4f7f3]">
+              {toast.title}
+            </span>
+          )}
           {toast.description ? (
             <span className="truncate text-[11px] font-normal text-[#e4f7f3]/65">
               {toast.description}

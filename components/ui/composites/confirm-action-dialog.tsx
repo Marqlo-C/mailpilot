@@ -2,14 +2,9 @@
 
 import type { ReactNode } from "react";
 import { Trash2 } from "lucide-react";
-import { Loader } from "@/components/ui/loader";
 
+import { ActionButton } from "@/components/ui/composites/action-button";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
-import {
-  PRIMARY_ACTION_BTN_CLASSNAME,
-  PRIMARY_DESTRUCTIVE_ACTION_BTN_CLASSNAME,
-} from "@/components/ui/styles/primary-action-btn";
-import { cn } from "@/lib/utils";
 
 type ConfirmActionDialogProps = {
   open: boolean;
@@ -75,23 +70,14 @@ export function ConfirmActionDialog({
       }}
       cancelLabel={cancelLabel}
       primaryAction={
-        <button
-          type="button"
-          disabled={pending}
+        <ActionButton
+          tone={destructive ? "destructive" : "primary"}
+          icon={destructive ? Trash2 : undefined}
+          loading={pending}
           onClick={onConfirm}
-          className={
-            destructive
-              ? PRIMARY_DESTRUCTIVE_ACTION_BTN_CLASSNAME
-              : PRIMARY_ACTION_BTN_CLASSNAME
-          }
         >
-          {pending ? (
-            <Loader size="sm" />
-          ) : destructive ? (
-            <Trash2 className="h-3.5 w-3.5" />
-          ) : null}
-          <span>{confirmLabel}</span>
-        </button>
+          {confirmLabel}
+        </ActionButton>
       }
     >
       <div className="space-y-2">

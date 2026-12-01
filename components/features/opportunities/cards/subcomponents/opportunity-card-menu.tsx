@@ -6,10 +6,10 @@ import {
   Ban,
   ExternalLink,
   Eye,
+  FilePenLine,
   Mail,
   RotateCw,
   Send,
-  SquarePen,
   Trash2,
 } from "lucide-react";
 
@@ -111,7 +111,7 @@ export function OpportunityCardMenu({
                 onClick={onReviewDraft}
                 className={menuItemClass}
               >
-                <SquarePen className="h-4 w-4 shrink-0" />
+                <FilePenLine className="h-4 w-4 shrink-0" />
                 <span>Edit Draft</span>
               </AppMenuItem>
               <AppMenuItem

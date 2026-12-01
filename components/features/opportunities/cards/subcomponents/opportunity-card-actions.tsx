@@ -3,6 +3,7 @@
 import {
   CheckCircle2,
   ExternalLink,
+  FilePenLine,
   Mail,
   RotateCcw,
   Send,
@@ -79,7 +80,7 @@ export function OpportunityCardActions({
           onClick={onReviewDraft}
           className={secondaryClass}
         >
-          <Mail className="h-3.5 w-3.5" />
+          <FilePenLine className="h-3.5 w-3.5" />
           <span>Edit Draft</span>
         </button>
       ) : null}

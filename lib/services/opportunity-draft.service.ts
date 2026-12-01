@@ -152,12 +152,7 @@ export async function prepareOpportunityDraftForReview(
   const originalEmail = mapOriginalEmail(opportunity.emailMessage);
 
   try {
-    if (
-      opportunity.draftSubject?.trim() &&
-      opportunity.draftBody?.trim() &&
-      (opportunity.status === "REVIEW_READY" ||
-        opportunity.status === "DISCOVERED")
-    ) {
+    if (opportunity.draftSubject?.trim() && opportunity.draftBody?.trim()) {
       return {
         ok: true,
         data: {
@@ -240,7 +235,11 @@ export async function regenerateOpportunityDraft(
   try {
     const draft = await prepareOpportunityDraft(
       opportunity.accountId,
-      opportunityId
+      opportunityId,
+      {
+        forceRewrite: true,
+        previousDraftBody: opportunity.draftBody ?? null,
+      }
     );
     return { ok: true, data: draft };
   } catch (error) {

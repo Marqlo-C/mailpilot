@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import {
   formatPreviewDisplayDate,
   PreviewLoadChrome,
-} from "@/components/features/subscriptions/preview-load-chrome";
+} from "@/components/ui/composites/preview-load-chrome";
+import { InlineErrorBanner } from "@/components/ui/composites/inline-error-banner";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
 import { PRIMARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/primary-action-btn";
 import { faviconUrlForDomain, getCleanDomain } from "@/lib/utils/domain";
@@ -168,13 +169,10 @@ export function ViewEmailDialog({
       }
     >
       {error && !loading ? (
-        <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
+        <InlineErrorBanner>{error}</InlineErrorBanner>
       ) : (
         <PreviewLoadChrome
           loading={loading || !email}
-          subject={email?.subject ?? "—"}
           dateLabel={formatPreviewDisplayDate(email?.date ?? "")}
           loadingMessage="Loading email…"
         >

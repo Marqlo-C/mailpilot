@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Layers, ListFilter, Mic, Search } from "lucide-react";
+import { AudioLines, AudioLinesX, Layers, ListFilter, Search } from "lucide-react";
 
 import { useHydrated } from "@/hooks/use-hydrated";
 import { ToolbarMenuSelect } from "@/components/ui/app-menu";
@@ -128,7 +128,7 @@ export function ToolbarSelectAll({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inputRef.current) {
       inputRef.current.indeterminate = indeterminate && !checked;
     }
@@ -480,7 +480,11 @@ export function ToolbarSearch({
                     : undefined
                 }
               >
-                <Mic className="size-4" aria-hidden />
+                {listening ? (
+                  <AudioLinesX className="size-4" aria-hidden />
+                ) : (
+                  <AudioLines className="size-4" aria-hidden />
+                )}
               </FieldTrailingButton>
             ) : null}
             {hasFilters ? (

@@ -10,9 +10,6 @@ import {
 import type { StrategyRationale } from "@/lib/validations/resume-draft.schema";
 import { cn } from "@/lib/utils";
 
-/** @deprecated Prefer `StrategyRationale` from `@/lib/validations/resume-draft.schema`. */
-export type ResumeDraftStrategyRationale = StrategyRationale;
-
 const NOTE_SECTIONS: ReadonlyArray<{
   key: keyof StrategyRationale;
   label: string;

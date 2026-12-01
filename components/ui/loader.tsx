@@ -2,6 +2,10 @@
 
 import type { HTMLAttributes } from "react";
 
+import {
+  WAVE_LOADER_BAR_STAGGER_MS,
+  WAVE_LOADER_CYCLE_MS,
+} from "@/lib/constants/wave-geometry";
 import { cn } from "@/lib/utils";
 
 export type LoaderSize = "sm" | "md" | "lg";
@@ -63,11 +67,12 @@ export function WaveLoader({
         <div
           key={i}
           className={cn(
-            "rounded-full bg-current motion-safe:animate-[wave_1s_ease-in-out_infinite]",
+            "rounded-full bg-current motion-safe:animate-wave",
             BAR_WIDTHS[size]
           )}
           style={{
-            animationDelay: `${i * 100}ms`,
+            animationDuration: `${WAVE_LOADER_CYCLE_MS}ms`,
+            animationDelay: `${i * WAVE_LOADER_BAR_STAGGER_MS}ms`,
             height: BAR_HEIGHTS[size][i],
           }}
         />

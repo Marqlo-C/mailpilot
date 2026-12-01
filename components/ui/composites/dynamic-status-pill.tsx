@@ -19,7 +19,8 @@ import {
   BULK_FLYOUT_PILL_CLASSNAME,
   BulkActionSeparator,
 } from "@/components/ui/composites/bulk-actions-flyout";
-import { StatusDot } from "@/components/ui/composites/status-dot";
+import { Loader } from "@/components/ui/loader";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import {
   useDynamicStatusSlot,
   type DynamicStatusSlotState,
@@ -53,7 +54,7 @@ function DynamicToastIcon({
 
   switch (type) {
     case "loading":
-      return <StatusDot tone="busy" size="md" />;
+      return <Loader size="sm" className="text-[#e4f7f3]" aria-hidden />;
     case "success":
       return (
         <CheckCircle2
@@ -168,9 +169,18 @@ export function DynamicStatusPill({
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col justify-center leading-tight">
-                <span className="truncate whitespace-nowrap text-[13px] font-medium text-[#e4f7f3]">
-                  {displayedToast.title}
-                </span>
+                {displayedToast.type === "loading" ? (
+                  <TextShimmer
+                    surface="dark"
+                    className="truncate whitespace-nowrap text-[13px] font-medium"
+                  >
+                    {displayedToast.title}
+                  </TextShimmer>
+                ) : (
+                  <span className="truncate whitespace-nowrap text-[13px] font-medium text-[#e4f7f3]">
+                    {displayedToast.title}
+                  </span>
+                )}
                 {displayedToast.description ? (
                   <span className="truncate text-[11px] font-normal text-[#e4f7f3]/65">
                     {displayedToast.description}

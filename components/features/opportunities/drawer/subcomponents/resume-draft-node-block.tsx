@@ -155,8 +155,8 @@ export function ResumeDraftNodeBlock({
                 className={cn(
                   // Inline + box-decoration-clone: wash follows glyph runs, not the
                   // full flex line box (multiline bullets used to paint trailing empty).
-                  "inline max-w-full whitespace-pre-wrap break-normal rounded-sm box-decoration-clone outline-none transition-colors focus:bg-[#f8fafc] empty:inline-block empty:min-w-[1ch]",
-                  highlighted && "bg-[#111827]/[0.05]",
+                  "inline max-w-full whitespace-pre-wrap break-normal rounded-sm box-decoration-clone outline-none transition-colors focus:bg-accent/40 empty:inline-block empty:min-w-[1ch]",
+                  highlighted && "bg-accent",
                   role && !isExperience && "font-bold",
                   node.type === "header" && "font-bold leading-tight text-center",
                   node.type !== "header" &&

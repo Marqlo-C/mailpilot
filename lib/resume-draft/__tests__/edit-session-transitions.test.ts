@@ -215,4 +215,62 @@ describe("reduceResumeEditSession", () => {
     expect(step.editMode).toBe(true);
     expect(step.state.lineEditing).toBe(true);
   });
+
+  it("preserves edit mode when moving focus from RefiningLine to toolbar controls or split handle", () => {
+    const refineNodeId = "node-1";
+    const refineState = reduceResumeEditSession(
+      INITIAL_RESUME_EDIT_SESSION_STATE,
+      refineNodeId,
+      { type: "focusin", targetClass: "resume-local", inAceRefine: true }
+    ).state;
+
+    const toToolbarControl = reduceResumeEditSession(
+      refineState,
+      refineNodeId,
+      { type: "focusin", targetClass: "resume-local", inAceRefine: false }
+    );
+    expect(toToolbarControl.state).toEqual({
+      lineEditing: false,
+      toolbarFocusHold: true,
+    });
+    expect(toToolbarControl.editMode).toBe(true);
+
+    // Even after refine dismisses (e.g. toggling Notes), ToolbarHold keeps editMode active.
+    expect(isResumeEditMode(toToolbarControl.state, null)).toBe(true);
+
+    // Settling focus on a resume-local control (e.g. split divider handle) also preserves edit mode.
+    const settledOnHandle = reduceResumeEditSession(
+      refineState,
+      refineNodeId,
+      {
+        type: "focusout-settled",
+        activeClass: "resume-local",
+        inAceRefine: false,
+      }
+    );
+    expect(settledOnHandle.state).toEqual({
+      lineEditing: false,
+      toolbarFocusHold: true,
+    });
+    expect(settledOnHandle.editMode).toBe(true);
+
+    // Dragging the split handle or closing a portaled toolbar menu can drop
+    // document.activeElement to document.body ("external") — preserveToolbarHold
+    // keeps editMode active instead of exiting.
+    const droppedToBodyDuringLocalInteraction = reduceResumeEditSession(
+      { lineEditing: true, toolbarFocusHold: false },
+      null,
+      {
+        type: "focusout-settled",
+        activeClass: "external",
+        inAceRefine: false,
+        preserveToolbarHold: true,
+      }
+    );
+    expect(droppedToBodyDuringLocalInteraction.state).toEqual({
+      lineEditing: false,
+      toolbarFocusHold: true,
+    });
+    expect(droppedToBodyDuringLocalInteraction.editMode).toBe(true);
+  });
 });

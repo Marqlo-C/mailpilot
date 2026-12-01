@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CalendarDays, Send } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
@@ -94,6 +94,18 @@ export function SnapshotDialog({
   const [range, setRange] = useState<DateRange | undefined>(defaultRange);
   const [month, setMonth] = useState<Date>(today);
   const [rangeWarning, setRangeWarning] = useState<string | null>(null);
+  const [isDesktopCalendar, setIsDesktopCalendar] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mq = window.matchMedia("(min-width: 640px)");
+    const sync = () => setIsDesktopCalendar(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
@@ -208,7 +220,7 @@ export function SnapshotDialog({
       <div className="space-y-4">
         {senders.length > 1 ? (
           <div
-            className="max-h-28 overflow-y-auto rounded-xl border border-border/60 bg-card"
+            className="max-h-28 overflow-y-auto rounded-lg border border-border/60 bg-card"
             aria-label="Selected senders"
           >
             <ul className="divide-y divide-border/50 text-sm">
@@ -253,7 +265,7 @@ export function SnapshotDialog({
           tidy.
         </p>
 
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+        <div className="overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3.5 py-2.5">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground/80">
               <CalendarDays className="size-3.5 text-brand" />
@@ -293,7 +305,7 @@ export function SnapshotDialog({
               month={month}
               onMonthChange={setMonth}
               disabled={{ after: today }}
-              numberOfMonths={2}
+              numberOfMonths={isDesktopCalendar ? 2 : 1}
               showOutsideDays={false}
               max={DAY_PICKER_MAX_NIGHTS}
               resetOnSelect

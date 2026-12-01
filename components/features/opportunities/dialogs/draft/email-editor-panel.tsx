@@ -1,23 +1,28 @@
 "use client";
 
-import React, { useState, type ChangeEvent, type Ref } from "react";
-import { AlignLeft, MailOpen, Paperclip, Undo2, UserRound } from "lucide-react";
+import React, {
+  useState,
+  type ChangeEvent,
+  type Ref,
+} from "react";
+import { AlignLeft, MailOpen, Paperclip, UserRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AttachmentChip } from "@/components/ui/composites/attachment-chip";
+import { BusySkeletonOverlay } from "@/components/ui/composites/busy-status-chip";
+import { ComposerPlate } from "@/components/ui/composites/composer-plate";
 import {
-  COMPOSER_SPLIT_PLATE_CLASSNAME,
-  COMPOSER_SPLIT_PLATE_FOCUS_CLASSNAME,
-} from "@/components/ui/styles/field-chrome";
-import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
+  FieldTrailingButton,
+  RevertFieldButton,
+} from "@/components/ui/tactile/text-field";
 import { formatSize } from "@/hooks/use-draft-pdf";
 import { useContentSettleKey } from "@/hooks/use-content-settle-key";
+import { useScopedFieldUndo } from "@/hooks/use-scoped-field-undo";
 import type {
   OriginalEmailPreview,
   OpportunityResumePreview,
 } from "@/app/actions/opportunities";
 import { parseFromHeader } from "@/lib/gmail/email-utils";
 import { cn } from "@/lib/utils";
-import { BusyStatusChip } from "@/components/ui/composites/busy-status-chip";
 import { DraftAttachResumeChip } from "./draft-attach-controls";
 import {
   EmailBodyEditorContent,
@@ -122,6 +127,16 @@ export function EmailEditorPanel({
   const toDisplay = toFocused
     ? recipient
     : formatRecipientField(recipientName, recipient);
+  const handleToKeyDown = useScopedFieldUndo(
+    recipient,
+    setRecipient,
+    baselineRecipient
+  );
+  const handleSubjectKeyDown = useScopedFieldUndo(
+    subject,
+    setSubject,
+    baselineSubject
+  );
 
   const {
     editor,
@@ -154,14 +169,10 @@ export function EmailEditorPanel({
         Body
       </label>
       {emailBusy ? (
-        <>
-          <EmailDraftBusySkeleton />
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-3">
-            <BusyStatusChip
-              label={emailBusyLabel ?? "Working on email…"}
-            />
-          </div>
-        </>
+        <BusySkeletonOverlay
+          skeleton={<EmailDraftBusySkeleton />}
+          label={emailBusyLabel ?? "Working on email…"}
+        />
       ) : (
         <EmailBodyEditorContent editor={editor} />
       )}
@@ -246,18 +257,16 @@ export function EmailEditorPanel({
             onEditFocus?.();
           }}
           onBlur={() => setToFocused(false)}
+          onKeyDown={handleToKeyDown}
           onChange={(e) => setRecipient(parseRecipientField(e.target.value))}
           disabled={emailBusy}
           trailing={
             recipientDirty ? (
-              <FieldTrailingButton
-                title="Revert to original"
-                aria-label="Revert recipient"
+              <RevertFieldButton
+                label="Revert recipient"
                 disabled={emailBusy}
-                onClick={onRevertRecipient}
-              >
-                <Undo2 className="size-3.5" aria-hidden />
-              </FieldTrailingButton>
+                onRevert={onRevertRecipient}
+              />
             ) : null
           }
         />
@@ -269,19 +278,17 @@ export function EmailEditorPanel({
           aria-label="Subject"
           value={subject}
           onFocus={() => onEditFocus?.()}
+          onKeyDown={handleSubjectKeyDown}
           onChange={(e) => setSubject(e.target.value)}
           disabled={emailBusy}
           trailing={
             <>
               {subjectDirty ? (
-                <FieldTrailingButton
-                  title="Revert to original"
-                  aria-label="Revert subject"
+                <RevertFieldButton
+                  label="Revert subject"
                   disabled={emailBusy}
-                  onClick={onRevertSubject}
-                >
-                  <Undo2 className="size-3.5" aria-hidden />
-                </FieldTrailingButton>
+                  onRevert={onRevertSubject}
+                />
               ) : null}
               {originalEmail ? (
                 <FieldTrailingButton
@@ -303,16 +310,11 @@ export function EmailEditorPanel({
   );
 
   return (
-    <div
-      className={cn(
-        "relative flex h-full min-h-0 min-w-0 w-full max-w-full flex-col lg:min-h-0",
-        attachResume && "lg:max-w-full",
-        COMPOSER_SPLIT_PLATE_CLASSNAME,
-        bodyFocused && COMPOSER_SPLIT_PLATE_FOCUS_CLASSNAME
-      )}
+    <ComposerPlate
+      focused={bodyFocused}
+      className={cn(attachResume && "lg:max-w-full")}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg">
-        <EmailDraftToolbar
+      <EmailDraftToolbar
           toolbarRef={toolbarRef}
           editor={editor}
           disabled={emailBusy}
@@ -335,7 +337,6 @@ export function EmailEditorPanel({
           attachLocked={attachLocked}
         />
         {fields}
-      </div>
-    </div>
+    </ComposerPlate>
   );
 }

@@ -28,10 +28,12 @@ export function OpportunityCardBadges({
   receivedAt,
   isSelected,
 }: OpportunityCardBadgesProps) {
+  const hasSalary = Boolean(salaryRaw && !/^\$?\s*tbd\b/i.test(salaryRaw));
+
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 items-center justify-between gap-2 px-5 py-1 text-[11px] select-none sm:px-6",
+        "flex w-full min-w-0 items-center justify-between gap-2 text-[11px] select-none",
         isSelected && "opacity-55"
       )}
     >
@@ -41,7 +43,7 @@ export function OpportunityCardBadges({
           icon={<MapPin className={META_CHIP_ICON_CLASSNAME.md} aria-hidden />}
           iconSize="md"
           value={locationLabel}
-          divider="pipe"
+          divider="rail"
           truncateValue
           selected={isSelected}
           className="max-w-[200px] shrink sm:max-w-[240px]"
@@ -52,13 +54,9 @@ export function OpportunityCardBadges({
           icon={<Banknote className={META_CHIP_ICON_CLASSNAME.md} aria-hidden />}
           iconSize="md"
           value={salaryLabel}
-          divider="pipe"
+          divider="rail"
           selected={isSelected}
-          tone={
-            salaryRaw && !/^\$?\s*tbd\b/i.test(salaryRaw)
-              ? "success"
-              : "default"
-          }
+          tone={hasSalary ? "success" : "default"}
           className="shrink-0"
           valueClassName="font-semibold"
         />

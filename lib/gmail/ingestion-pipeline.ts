@@ -34,6 +34,8 @@ import {
   normalizeOpportunityTitle,
   opportunityTitlesMatch,
   applyUrlsMatch,
+  extractApplyUrlSearchFragment,
+  isSpecificJobApplyUrl,
   isSuppressedOpportunity,
   isActiveOpportunityStatus,
   findMatchingOpportunity,
@@ -267,20 +269,44 @@ export async function persistClassifiedEmail(input: {
     )
   );
 
-  const [sameEmailRows, preloadedCompanyRows] = await Promise.all([
-    prisma.jobOpportunity.findMany({
-      where: { accountId: account.id, emailMessageId: emailMessage.id },
-    }),
-    uniqueCompanies.length > 0
-      ? prisma.jobOpportunity.findMany({
-          where: {
-            accountId: account.id,
-            company: { in: uniqueCompanies, mode: "insensitive" },
-          },
-          orderBy: { receivedAt: "desc" },
-        })
-      : Promise.resolve([]),
-  ]);
+  const uniqueUrlFragments = Array.from(
+    new Set(
+      classification.jobs
+        .map((j) =>
+          isSpecificJobApplyUrl(j.applyUrl)
+            ? extractApplyUrlSearchFragment(j.applyUrl)
+            : null
+        )
+        .filter((frag): frag is string => Boolean(frag))
+    )
+  );
+
+  const [sameEmailRows, preloadedCompanyRows, preloadedApplyUrlRows] =
+    await Promise.all([
+      prisma.jobOpportunity.findMany({
+        where: { accountId: account.id, emailMessageId: emailMessage.id },
+      }),
+      uniqueCompanies.length > 0
+        ? prisma.jobOpportunity.findMany({
+            where: {
+              accountId: account.id,
+              company: { in: uniqueCompanies, mode: "insensitive" },
+            },
+            orderBy: { receivedAt: "desc" },
+          })
+        : Promise.resolve([]),
+      uniqueUrlFragments.length > 0
+        ? prisma.jobOpportunity.findMany({
+            where: {
+              accountId: account.id,
+              OR: uniqueUrlFragments.map((frag) => ({
+                applyUrl: { contains: frag, mode: "insensitive" as const },
+              })),
+            },
+            orderBy: { receivedAt: "desc" },
+          })
+        : Promise.resolve([] as JobOpportunity[]),
+    ]);
 
   const companyRowsByCompany = new Map<string, JobOpportunity[]>();
   for (const row of preloadedCompanyRows) {
@@ -379,6 +405,7 @@ export async function persistClassifiedEmail(input: {
       applyUrl: validApplyUrl,
       isAlreadyApplied,
       cachedSameEmailRows: sameEmailRows,
+      cachedApplyUrlRows: preloadedApplyUrlRows,
       cachedCompanyRows: companyRowsByCompany.get(compKey) ?? [],
     });
 
@@ -509,6 +536,13 @@ export async function persistClassifiedEmail(input: {
         sameEmailRows.push(updated);
       }
 
+      const uIdx = preloadedApplyUrlRows.findIndex((r) => r.id === updated.id);
+      if (uIdx >= 0) {
+        preloadedApplyUrlRows[uIdx] = updated;
+      } else if (updated.applyUrl) {
+        preloadedApplyUrlRows.push(updated);
+      }
+
       const rows = companyRowsByCompany.get(compKey);
       if (rows) {
         const cIdx = rows.findIndex((r) => r.id === updated.id);
@@ -589,6 +623,9 @@ export async function persistClassifiedEmail(input: {
     });
 
     sameEmailRows.push(created);
+    if (created.applyUrl) {
+      preloadedApplyUrlRows.push(created);
+    }
     const rows = companyRowsByCompany.get(compKey);
     if (rows) {
       rows.push(created);
