@@ -3,17 +3,22 @@
 import { useEffect } from "react";
 
 import { BRANDING } from "@/lib/constants/branding";
+import { DevLoginForm } from "@/components/features/login/dev-login-form";
 import { LoginAuthControls } from "@/components/features/login/google-sign-in-button";
 import { LoginBackgroundVideo } from "@/components/features/login/login-background-video";
 import { LOGIN_READY_SHELL_CLASSNAME } from "@/components/features/login/login-shell";
 import { LoginTrustFooter } from "@/components/features/login/login-trust-footer";
 import { restoreParkedExtensionNodesToBody } from "@/instrumentation-client";
 
+export type LoginViewProps = {
+  devLoginEnabled?: boolean;
+};
+
 /**
  * Login card + background. Spacing/type scale match `origin/main` login.
  * `id` is allowlisted by the extension park guard so `<main>` stays under body.
  */
-export function LoginView() {
+export function LoginView({ devLoginEnabled = false }: LoginViewProps) {
   useEffect(() => {
     restoreParkedExtensionNodesToBody();
   }, []);
@@ -74,6 +79,7 @@ export function LoginView() {
             </div>
 
             <LoginAuthControls />
+            {devLoginEnabled ? <DevLoginForm /> : null}
           </div>
 
           <LoginTrustFooter />
