@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, RefreshCw } from "lucide-react";
-import { Loader } from "@/components/ui/loader";
+import { Bot } from "lucide-react";
 import { toast } from "sonner";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -16,9 +15,6 @@ import {
 } from "@/app/actions/settings";
 import type { CloudLlmProvider } from "@/lib/ai/provider.schema";
 import { SETTINGS_CARD_CLASSNAME } from "@/lib/utils/navigation/settings-chrome";
-import { AppMenuSelect } from "@/components/ui/app-menu";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { WaveToggle } from "@/components/ui/tactile/wave-toggle";
 import { SettingsSectionCard } from "@/components/ui/tactile/nested-settings-card";
 import type { ScrapingAntUsage, HasDataUsage } from "@/lib/validations/rules.schema";
@@ -80,25 +76,12 @@ function generateBridgeSecret(): string {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 }
 
-export const DEV_OLLAMA_MODEL_STORAGE_KEY = "mailpilot_dev_ollama_model";
-
-export function getDevOllamaModelOverride(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const val = localStorage.getItem(DEV_OLLAMA_MODEL_STORAGE_KEY)?.trim();
-    return val || null;
-  } catch {
-    return null;
-  }
-}
-
 export function AiModelsCard({
   accountId,
   accountEmail,
   llmProvider,
   localOllamaUrl,
   ollamaModel,
-  isDev = false,
   bridgeSecret: initialBridgeSecret,
   availableModels: initialModels = [],
   bridgeConnected: initialConnected = false,
@@ -119,13 +102,6 @@ export function AiModelsCard({
   const router = useRouter();
   const [url, setUrl] = useState(localOllamaUrl);
   const [selectedModel, setSelectedModel] = useState(ollamaModel);
-  const [devModels, setDevModels] = useState<string[]>([]);
-  const [devSelectedModel, setDevSelectedModel] = useState(
-    () => getDevOllamaModelOverride() ?? ""
-  );
-  const [devModelUrl, setDevModelUrl] = useState("");
-  const [devModelMessage, setDevModelMessage] = useState<string | null>(null);
-  const [checkingDevModels, setCheckingDevModels] = useState(false);
   const [models, setModels] = useState<string[]>(
     initialModels.length > 0
       ? initialModels
@@ -632,170 +608,6 @@ export function AiModelsCard({
             });
           }}
         />
-
-        {useOllama && mounted && isDev ? (
-          <div className="space-y-3 rounded-xl border border-dashed border-border/80 bg-muted/10 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium tracking-tight">
-                    Development model check
-                  </p>
-                  <span className="inline-flex items-center rounded-md border border-teal-500/30 bg-teal-500/10 px-1.5 py-0.5 text-[10px] font-medium text-teal-600 dark:text-teal-400">
-                    Active dev embedding model: nomic-embed-text
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Lists models on the local Ollama host from OLLAMA_BASE_URL.
-                  The saved Cloudflare tunnel is left unchanged.
-                </p>
-                {devModelUrl ? (
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">
-                    {devModelUrl}
-                  </p>
-                ) : null}
-                {devModelMessage ? (
-                  <p className="text-xs text-muted-foreground">
-                    {devModelMessage}
-                  </p>
-                ) : null}
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9 shrink-0"
-                disabled={disabled || checkingDevModels}
-                onClick={() => {
-                  if (!accountId) return;
-                  setCheckingDevModels(true);
-                  void (async () => {
-                    try {
-                      const res = await fetch("/api/ollama/dev-models", {
-                        method: "POST",
-                      });
-                      const data = (await res.json()) as {
-                        models?: string[];
-                        url?: string;
-                        error?: string;
-                      };
-                      const names = Array.isArray(data.models)
-                        ? data.models
-                        : [];
-                      setDevModels(names);
-                      setDevModelUrl(data.url ?? "");
-                      if (!res.ok || data.error || names.length === 0) {
-                        setDevModelMessage(
-                          data.error ?? "No models returned from local Ollama."
-                        );
-                        toast.error("Could not list local models");
-                        return;
-                      }
-                      setDevModelMessage(
-                        `${names.length} model${names.length === 1 ? "" : "s"} on the local host`
-                      );
-                      toast.success("Local models loaded");
-
-                      setDevSelectedModel((prev) => {
-                        if (prev && names.includes(prev)) return prev;
-                        let stored: string | null = null;
-                        try {
-                          stored = localStorage.getItem(
-                            DEV_OLLAMA_MODEL_STORAGE_KEY
-                          );
-                        } catch {}
-                        if (stored && names.includes(stored)) return stored;
-                        const fallback = names[0] ?? "";
-                        try {
-                          if (fallback) {
-                            localStorage.setItem(
-                              DEV_OLLAMA_MODEL_STORAGE_KEY,
-                              fallback
-                            );
-                          }
-                        } catch {}
-                        return fallback;
-                      });
-                    } catch {
-                      setDevModels([]);
-                      setDevModelMessage(
-                        "Could not reach the local model check."
-                      );
-                      toast.error("Could not list local models");
-                    } finally {
-                      setCheckingDevModels(false);
-                    }
-                  })();
-                }}
-              >
-                {checkingDevModels ? (
-                  <>
-                    <Loader size="sm" />
-                    Checking…
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="h-4 w-4" />
-                    Check local models
-                  </>
-                )}
-              </Button>
-            </div>
-            {devModels.length > 0 ? (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="dev-ollama-model"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Active dev model (client-only / localStorage)
-                  </Label>
-                  <AppMenuSelect
-                    id="dev-ollama-model"
-                    surface="light"
-                    disabled={disabled}
-                    value={
-                      devModels.includes(devSelectedModel)
-                        ? devSelectedModel
-                        : (devModels[0] ?? "")
-                    }
-                    options={devModels.map((name) => ({
-                      value: name,
-                      label: name,
-                    }))}
-                    onChange={(next) => {
-                      setDevSelectedModel(next);
-                      try {
-                        localStorage.setItem(DEV_OLLAMA_MODEL_STORAGE_KEY, next);
-                      } catch {
-                        // ignore localStorage error
-                      }
-                      toast.success(`Dev model: ${next}`);
-                    }}
-                  />
-                </div>
-
-                <div className="space-y-1.5 pt-2 border-t border-border/40">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label
-                      htmlFor="dev-ollama-embed-model"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      Active dev embedding model: nomic-embed-text
-                    </Label>
-                    <span className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">
-                      Vector Crossover
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-xs font-mono text-foreground">
-                    <span>nomic-embed-text</span>
-                    <span className="text-[10px] font-sans text-muted-foreground">Default</span>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
       </SettingsSectionCard>
 
       {/* Cloud AI Provider & Credentials Card */}

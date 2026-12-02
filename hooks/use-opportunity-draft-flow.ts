@@ -28,7 +28,6 @@ import {
   type OpportunityResumePreview,
   type OriginalEmailPreview,
 } from "@/app/actions/opportunities";
-import { getDevOllamaModelOverride } from "@/components/features/settings/ai-models";
 import {
   abortablePromise,
   isAbortError,
@@ -298,13 +297,12 @@ export function useOpportunityDraftFlow({
     void (async () => {
       setResumeError(null);
       try {
-        const devModel = getDevOllamaModelOverride();
         const result = await abortablePromise(
           generateOpportunityResumeAction(
             opportunity.id,
             summaryPreference,
             undefined,
-            devModel || undefined
+            undefined
           ),
           signal
         );
@@ -344,7 +342,6 @@ export function useOpportunityDraftFlow({
     const signal = startTask(TASK_RESUME);
     void (async () => {
       try {
-        const devModel = getDevOllamaModelOverride();
         const result = await abortablePromise(
           refineOpportunityResumeAction(
             opportunity.id,
@@ -352,7 +349,7 @@ export function useOpportunityDraftFlow({
             resume?.experiences ?? null,
             includeSummary,
             undefined,
-            devModel || undefined
+            undefined
           ),
           signal
         );
