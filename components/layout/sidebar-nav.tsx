@@ -330,7 +330,7 @@ export function SidebarNav({
                         className={cn(
                           "size-4 shrink-0 transition-colors",
                           active
-                            ? "text-brand"
+                            ? "text-[#e4f7f3]"
                             : open
                               ? "text-[#e4f7f3]"
                               : "text-[#e4f7f3]/60 group-hover/nav:text-[#e4f7f3]"

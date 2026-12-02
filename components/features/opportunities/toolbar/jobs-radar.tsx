@@ -38,6 +38,7 @@ import { OpportunitiesView } from "@/components/features/opportunities/views/opp
 import { SyncControls } from "@/components/features/opportunities/sync-controls";
 import {
   JOB_RADAR_PAGE_TABS,
+  JOB_RADAR_TAB_ICON,
   JOB_RADAR_TAB_LABEL,
   clearSidebarPageTab,
   peekSidebarPageTab,
@@ -66,6 +67,7 @@ import {
   tabRailRowClassName,
   useTabRailClasses,
   TabCountBadge,
+  TabRailIcon,
 } from "@/components/ui/tactile/segmented-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LabelTooltip } from "@/components/ui/tooltip";
@@ -506,6 +508,7 @@ export function JobsRadar({
                         "ring-2 ring-brand/70 ring-offset-2 ring-offset-background"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.leads} />
                     <span>{JOB_RADAR_TAB_LABEL.leads}</span>
                     <TabCountBadge count={leadCount} />
                   </TabsTrigger>
@@ -526,6 +529,7 @@ export function JobsRadar({
                         "ring-2 ring-brand/70 ring-offset-2 ring-offset-background"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.applied} />
                     <span>{JOB_RADAR_TAB_LABEL.applied}</span>
                     <TabCountBadge count={appliedCount} />
                   </TabsTrigger>
@@ -546,6 +550,7 @@ export function JobsRadar({
                         "ring-2 ring-[#955823]/70 ring-offset-2 ring-offset-background dark:ring-[#eba970]/70"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.action} />
                     <span className="truncate">
                       <span className="max-[743px]:hidden">{JOB_RADAR_TAB_LABEL.action}</span>
                       <span className="min-[744px]:hidden">Action</span>
@@ -569,6 +574,7 @@ export function JobsRadar({
                         "ring-2 ring-[#c21f10]/70 ring-offset-2 ring-offset-background"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.history} />
                     <span>{JOB_RADAR_TAB_LABEL.history}</span>
                     <TabCountBadge count={historyCount} />
                   </TabsTrigger>

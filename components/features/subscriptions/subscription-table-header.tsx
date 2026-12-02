@@ -4,11 +4,15 @@ import { SyncControls } from "@/components/features/opportunities/sync-controls"
 import {
   tabRailRowClassName,
   TabCountBadge,
+  TabRailIcon,
   useTabRailClasses,
 } from "@/components/ui/tactile/segmented-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LabelTooltip } from "@/components/ui/tooltip";
-import { SUBSCRIPTION_TAB_LABEL } from "@/lib/utils/navigation/page-tabs";
+import {
+  SUBSCRIPTION_TAB_ICON,
+  SUBSCRIPTION_TAB_LABEL,
+} from "@/lib/utils/navigation/page-tabs";
 import type { SubscriptionTab } from "@/lib/subscriptions/movement-rules";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +62,7 @@ export function SubscriptionTableHeader({
                 value="active"
                 className={segmentedTabsTriggerClassName}
               >
+                <TabRailIcon icon={SUBSCRIPTION_TAB_ICON.active} />
                 <span>{SUBSCRIPTION_TAB_LABEL.active}</span>
                 <TabCountBadge count={activeCount} />
               </TabsTrigger>
@@ -78,6 +83,7 @@ export function SubscriptionTableHeader({
                     "ring-2 ring-[#c21f10]/70 ring-offset-2 ring-offset-background"
                 )}
               >
+                <TabRailIcon icon={SUBSCRIPTION_TAB_ICON.archive} />
                 <span>{SUBSCRIPTION_TAB_LABEL.archive}</span>
                 <TabCountBadge count={archiveCount} />
               </TabsTrigger>

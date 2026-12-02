@@ -163,7 +163,7 @@ export function ToolbarScoreSlider({
   disabled = false,
   onChange,
   onCommit,
-  label = "Match Filter:",
+  label = "Match:",
   labelTooltip,
   inputId = "fit-score-threshold-input",
   ariaLabel = "Match filter",
@@ -651,29 +651,30 @@ export function ToolbarTelemetry({
   totalCount: number;
   hiddenCount: number;
   itemLabel?: string;
-  /** When set, renders a "Reset filters" action next to the count. */
+  /** When set, renders a "Reset" action next to the count. */
   onResetFilters?: () => void;
 }) {
+  const isFiltered = hiddenCount > 0 || visibleCount !== totalCount;
+
   return (
     <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-foreground/80">
       <Layers className="h-3 w-3 shrink-0 text-foreground/70" />
-      <span>
-        <strong className="font-semibold text-foreground">{visibleCount}</strong>{" "}
-        of {totalCount} {itemLabel}
-      </span>
-      {hiddenCount > 0 ? (
-        <>
-          <span className="text-foreground/45">·</span>
-          <span className="font-medium text-foreground/75">
-            {hiddenCount} filtered
-          </span>
-        </>
-      ) : null}
+      {isFiltered ? (
+        <span>
+          <strong className="font-semibold text-foreground">{visibleCount}</strong>{" "}
+          of {totalCount} shown
+        </span>
+      ) : (
+        <span>
+          <strong className="font-semibold text-foreground">{totalCount}</strong>{" "}
+          {itemLabel}
+        </span>
+      )}
       {onResetFilters ? (
         <button
           type="button"
           onClick={onResetFilters}
-          className="ml-1.5 cursor-pointer text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/90"
+          className="ml-1 cursor-pointer text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/90"
         >
           Reset
         </button>

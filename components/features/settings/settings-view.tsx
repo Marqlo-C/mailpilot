@@ -30,6 +30,7 @@ import {
 } from "@/components/features/settings/tactile-preferences";
 import {
   CommandDeckFrame,
+  TabRailIcon,
   tabRailRowClassName,
   useTabRailClasses,
 } from "@/components/ui/tactile/segmented-tabs";
@@ -163,7 +164,8 @@ export function SettingsView({
                 value={item.value}
                 className={segmentedTabsTriggerClassName}
               >
-                {item.label}
+                <TabRailIcon icon={item.icon} />
+                <span>{item.label}</span>
               </TabsTrigger>
             ))}
           </TabsList>

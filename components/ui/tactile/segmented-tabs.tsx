@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react";
 
@@ -24,7 +25,31 @@ import { cn } from "@/lib/utils";
 
 /** Full shell column — matches filter toolbar; listing/meta stay on `max-w-[76rem]`. */
 export const tabRailRowClassName =
-  "mb-4 flex w-full flex-wrap items-center justify-between gap-3";
+  "mp-tab-rail-row mb-4 flex w-full flex-wrap items-center justify-between gap-3";
+
+/**
+ * Optional leading icon for top-level page tab rails (Job Radar, Subscriptions, Settings).
+ * Hidden below `@container (min-width: 1040px)` so rails + right-side CTAs never wrap.
+ */
+export function TabRailIcon({
+  icon: Icon,
+  className,
+}: {
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "mp-tab-rail-icon shrink-0 items-center justify-center opacity-75 transition-opacity group-data-[state=active]:opacity-100",
+        className
+      )}
+      aria-hidden
+    >
+      <Icon className="size-3.5" aria-hidden />
+    </span>
+  );
+}
 
 /**
  * Command deck (tab rail + toolbar + meta). It sits above the listing's own

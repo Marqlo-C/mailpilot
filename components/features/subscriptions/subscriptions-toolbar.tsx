@@ -104,7 +104,7 @@ export function SubscriptionsToolbar({
                 value={clutterThreshold}
                 onChange={onClutterThresholdChange}
                 onCommit={onClutterThresholdChange}
-                label="Static Filter:"
+                label="Static:"
                 labelTooltip="Hides quieter senders. Static rises with mail volume and how recently they emailed. Raise it to focus on the highest-volume lists."
                 inputId="clutter-score-threshold-input"
                 ariaLabel="Static filter"
@@ -134,7 +134,7 @@ export function SubscriptionsToolbar({
                     value={clutterThreshold}
                     onChange={onClutterThresholdChange}
                     onCommit={onClutterThresholdChange}
-                    label="Static Filter:"
+                    label="Static:"
                     labelTooltip="Hides quieter senders. Static rises with mail volume and how recently they emailed. Raise it to focus on the highest-volume lists."
                     inputId="clutter-score-threshold-input-mobile"
                     ariaLabel="Static filter"

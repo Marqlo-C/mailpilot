@@ -853,6 +853,21 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
   }
 }
 
+/* Container-aware page tab-rail icons — shown only when the rail + right-side CTAs fit on one line without wrapping. */
+.mp-tab-rail-row {
+  container-type: inline-size;
+}
+
+.mp-tab-rail-icon {
+  display: none;
+}
+
+@container (min-width: 1040px) {
+  .mp-tab-rail-icon {
+    display: inline-flex;
+  }
+}
+
 /* Branded navy macOS-style default arrow with subtle teal tail accent (hotspot at tip: 4 2). */
 html,
 body,

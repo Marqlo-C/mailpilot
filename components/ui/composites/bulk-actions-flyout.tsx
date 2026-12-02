@@ -51,7 +51,7 @@ export function BulkActionDot(props: { className?: string }) {
 
 /** Default action chip — matches sidebar / dark tab-rail active selection on hover (minus the edge indicator). */
 export const BULK_ACTION_BTN_CLASSNAME =
-  "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-medium tracking-normal text-[#e4f7f3]/60 transition-colors duration-150 hover:bg-[hsl(var(--sidebar-highlight))] hover:text-[#e4f7f3] hover:[&_svg]:text-brand active:bg-[hsl(var(--sidebar-highlight))] active:text-[#e4f7f3] active:[&_svg]:text-brand [&_svg]:transition-colors disabled:opacity-50";
+  "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-medium tracking-normal text-[#e4f7f3]/60 transition-colors duration-150 hover:bg-[hsl(var(--sidebar-highlight))] hover:text-[#e4f7f3] active:bg-[hsl(var(--sidebar-highlight))] active:text-[#e4f7f3] disabled:opacity-50";
 
 /** Alias — neutral flyout chip (non-tinted actions). */
 export const BULK_ACTION_PLAIN_BTN_CLASSNAME = BULK_ACTION_BTN_CLASSNAME;

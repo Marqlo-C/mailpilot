@@ -465,7 +465,7 @@ export function ManualProfileEditor({
                         className={cn(
                           "size-3.5 shrink-0 transition-colors",
                           active
-                            ? "text-brand"
+                            ? "text-foreground"
                             : "text-foreground/50 group-hover:text-foreground"
                         )}
                         aria-hidden
