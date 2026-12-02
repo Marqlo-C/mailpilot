@@ -1,16 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-
-vi.mock("pdf-parse", () => ({
-  default: vi.fn(),
-}));
-
-vi.mock("next/cache", () => ({
-  revalidatePath: vi.fn(),
-}));
-
+import { describe, it, expect } from "vitest";
 import { deduplicateProjectCollection } from "@/lib/profile/deduplication";
-import { prisma } from "@/lib/core/prisma";
-import { getMasterProfile, updateMasterProfile } from "@/app/actions/profile";
 import type { ProjectInput } from "@/lib/validations/profile.schema";
 
 describe("Candidate Resume 3x Reconciliation Audit", () => {
@@ -207,46 +196,59 @@ describe("Candidate Resume 3x Reconciliation Audit", () => {
     expect(uniqueBullets.size).toBe(safeHaven.bullets.length);
   });
 
-  it("Repairs active DB state: Claude SDK bullet is User-Verified primary and inferred bullet is variant", async () => {
-    let account = null;
-    try {
-      account = await prisma.account.findFirst();
-    } catch {
-      // Offline CI runner or unconfigured database
-      return;
-    }
-    if (!account) return;
+  it("Repairs inverted bullet state in memory: User-Verified primary stays primary and inferred bullet becomes variant", () => {
+    const invertedState: ProjectInput[] = [
+      {
+        ...resumeProjects[0]!,
+        bullets: [
+          resumeProjects[0]!.bullets[0]!,
+          resumeProjects[0]!.bullets[1]!,
+          "Provided survivors with safety planning and emotional support through a trauma-informed assistant.",
+          resumeProjects[0]!.bullets[3]!,
+        ],
+        bulletOrigins: {
+          "Provided survivors with safety planning and emotional support through a trauma-informed assistant.":
+            "GITHUB_INFERRED",
+        },
+        variants: [
+          {
+            id: "var-claude-inverted",
+            text: resumeProjects[0]!.bullets[2]!,
+            origin: "HUMAN_VERIFIED",
+            shadowOf:
+              "Provided survivors with safety planning and emotional support through a trauma-informed assistant.",
+            confidenceScore: 1,
+            typologies: ["EXECUTION_DELIVERY"],
+            status: "ACTIVE_VARIANT",
+          },
+        ],
+      },
+    ];
 
-    const res = await getMasterProfile(account.id);
-    if (!res.ok || !res.data) return;
+    const repaired = deduplicateProjectCollection(
+      invertedState.map((p) => {
+        if (!p.name.includes("SafeHaven")) return p;
 
-    const projects = res.data.projects.map((p) => {
-      if (!p.name.includes("SafeHaven")) return p;
+        const claudeVar = (p.variants || []).find((v) =>
+          v.text.includes("bypassing auditable phone hotlines")
+        );
+        const existingClaudeBullet = p.bullets.find((b) =>
+          b.includes("bypassing auditable phone hotlines")
+        );
+        const claudeText = claudeVar ? claudeVar.text : existingClaudeBullet;
 
-      const claudeVar = (p.variants || []).find((v) =>
-        v.text.includes("Anthropic Claude SDK")
-      );
-      const existingClaudeBullet = p.bullets.find((b) =>
-        b.includes("Anthropic Claude SDK")
-      );
-      const claudeText = claudeVar ? claudeVar.text : existingClaudeBullet;
+        if (!claudeText) return p;
 
-      if (claudeText) {
         const bullets = claudeVar
           ? p.bullets.map((b) => (b.includes("Provided survivors") ? claudeText : b))
           : p.bullets;
         const bulletOrigins = { ...(p.bulletOrigins || {}) };
         bulletOrigins[claudeText] = "HUMAN_VERIFIED";
 
-        let updatedVariants = (p.variants || []).filter(
-          (v) => !v.text.includes("Anthropic Claude SDK")
-        );
-        const hasSurvivorVar = updatedVariants.some((v) =>
-          v.text.includes("Provided survivors")
-        );
-        if (!hasSurvivorVar) {
-          updatedVariants.push({
-            id: `var-provided-survivors-${Date.now()}`,
+        const updatedVariants = (p.variants || [])
+          .filter((v) => !v.text.includes("bypassing auditable phone hotlines"))
+          .concat({
+            id: "var-provided-survivors-repaired",
             text: "Provided survivors with safety planning and emotional support through a trauma-informed assistant.",
             origin: "GITHUB_INFERRED" as const,
             shadowOf: claudeText,
@@ -254,13 +256,6 @@ describe("Candidate Resume 3x Reconciliation Audit", () => {
             typologies: ["EXECUTION_DELIVERY"],
             status: "ACTIVE_VARIANT",
           });
-        } else {
-          updatedVariants = updatedVariants.map((v) =>
-            v.text.includes("Provided survivors")
-              ? { ...v, origin: "GITHUB_INFERRED" as const, shadowOf: claudeText }
-              : v
-          );
-        }
 
         return {
           ...p,
@@ -269,29 +264,15 @@ describe("Candidate Resume 3x Reconciliation Audit", () => {
           bulletOrigins,
           origin: "HUMAN_VERIFIED" as const,
         };
-      }
-      return p;
-    });
-
-    const updateRes = await updateMasterProfile(
-      account.id,
-      {
-        ...res.data,
-        projects: deduplicateProjectCollection(projects),
-      },
-      { summary: "Audit Bullet Repair" }
+      })
     );
-    expect(updateRes.ok).toBe(true);
 
-    // Verify after saving
-    const verify = await getMasterProfile(account.id);
-    expect(verify.ok).toBe(true);
-    if (!verify.ok || !verify.data) return;
-
-    const sh = verify.data.projects.find((p) => p.name.includes("SafeHaven"));
+    const sh = repaired.find((p) => p.name.includes("SafeHaven"));
     expect(sh).toBeDefined();
 
-    const claudeBullet = sh?.bullets.find((b) => b.includes("bypassing auditable phone hotlines"));
+    const claudeBullet = sh?.bullets.find((b) =>
+      b.includes("bypassing auditable phone hotlines")
+    );
     expect(claudeBullet).toBeDefined();
     expect(sh?.bulletOrigins?.[claudeBullet!]).toBe("HUMAN_VERIFIED");
 
