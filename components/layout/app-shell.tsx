@@ -192,7 +192,7 @@ function AppShellInner({
               <button
                 type="button"
                 onClick={() => setCollapsed(false)}
-                className="cursor-paper-plane group relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="group relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
               >
@@ -211,7 +211,7 @@ function AppShellInner({
             ) : (
               <Link
                 href="/jobs"
-                className="cursor-paper-plane inline-flex min-w-0 shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="inline-flex min-w-0 shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <NavLogo collapsed={false} />
               </Link>

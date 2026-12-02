@@ -367,6 +367,7 @@ export function DragGhost({
   return createPortal(
     <div
       ref={nodeRef}
+      data-dnd-ghost=""
       className={cn(
         "pointer-events-none fixed left-0 top-0 z-[80] will-change-transform",
         className
