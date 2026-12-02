@@ -13,7 +13,6 @@ import {
   importGitHubProjects,
 } from "@/app/actions/profile";
 import { FLYOUT_LABEL_CLASS } from "@/components/layout/sidebar-flyout-chrome";
-import { getDevOllamaModelOverride } from "@/components/features/settings/ai-models";
 import { Input } from "@/components/ui/input";
 import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
 import { WaveToggle } from "@/components/ui/tactile/wave-toggle";
@@ -125,11 +124,6 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
       formData.append("forceReinfer", "true");
     }
 
-    const devModel = getDevOllamaModelOverride();
-    if (devModel) {
-      formData.append("devModelOverride", devModel);
-    }
-
     const wasForce = forceReinfer;
     const wasOverwrite = overwriteAll;
     resetForm();
@@ -163,13 +157,12 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
       toast.error("Enter a GitHub username or link");
       return;
     }
-    const devModel = getDevOllamaModelOverride();
     startTransition(async () => {
       const toastId = toast.loading("Importing from GitHub…");
       const result = await importGitHubProjects(
         accountId,
         handle,
-        devModel || undefined,
+        undefined,
         { forceRefresh: forceReinfer }
       );
       if (!result.ok) {

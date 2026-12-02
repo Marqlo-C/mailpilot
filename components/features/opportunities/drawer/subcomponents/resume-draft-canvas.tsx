@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 import type { ResumeDraftNode } from "@/lib/resume-draft";
 import {
@@ -98,10 +98,33 @@ export function ResumeDraftCanvas({
     );
   }
 
+  const scrollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  function handleScroll(e: React.UIEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    el.setAttribute("data-scrolling", "true");
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = window.setTimeout(() => {
+      el.removeAttribute("data-scrolling");
+      scrollTimerRef.current = null;
+    }, 900);
+  }
+
   return (
     <div
       ref={viewportRef}
       data-resume-canvas-viewport=""
+      onScroll={handleScroll}
       // pan only — browser page-pinch disabled so our ctrl/touch handlers own zoom.
       className={cn(
         "flex h-full min-h-0 w-full max-w-full flex-1 touch-pan-x touch-pan-y bg-background/75 p-3",

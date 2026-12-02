@@ -797,10 +797,10 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
   }
 }
 
-/* Consistently thin resume canvas scrollbar — matches macOS thin thumb (~7px) without the sticky fat overlay track. */
+/* Thin auto-hiding resume canvas scrollbar — stays hidden when idle on Windows Chrome & macOS, appears while scrolling or dragging. */
 [data-resume-canvas-viewport]::-webkit-scrollbar {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
 }
 
 [data-resume-canvas-viewport]::-webkit-scrollbar-track,
@@ -811,18 +811,27 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
 [data-resume-canvas-viewport]::-webkit-scrollbar-thumb {
   border-radius: 9999px;
   border: 2px solid transparent;
-  background-color: hsl(var(--foreground) / 0.48);
+  background-color: transparent;
   background-clip: content-box;
 }
 
+[data-resume-canvas-viewport][data-scrolling="true"]::-webkit-scrollbar-thumb,
 [data-resume-canvas-viewport]::-webkit-scrollbar-thumb:hover {
-  background-color: hsl(var(--foreground) / 0.62);
+  background-color: hsl(var(--foreground) / 0.38);
+}
+
+[data-resume-canvas-viewport]::-webkit-scrollbar-thumb:active {
+  background-color: hsl(var(--foreground) / 0.56);
 }
 
 @supports not selector(::-webkit-scrollbar) {
   [data-resume-canvas-viewport] {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--foreground) / 0.22) transparent;
+    scrollbar-color: transparent transparent;
+  }
+
+  [data-resume-canvas-viewport][data-scrolling="true"] {
+    scrollbar-color: hsl(var(--foreground) / 0.35) transparent;
   }
 }
 

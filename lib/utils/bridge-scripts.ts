@@ -438,7 +438,7 @@ if (Test-Path $configPath) {
                 "local-wifi" { "Local app on Wi-Fi ($($saved.apiUrl -replace '/api/settings/ollama-bridge$',''))" }
                 default      { "Internet (Mail Pilot website / remote dev)" }
             }
-            $ans = Read-Host "Use saved setup — $desc? [Y/n]"
+            $ans = Read-Host "Use saved setup — $($desc)? [Y/n]"
             if ([string]::IsNullOrWhiteSpace($ans) -or $ans -match '^(y|yes)$') {
                 $mode = $saved.mode
                 $targetApiUrl = $saved.apiUrl
@@ -567,11 +567,22 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
             $lastTick = $now
         }
     } catch {
+        $serverMsg = $null
+        try {
+            $resp = $_.Exception.Response
+            if ($resp) {
+                $reader = New-Object System.IO.StreamReader($resp.GetResponseStream())
+                $serverMsg = $reader.ReadToEnd()
+            }
+        } catch {}
         Write-Host ""
         Write-Host "Failed to connect to MailPilot at $apiUrl" -ForegroundColor Red
         Write-Host "Details: $($_.Exception.Message)" -ForegroundColor Yellow
+        if ($serverMsg) {
+            Write-Host "Server said: $serverMsg" -ForegroundColor Yellow
+        }
         if ($mode -eq "local-wifi") {
-            Write-Host "Check that 'npm run dev' is running on your other computer and the Network URL is reachable over Wi-Fi." -ForegroundColor DarkGray
+            Write-Host "Check that 'npm run dev' is up to date (git pull) and running on your other computer." -ForegroundColor DarkGray
         }
     } finally {
         Write-Host "Disconnecting and reverting to localhost-only..." -ForegroundColor Yellow

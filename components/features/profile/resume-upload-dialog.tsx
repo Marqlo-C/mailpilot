@@ -21,7 +21,6 @@ import {
   getDevCachedResumeInfo,
 } from "@/app/actions/profile";
 import type { DevCachedResumeMetadata } from "@/lib/profile/dev-resume-cache";
-import { getDevOllamaModelOverride } from "@/components/features/settings/ai-models";
 import {
   educationProgressLabel,
   formatEducationDates,
@@ -156,11 +155,6 @@ export function ResumeUploadDialog({
       formData.append("forceReinfer", "true");
     }
 
-    const devModel = getDevOllamaModelOverride();
-    if (devModel) {
-      formData.append("devModelOverride", devModel);
-    }
-
     setSelectedFile(null);
     setGithubInput("");
     setOverwriteAll(false);
@@ -198,14 +192,12 @@ export function ResumeUploadDialog({
       return;
     }
 
-    const devModel = getDevOllamaModelOverride();
-
     startTransition(async () => {
       const toastId = toast.loading("Importing from GitHub…");
       const result = await importGitHubProjects(
         accountId,
         handle,
-        devModel || undefined,
+        undefined,
         { forceRefresh: forceReinfer }
       );
       if (!result.ok) {
