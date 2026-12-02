@@ -3,6 +3,7 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { Building2, type LucideIcon } from "lucide-react";
 
+import { AppIcon, type AppIconSize } from "@/components/ui/app-icon";
 import { cn } from "@/lib/utils";
 import { logoInitials } from "@/lib/utils/company-logo";
 
@@ -12,41 +13,41 @@ export { logoInitials } from "@/lib/utils/company-logo";
  * Global squircle mark frame — single place to tune outer/inner chrome.
  * Inner radius = outer radius − padding (even concentric gutter).
  *
- * - sm → 32px (`size-8`)
- * - md → 36px (`size-9`) — subscription cards
- * - lg → 40px (`size-10`) — settings feature marks
- * - jobCard → 48px (`size-12`) — job cards + dialog identity marks
+ * - xs → 32px (`size-8`)
+ * - sm → 36px (`size-9`) — subscription cards
+ * - md → 40px (`size-10`) — settings feature marks
+ * - lg → 48px (`size-12`) — job cards + dialog identity marks
  * - xl → 56px (`size-14`) — large modal marks
  */
 const SIZE_CONFIG = {
-  sm: {
+  xs: {
     outer: "size-8 rounded-lg p-[1px]",
     inner: "rounded-[7px]",
-    text: "text-[10px]",
+    text: "text-xs",
     icon: "size-3.5",
   },
-  md: {
+  sm: {
     outer: "size-9 rounded-xl p-[1px]",
     inner: "rounded-[11px]",
-    text: "text-xs",
+    text: "text-sm",
     icon: "size-4",
   },
-  lg: {
+  md: {
     outer: "size-10 rounded-xl p-[1px]",
     inner: "rounded-[11px]",
-    text: "text-sm",
+    text: "text-base",
     icon: "size-5",
   },
-  jobCard: {
+  lg: {
     outer: "size-12 rounded-xl p-[1px]",
     inner: "rounded-[11px]",
-    text: "text-sm font-semibold",
+    text: "text-[19px]",
     icon: "size-5",
   },
   xl: {
     outer: "size-14 rounded-2xl p-[1px]",
     inner: "rounded-[15px]",
-    text: "text-base font-semibold",
+    text: "text-2xl",
     icon: "size-6",
   },
 } as const;
@@ -64,7 +65,7 @@ export type LogoFrameProps = {
 
 /** Shared outer/inner squircle chrome. Put image, initials, or an icon inside. */
 export function LogoFrame({
-  size = "md",
+  size = "sm",
   className,
   children,
 }: LogoFrameProps) {
@@ -98,35 +99,41 @@ export type LogoFrameIconProps = {
   iconClassName?: string;
 };
 
+const LOGO_FRAME_ICON_SIZE: Record<LogoFrameSize, AppIconSize> = {
+  xs: "sm",
+  sm: "md",
+  md: "lg",
+  lg: "lg",
+  xl: "xl",
+};
+
 /** Lucide / custom icon inside {@link LogoFrame} — settings feature marks, etc. */
 export function LogoFrameIcon({
   icon: Icon,
-  size = "lg",
+  size = "md",
   className,
   iconClassName,
 }: LogoFrameIconProps) {
   return (
     <LogoFrame size={size} className={className}>
-      <Icon
-        className={cn(
-          SIZE_CONFIG[size].icon,
-          "text-muted-foreground",
-          iconClassName
-        )}
+      <AppIcon
+        icon={Icon}
+        size={LOGO_FRAME_ICON_SIZE[size]}
+        className={cn("text-muted-foreground", iconClassName)}
       />
     </LogoFrame>
   );
 }
 
 const GRADIENT_PALETTES = [
-  "bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-inner",
-  "bg-gradient-to-br from-blue-500 to-teal-500 text-white shadow-inner",
-  "bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-inner",
-  "bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-inner",
-  "bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-inner",
-  "bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-inner",
-  "bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-inner",
-  "bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-inner",
+  "bg-gradient-to-b from-sky-200/90 via-[#faf9f6] to-orange-100/70 text-slate-900 dark:from-sky-900/55 dark:via-slate-900/90 dark:to-amber-950/45 dark:text-slate-100",
+  "bg-gradient-to-b from-indigo-200/85 via-[#faf9f6] to-rose-100/65 text-indigo-950 dark:from-indigo-900/55 dark:via-slate-900/90 dark:to-rose-950/40 dark:text-indigo-100",
+  "bg-gradient-to-b from-teal-200/85 via-[#faf9f6] to-amber-100/65 text-teal-950 dark:from-teal-900/55 dark:via-slate-900/90 dark:to-amber-950/40 dark:text-teal-100",
+  "bg-gradient-to-b from-blue-200/85 via-[#faf9f6] to-violet-100/70 text-slate-900 dark:from-blue-900/55 dark:via-slate-900/90 dark:to-violet-950/45 dark:text-blue-100",
+  "bg-gradient-to-b from-emerald-200/85 via-[#faf9f6] to-sky-100/70 text-emerald-950 dark:from-emerald-900/55 dark:via-slate-900/90 dark:to-sky-950/45 dark:text-emerald-100",
+  "bg-gradient-to-b from-violet-200/85 via-[#faf9f6] to-amber-100/65 text-violet-950 dark:from-violet-900/55 dark:via-slate-900/90 dark:to-amber-950/40 dark:text-violet-100",
+  "bg-gradient-to-b from-cyan-200/85 via-[#faf9f6] to-orange-100/65 text-cyan-950 dark:from-cyan-900/55 dark:via-slate-900/90 dark:to-orange-950/40 dark:text-cyan-100",
+  "bg-gradient-to-b from-rose-200/80 via-[#faf9f6] to-sky-100/70 text-rose-950 dark:from-rose-900/50 dark:via-slate-900/90 dark:to-sky-950/45 dark:text-rose-100",
 ];
 
 function getGradientClass(name: string): string {
@@ -159,7 +166,7 @@ export function CompanyLogo({
   src,
   fallbackSrc,
   name,
-  size = "md",
+  size = "sm",
   className,
   imageClassName,
 }: CompanyLogoProps) {
@@ -201,8 +208,20 @@ export function CompanyLogo({
         <img
           src={currentSrc!}
           alt=""
-          className={cn("size-full object-cover", imageClassName)}
+          className={cn("size-full bg-[#faf9f6] object-cover", imageClassName)}
           loading="lazy"
+          ref={(img) => {
+            // A cached image can finish loading (or failing) before hydration
+            // attaches onLoad/onError, so those never fire and Google's 16×16
+            // default globe sticks. Check the already-finished image directly.
+            if (!img || !img.complete) return;
+            if (
+              img.naturalWidth === 0 ||
+              (img.naturalWidth <= 16 && img.naturalHeight <= 16)
+            ) {
+              handleImageError();
+            }
+          }}
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth <= 16 && img.naturalHeight <= 16) {
@@ -214,12 +233,14 @@ export function CompanyLogo({
       ) : initials ? (
         <span
           className={cn(
-            "flex size-full items-center justify-center font-bold uppercase tracking-wide select-none",
+            "font-wordmark flex size-full items-center justify-center font-extrabold uppercase leading-none tracking-[-0.06em] select-none",
             text,
             gradientClass
           )}
         >
-          {initials}
+          <span className="drop-shadow-[0_1px_0_rgba(255,255,255,0.6)] dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]">
+            {initials}
+          </span>
         </span>
       ) : (
         <span
@@ -228,7 +249,7 @@ export function CompanyLogo({
             gradientClass
           )}
         >
-          <Building2 className="size-3.5 text-white/90" />
+          <Building2 className="size-3.5 text-current opacity-85" />
         </span>
       )}
     </LogoFrame>

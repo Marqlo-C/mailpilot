@@ -14,9 +14,7 @@ import type { JobApplication, JobOpportunity } from "@/lib/generated/prisma/clie
 import {
   Archive,
   Bell,
-  ExternalLink,
   Inbox,
-  Mail,
   Send,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,10 +36,9 @@ import { EmptyState } from "@/components/ui/composites/empty-state";
 import { ViewEmailDialog } from "@/components/ui/composites/view-email-dialog";
 import { OpportunitiesView } from "@/components/features/opportunities/views/opportunities-view";
 import { SyncControls } from "@/components/features/opportunities/sync-controls";
-import { CompanyLogo } from "@/components/ui/logo-frame";
-import { domainFromActionUrl } from "@/components/ui/sender-avatar";
 import {
   JOB_RADAR_PAGE_TABS,
+  JOB_RADAR_TAB_ICON,
   JOB_RADAR_TAB_LABEL,
   clearSidebarPageTab,
   peekSidebarPageTab,
@@ -49,41 +46,31 @@ import {
   resolveInitialPageTab,
   subscribePageTabs,
 } from "@/lib/utils/navigation/page-tabs";
-import { faviconUrlForDomain } from "@/lib/utils/domain";
 import {
   isInHistory,
   isUserArchived,
   meetsMatchThreshold,
 } from "@/lib/opportunities/lifecycle";
 import {
+  extractApplicationId,
+  isApplicationBackedId,
+  jobApplicationToOpportunityCard,
+} from "@/lib/opportunities/pipeline-filters";
+import {
   TAB_SORT_CONFIG,
-  sortActionRequired,
-  sortJobApplications,
   sortOpportunities,
   tabKeyFromValue,
 } from "@/lib/opportunities/sorting";
 import type { MasterProfileInput } from "@/lib/validations/profile.schema";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   CommandDeckFrame,
   tabRailRowClassName,
   useTabRailClasses,
   TabCountBadge,
+  TabRailIcon,
 } from "@/components/ui/tactile/segmented-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Tooltip,
-  LabelTooltip,
-} from "@/components/ui/tooltip";
+import { LabelTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 type JobsRadarProps = {
@@ -105,32 +92,8 @@ const tabDescriptions: Record<string, string> = {
   applied: "Submitted applications and confirmation tracking records.",
   action:
     "Upcoming assessment links, interview requests, and urgent recruiter actions.",
-  history: "Archived and dismissed opportunities stored for reference.",
+  history: "Archived, dismissed, and rejected roles stored for reference.",
 };
-
-function daysAgo(date: Date | string | null | undefined): string {
-  if (!date) return "—";
-  const ms = Date.now() - new Date(date).getTime();
-  const days = Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
-  if (days === 0) return "today";
-  return `${days}d ago`;
-}
-
-function formatCountdown(deadlineAt: Date | null): string {
-  if (!deadlineAt) return "No deadline";
-  const ms = deadlineAt.getTime() - Date.now();
-  if (ms <= 0) return "Past due";
-  const hours = Math.floor(ms / (1000 * 60 * 60));
-  if (hours < 24) return `${hours}h left`;
-  return `${Math.floor(hours / 24)}d left`;
-}
-
-function jobApplicationLogoSrc(
-  actionUrl: string | null | undefined
-): string | null {
-  const domain = domainFromActionUrl(actionUrl);
-  return domain ? faviconUrlForDomain(domain) : null;
-}
 
 export function JobsRadar({
   accountId,
@@ -257,24 +220,62 @@ export function JobsRadar({
     );
   }, [opportunities, threshold]);
 
-  const opportunityAction = useMemo(
+  const actionApplications = useMemo(
     () =>
-      opportunities.filter(
+      jobs
+        .filter(
+          (j) =>
+            (j.status === "OA" ||
+              j.status === "INTERVIEW" ||
+              j.status === "OFFER") &&
+            !j.isTrashed
+        )
+        .map((j) => jobApplicationToOpportunityCard(j, accountId)),
+    [jobs, accountId]
+  );
+
+  const appliedApplications = useMemo(
+    () =>
+      jobs
+        .filter((j) => j.status === "APPLIED")
+        .map((j) => jobApplicationToOpportunityCard(j, accountId)),
+    [jobs, accountId]
+  );
+
+  const historyApplications = useMemo(
+    () =>
+      jobs
+        .filter((j) => ["REJECTION", "ARCHIVED"].includes(j.status))
+        .map((j) => jobApplicationToOpportunityCard(j, accountId)),
+    [jobs, accountId]
+  );
+
+  const opportunityAction = useMemo(
+    () => [
+      ...opportunities.filter(
         (o) => o.status === "REVIEW_READY" && !isUserArchived(o)
       ),
-    [opportunities]
+      ...actionApplications,
+    ],
+    [opportunities, actionApplications]
   );
   const opportunityApplied = useMemo(
-    () =>
-      opportunities.filter(
+    () => [
+      ...opportunities.filter(
         (o) => o.status === "APPLIED" && !isUserArchived(o)
       ),
-    [opportunities]
+      ...appliedApplications,
+    ],
+    [opportunities, appliedApplications]
   );
-  // History: dismissed + user-archived (below-threshold soft-hides stay in leads).
+
+  // History: dismissed + user-archived opportunities + rejected/archived applications.
   const opportunityHistory = useMemo(
-    () => opportunities.filter((o) => isInHistory(o)),
-    [opportunities]
+    () => [
+      ...opportunities.filter((o) => isInHistory(o)),
+      ...historyApplications,
+    ],
+    [opportunities, historyApplications]
   );
 
   const sortedOpportunityLeads = useMemo(
@@ -318,47 +319,47 @@ export function JobsRadar({
     [opportunities]
   );
 
-  const leads = useMemo(
-    () => jobs.filter((j) => j.status === "LEAD" && !j.isArchived),
-    [jobs]
-  );
-  const applied = useMemo(
-    () => jobs.filter((j) => j.status === "APPLIED"),
-    [jobs]
-  );
-  const actionRequired = useMemo(
-    () =>
-      jobs.filter(
-        (j) =>
-          (j.status === "OA" || j.status === "INTERVIEW") && !j.isTrashed
-      ),
-    [jobs]
-  );
-  const history = useMemo(
-    () =>
-      jobs.filter((j) =>
-        ["REJECTION", "OFFER", "ARCHIVED"].includes(j.status)
-      ),
-    [jobs]
-  );
-
-  const sortedApplied = useMemo(
-    () => sortJobApplications(applied, sort),
-    [applied, sort]
-  );
-  const sortedActionRequired = useMemo(
-    () => sortActionRequired(actionRequired, sort),
-    [actionRequired, sort]
-  );
-  const sortedHistory = useMemo(
-    () => sortJobApplications(history, sort),
-    [history, sort]
-  );
-
   const leadCount = discoveredLeadCount;
-  const appliedCount = opportunityApplied.length + applied.length;
-  const actionCount = opportunityAction.length + actionRequired.length;
-  const historyCount = opportunityHistory.length + history.length;
+  const appliedCount = opportunityApplied.length;
+  const actionCount = opportunityAction.length;
+  const historyCount = opportunityHistory.length;
+
+  function handleApplicationDismiss(opp: JobOpportunity) {
+    if (!isApplicationBackedId(opp.id)) return;
+    startTransition(async () => {
+      const result = await updateApplicationStatus(
+        extractApplicationId(opp.id),
+        "ARCHIVED"
+      );
+      if (!result.success) {
+        toast.error(formatToastError(result.error));
+        return;
+      }
+      toast.success("Archived");
+      router.refresh();
+    });
+  }
+
+  function handleApplicationRestore(opp: JobOpportunity) {
+    if (!isApplicationBackedId(opp.id)) return;
+    const targetStatus = opp.status === "REJECTION" ? "APPLIED" : "LEAD";
+    startTransition(async () => {
+      const result = await updateApplicationStatus(
+        extractApplicationId(opp.id),
+        targetStatus
+      );
+      if (!result.success) {
+        toast.error(formatToastError(result.error));
+        return;
+      }
+      toast.success(
+        targetStatus === "APPLIED"
+          ? "Restored to applied"
+          : "Restored to leads"
+      );
+      router.refresh();
+    });
+  }
 
   function handleOpportunitySend(opp: JobOpportunity) {
     startTransition(async () => {
@@ -397,7 +398,7 @@ export function JobsRadar({
       : deckVariant === "action"
         ? "No drafts awaiting review."
         : deckVariant === "history"
-          ? "No archived opportunities."
+          ? "No matching history items."
           : archivedLeadCount > 0
             ? `All ${archivedLeadCount} lead${archivedLeadCount === 1 ? "" : "s"} scored below your ${threshold}% match threshold. Adjust the threshold slider above to view them.`
             : "No matching opportunities.";
@@ -433,6 +434,12 @@ export function JobsRadar({
           ? handleOpportunitySend
           : undefined
       }
+      onDismiss={
+        deckVariant === "action" ? handleApplicationDismiss : undefined
+      }
+      onRestore={
+        deckVariant === "history" ? handleApplicationRestore : undefined
+      }
       onViewOriginalEmail={handleViewOriginalEmail}
       onMarkApplied={
         deckVariant === "leads"
@@ -449,7 +456,18 @@ export function JobsRadar({
         deckVariant === "applied"
           ? (opp) => {
               startTransition(async () => {
-                await unmarkApplied(opp.id);
+                if (isApplicationBackedId(opp.id)) {
+                  const res = await updateApplicationStatus(
+                    extractApplicationId(opp.id),
+                    "LEAD"
+                  );
+                  if (!res.success) {
+                    toast.error(formatToastError(res.error));
+                    return;
+                  }
+                } else {
+                  await unmarkApplied(opp.id);
+                }
                 toast.success("Moved back to leads");
                 router.refresh();
               });
@@ -465,7 +483,12 @@ export function JobsRadar({
           rail={
         <div className={cn(tabRailRowClassName, "mb-0")}>
           <div className="flex items-center gap-1.5">
-            <TabsList className={segmentedTabsListClassName} data-mp-tab-rail="">
+            <TabsList
+              className={segmentedTabsListClassName}
+              data-mp-tab-rail=""
+              // Phones: full-width segmented control (globals.css).
+              data-mp-tab-rail-fit=""
+            >
               {/*
                 Tip wraps a span — not TabsTrigger. Tooltip asChild would
                 overwrite data-state and kill the teal active edge indicator.
@@ -485,6 +508,7 @@ export function JobsRadar({
                         "ring-2 ring-brand/70 ring-offset-2 ring-offset-background"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.leads} />
                     <span>{JOB_RADAR_TAB_LABEL.leads}</span>
                     <TabCountBadge count={leadCount} />
                   </TabsTrigger>
@@ -505,6 +529,7 @@ export function JobsRadar({
                         "ring-2 ring-brand/70 ring-offset-2 ring-offset-background"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.applied} />
                     <span>{JOB_RADAR_TAB_LABEL.applied}</span>
                     <TabCountBadge count={appliedCount} />
                   </TabsTrigger>
@@ -525,7 +550,11 @@ export function JobsRadar({
                         "ring-2 ring-[#955823]/70 ring-offset-2 ring-offset-background dark:ring-[#eba970]/70"
                     )}
                   >
-                    <span>{JOB_RADAR_TAB_LABEL.action}</span>
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.action} />
+                    <span className="truncate">
+                      <span className="max-[743px]:hidden">{JOB_RADAR_TAB_LABEL.action}</span>
+                      <span className="min-[744px]:hidden">Action</span>
+                    </span>
                     <TabCountBadge count={actionCount} />
                   </TabsTrigger>
                 </span>
@@ -545,6 +574,7 @@ export function JobsRadar({
                         "ring-2 ring-[#c21f10]/70 ring-offset-2 ring-offset-background"
                     )}
                   >
+                    <TabRailIcon icon={JOB_RADAR_TAB_ICON.history} />
                     <span>{JOB_RADAR_TAB_LABEL.history}</span>
                     <TabCountBadge count={historyCount} />
                   </TabsTrigger>
@@ -583,58 +613,9 @@ export function JobsRadar({
               title="No active applications"
               description="Roles you've marked applied wait here for a response."
             />
-          ) : (
-            <>
-              {showOpportunityDeck && deckVariant === "applied" ? (
-                opportunityBody
-              ) : null}
-              {sortedApplied.length > 0 ? (
-                <ul className="space-y-2">
-                  {sortedApplied.map((job) => (
-                    <li
-                      key={job.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <CompanyLogo
-                          src={jobApplicationLogoSrc(job.actionUrl)}
-                          name={job.companyName ?? "Company"}
-                          size="lg"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">
-                            {job.companyName ?? "Company"}
-                          </p>
-                          <p className="truncate text-sm text-muted-foreground">
-                            {job.roleTitle ?? "Role"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary">
-                          Applied {daysAgo(job.appliedAt ?? job.emailDate)}
-                        </Badge>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={pending}
-                          onClick={() => {
-                            startTransition(async () => {
-                              await updateApplicationStatus(job.id, "LEAD");
-                              toast.success("Moved back to leads");
-                              router.refresh();
-                            });
-                          }}
-                        >
-                          Unmark
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </>
-          )}
+          ) : showOpportunityDeck && deckVariant === "applied" ? (
+            opportunityBody
+          ) : null}
         </TabsContent>
 
         <TabsContent value="action" className="relative z-0 mt-0 space-y-4">
@@ -644,85 +625,9 @@ export function JobsRadar({
               title="Nothing needs your attention"
               description="Assessments, deadlines, and follow-ups land in this tab."
             />
-          ) : (
-            <>
-              {showOpportunityDeck && deckVariant === "action" ? (
-                opportunityBody
-              ) : null}
-              {sortedActionRequired.length > 0 ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {sortedActionRequired.map((job) => (
-                    <Card key={job.id} className="border-primary/30">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start gap-3">
-                          <CompanyLogo
-                            src={jobApplicationLogoSrc(job.actionUrl)}
-                            name={job.companyName ?? "Company"}
-                            size="lg"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <CardTitle className="text-base">
-                              {job.companyName ?? "Company"}
-                            </CardTitle>
-                            <CardDescription>
-                              {job.roleTitle ?? "Role"}
-                            </CardDescription>
-                          </div>
-                          <Badge>{job.status}</Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-2 text-sm">
-                        <p className="font-medium text-primary">
-                          {formatCountdown(
-                            job.deadlineAt ? new Date(job.deadlineAt) : null
-                          )}
-                        </p>
-                        {job.actionSummary && (
-                          <p className="text-muted-foreground">
-                            {job.actionSummary}
-                          </p>
-                        )}
-                      </CardContent>
-                      <CardFooter className="flex flex-wrap gap-2">
-                        {job.actionUrl ? (
-                          <Button asChild size="sm">
-                            <a
-                              href={job.actionUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                              {job.status === "OA"
-                                ? "Take Assessment"
-                                : "Open link"}
-                            </a>
-                          </Button>
-                        ) : (
-                          <Button size="sm" variant="outline" disabled>
-                            No action link
-                          </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={pending}
-                          onClick={() => {
-                            startTransition(async () => {
-                              await updateApplicationStatus(job.id, "ARCHIVED");
-                              router.refresh();
-                            });
-                          }}
-                        >
-                          <Archive className="h-4 w-4" />
-                          Dismiss
-                        </Button>
-                      </CardFooter>
-                    </Card>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          )}
+          ) : showOpportunityDeck && deckVariant === "action" ? (
+            opportunityBody
+          ) : null}
         </TabsContent>
 
         <TabsContent value="history" className="relative z-0 mt-0 space-y-4">
@@ -730,68 +635,11 @@ export function JobsRadar({
             <EmptyState
               icon={Archive}
               title="No history yet"
-              description="Archived, rejected, and offered roles collect here."
+              description="Archived, dismissed, and rejected roles collect here."
             />
-          ) : (
-            <>
-              {showOpportunityDeck && deckVariant === "history" ? (
-                opportunityBody
-              ) : null}
-              {sortedHistory.length > 0 ? (
-                <ul className="space-y-2">
-                  {sortedHistory.map((job) => (
-                    <li
-                      key={job.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <CompanyLogo
-                          src={jobApplicationLogoSrc(job.actionUrl)}
-                          name={job.companyName ?? "Company"}
-                          size="lg"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">
-                            {job.companyName ?? "Company"}
-                          </p>
-                          <p className="truncate text-sm text-muted-foreground">
-                            {job.roleTitle ?? "Role"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant={
-                            job.status === "OFFER"
-                              ? "default"
-                              : job.status === "REJECTION"
-                                ? "destructive"
-                                : "outline"
-                          }
-                        >
-                          {job.status}
-                        </Badge>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={pending}
-                          onClick={() => {
-                            startTransition(async () => {
-                              await updateApplicationStatus(job.id, "LEAD");
-                              toast.success("Restored to leads");
-                              router.refresh();
-                            });
-                          }}
-                        >
-                          Restore
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </>
-          )}
+          ) : showOpportunityDeck && deckVariant === "history" ? (
+            opportunityBody
+          ) : null}
         </TabsContent>
         </CommandDeckFrame>
       </Tabs>

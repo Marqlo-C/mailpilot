@@ -1,11 +1,9 @@
 "use client";
 
-import { FilePenLine, Send } from "lucide-react";
-import { Loader } from "@/components/ui/loader";
+import { SavePen, Send } from "lucide-react";
+
+import { ActionButton } from "@/components/ui/composites/action-button";
 import { ACTION_CTA_CLUSTER_GAP_CLASSNAME } from "@/components/ui/styles/action-button-styles";
-import { PRIMARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/primary-action-btn";
-import { SECONDARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/secondary-action-btn";
-import { LabelTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export type OpportunityDraftFooterActionsProps = {
@@ -38,37 +36,27 @@ export function OpportunityDraftFooterActions({
 
   return (
     <div className={cn("flex items-center", ACTION_CTA_CLUSTER_GAP_CLASSNAME)}>
-      <button
-        type="button"
+      <ActionButton
+        tone="secondary"
+        icon={SavePen}
+        loading={isSavingDraft}
         disabled={isSaveDraftDisabled}
         onClick={onSaveDraft}
-        className={cn(SECONDARY_ACTION_BTN_CLASSNAME)}
       >
-        {isSavingDraft ? (
-          <Loader size="sm" />
-        ) : (
-          <FilePenLine className="h-3.5 w-3.5" />
-        )}
-        <span>Save Draft</span>
-      </button>
+        Save Draft
+      </ActionButton>
 
-      <LabelTooltip label={sendDisabledReason} side="top">
-        <span className="inline-flex">
-          <button
-            type="button"
-            disabled={isSendDisabled}
-            onClick={onSend}
-            className={cn(PRIMARY_ACTION_BTN_CLASSNAME)}
-          >
-            {isSending ? (
-              <Loader size="sm" />
-            ) : (
-              <Send className="h-3.5 w-3.5" />
-            )}
-            <span>Send</span>
-          </button>
-        </span>
-      </LabelTooltip>
+      <ActionButton
+        tone="primary"
+        icon={Send}
+        loading={isSending}
+        disabled={isSendDisabled}
+        disabledReason={sendDisabledReason}
+        onClick={onSend}
+        className="cursor-paper-plane"
+      >
+        Send
+      </ActionButton>
     </div>
   );
 }

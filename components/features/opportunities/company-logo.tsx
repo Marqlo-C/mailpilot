@@ -34,7 +34,7 @@ export function CompanyLogo({
     <UiCompanyLogo
       src={src}
       name={company}
-      size="lg"
+      size="md"
       className={className}
     />
   );

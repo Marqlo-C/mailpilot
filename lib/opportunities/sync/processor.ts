@@ -2,19 +2,21 @@ import type { gmail_v1 } from "googleapis";
 
 import { cleanEmailPayload } from "@/lib/ai/email-cleaner";
 import {
-  classifyEmail,
   extractMessageBody,
   isOllamaCircuitTripped,
   shouldClassifyEmail,
   type LlmProvider,
 } from "@/lib/ai";
 import {
+  classifyJobEmailWithOutcome,
+  type ClassifyEmailOutcome,
   type JobClassification,
   extractMessageHtml,
   isValidEmployerName,
   isValidRoleTitle,
   sanitizeRoleTitle,
 } from "@/lib/ai/classification";
+import { resolveApplicationType } from "@/lib/opportunities/application-method";
 import {
   isJobLeadsEmail,
   parseJobLeadsDigest,
@@ -249,6 +251,7 @@ export async function processSyncMessage(
   const configuredOllamaUrl = account.settings?.localOllamaUrl ?? "";
 
   let classification: JobClassification | null = null;
+  let classificationOutcome: ClassifyEmailOutcome | null = null;
 
   // Direct Deterministic Parser for JobLeads: bypass LLM completely to prevent aggregator hallucinations
   if (isJobLeads && rawHtml) {
@@ -271,7 +274,7 @@ export async function processSyncMessage(
 
   if (!classification && !shouldFastFailLocalOllama) {
     try {
-      classification = await classifyEmail({
+      classificationOutcome = await classifyJobEmailWithOutcome({
         llmProvider,
         localOllamaUrl: account.settings?.localOllamaUrl,
         ollamaModel: account.settings?.ollamaModel,
@@ -287,11 +290,18 @@ export async function processSyncMessage(
           ? new Date(Number(message.internalDate))
           : new Date(),
       });
+      if (classificationOutcome.status === "ok") {
+        classification = classificationOutcome.classification;
+      }
     } catch (err) {
       syncLog.warn(
         { err, messageId },
         "AI classification failed — checking fallback options"
       );
+      classificationOutcome = {
+        status: "transient_failure",
+        reason: err instanceof Error ? err.message : String(err),
+      };
       classification = null;
     }
 
@@ -336,14 +346,21 @@ export async function processSyncMessage(
     tier = llmProvider === "LOCAL_OLLAMA" ? "OLLAMA" : "CLOUD";
   }
 
+  const hasNoActionablePayload =
+    (!classification?.jobs || classification.jobs.length === 0) &&
+    classification?.email_category !== "APPLICATION_STATUS";
+
   if (
     !classification ||
     !classification.is_job_related ||
-    !classification.jobs ||
-    classification.jobs.length === 0 ||
+    hasNoActionablePayload ||
     classification.email_category === "IRRELEVANT"
   ) {
     let skipReason = "Non-Job / Marketing or Newsletter";
+    const threadId = message.threadId ?? messageId;
+    const emailDate = message.internalDate
+      ? new Date(Number(message.internalDate))
+      : new Date();
 
     if (classification) {
       // Evaluated and confirmed not a job -> clear from PENDING_AI
@@ -355,13 +372,43 @@ export async function processSyncMessage(
         },
       });
       skipReason = "Confirmed Non-Job / IRRELEVANT";
+    } else if (
+      classificationOutcome?.status === "parse_failure" ||
+      classificationOutcome?.status === "prefiltered"
+    ) {
+      await prisma.emailMessage.upsert({
+        where: {
+          accountId_messageId: {
+            accountId,
+            messageId,
+          },
+        },
+        create: {
+          accountId,
+          messageId,
+          threadId,
+          subject,
+          fromEmail: sender?.email ?? null,
+          fromName: sender?.name ?? null,
+          emailCategory: "IRRELEVANT",
+          emailDate,
+          snippet: extractCleanSnippet(cleanedText, 500, 1500, {
+            roleTitle: subject,
+            company: sender?.name ?? undefined,
+          }),
+          rawBody: null,
+        },
+        update: {
+          emailCategory: "IRRELEVANT",
+          rawBody: null,
+        },
+      });
+      skipReason =
+        classificationOutcome.status === "parse_failure"
+          ? "Marked IRRELEVANT (Malformed AI Output)"
+          : "Non-Job / Marketing or Newsletter";
     } else {
       // Both Ollama and Cloud were unavailable or rate-limited -> park as PENDING_AI
-      const threadId = message.threadId ?? messageId;
-      const emailDate = message.internalDate
-        ? new Date(Number(message.internalDate))
-        : new Date();
-
       await prisma.emailMessage.upsert({
         where: {
           accountId_messageId: {
@@ -443,6 +490,11 @@ export async function processSyncMessage(
       const unwrapped = unwrapTrackingUrl(job.applyUrl);
       job.applyUrl = unwrapped && /^https?:\/\//i.test(unwrapped) ? unwrapped : null;
     }
+    job.applicationType = resolveApplicationType({
+      applyUrl: job.applyUrl,
+      recipientEmail: job.recipientEmail,
+      isEasyApply: job.isEasyApply,
+    });
 
     // 2. JobLeads & Aggregator Garbage Scrubbing
     const companyNoSpace = (job.company || "").replace(/\s+/g, "").toLowerCase();
@@ -644,6 +696,14 @@ export async function processSyncMessage(
           if (enriched.applyUrl && /^https?:\/\//i.test(enriched.applyUrl)) {
             job.applyUrl = enriched.applyUrl;
           }
+          if (typeof enriched.isEasyApply === "boolean") {
+            job.isEasyApply = enriched.isEasyApply;
+          }
+          job.applicationType = resolveApplicationType({
+            applyUrl: job.applyUrl,
+            recipientEmail: job.recipientEmail,
+            isEasyApply: job.isEasyApply,
+          });
           const isGarbageCompany =
             !job.company ||
             job.company === "Unknown Company" ||

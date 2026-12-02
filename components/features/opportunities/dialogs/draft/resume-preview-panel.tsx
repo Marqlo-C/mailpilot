@@ -6,6 +6,7 @@ import React, {
 } from "react";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ComposerPlate } from "@/components/ui/composites/composer-plate";
 import { EmptyState } from "@/components/ui/composites/empty-state";
 import { LoadSkeletonStack } from "@/components/ui/composites/load-skeleton-stack";
 import { ResumeDraftSheet } from "@/components/features/opportunities/drawer/resume-draft-sheet";
@@ -13,11 +14,6 @@ import { ResumeStrategyPanel } from "@/components/features/opportunities/drawer/
 import { useContentSettleKey } from "@/hooks/use-content-settle-key";
 import type { ResumeEditEntryCameraApi } from "@/hooks/use-resume-draft-sheet";
 import type { OpportunityResumePreview } from "@/app/actions/opportunities";
-import { cn } from "@/lib/utils";
-import {
-  COMPOSER_SPLIT_PLATE_CLASSNAME,
-  COMPOSER_SPLIT_PLATE_FOCUS_CLASSNAME,
-} from "@/components/ui/styles/field-chrome";
 import { DraftPaneBusyOverlay } from "./draft-pane-busy-overlay";
 
 export function ResumePreviewPanel({
@@ -92,18 +88,8 @@ export function ResumePreviewPanel({
     embedded && Boolean(resume?.draft) && !resumeBusy && sheetEditMode;
 
   return (
-    <div
-      className={cn(
-        "relative flex h-full min-h-0 min-w-0 w-full max-w-full flex-col lg:min-h-0",
-        COMPOSER_SPLIT_PLATE_CLASSNAME,
-        plateFocused && COMPOSER_SPLIT_PLATE_FOCUS_CLASSNAME
-      )}
-    >
-      <div
-        key={settleKey}
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
-      >
-        {showEmptyGenerateState ? (
+    <ComposerPlate focused={plateFocused} settleKey={settleKey}>
+      {showEmptyGenerateState ? (
           <div className="relative min-h-0 flex-1">
             <DraftPaneBusyOverlay
               label={resumeBusyLabel ?? "Creating resume…"}
@@ -189,8 +175,7 @@ export function ResumePreviewPanel({
               className="w-full max-w-sm"
             />
           </div>
-        )}
-      </div>
-    </div>
+      )}
+    </ComposerPlate>
   );
 }

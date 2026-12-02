@@ -8,8 +8,9 @@ import {
   useSyncStatus,
 } from "@/components/layout/sync-status-provider";
 import { BULK_FLYOUT_PILL_CLASSNAME } from "@/components/ui/composites/bulk-actions-flyout";
-import { StatusDot } from "@/components/ui/composites/status-dot";
+import { Loader } from "@/components/ui/loader";
 import { NumberTicker } from "@/components/ui/number-ticker";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { cn } from "@/lib/utils";
 
 type ClassifyingFlyoutStatusProps = {
@@ -49,9 +50,16 @@ function ProgressRatio({
   total: number | null;
 }) {
   return (
-    <span className="inline-flex items-baseline gap-1 font-semibold tabular-nums">
-      <NumberTicker value={processed} />
-      {total != null ? <span>/ {total}</span> : null}
+    <span className="inline-flex items-baseline gap-1 tabular-nums">
+      <span className="font-semibold text-[#e4f7f3]">
+        <NumberTicker value={processed} />
+      </span>
+      {total != null ? (
+        <>
+          <span>of</span>
+          <span className="font-semibold text-[#e4f7f3]">{total}</span>
+        </>
+      ) : null}
     </span>
   );
 }
@@ -72,24 +80,31 @@ function StatusBody({
   if (isSyncing) {
     return (
       <div className="flex items-center gap-2">
-        <StatusDot tone="busy" />
-        <span className="whitespace-nowrap text-[#e4f7f3]">
+        <Loader size="sm" className="shrink-0 text-[#e4f7f3]" aria-hidden />
+        <TextShimmer
+          surface="dark"
+          className="inline-flex items-baseline gap-1 whitespace-nowrap"
+        >
           {queuedMode ? (
             progress ? (
               <>
-                Ace reviewing <ProgressRatio {...progress} /> queued…
+                <span>Ace reviewing</span>
+                <ProgressRatio {...progress} />
+                <span>queued…</span>
               </>
             ) : (
               "Ace reviewing queued emails…"
             )
           ) : progress ? (
             <>
-              Sorting inbox <ProgressRatio {...progress} />…
+              <span>Sorting email</span>
+              <ProgressRatio {...progress} />
+              <span>…</span>
             </>
           ) : (
-            "Sorting inbox…"
+            "Sorting email…"
           )}
-        </span>
+        </TextShimmer>
       </div>
     );
   }

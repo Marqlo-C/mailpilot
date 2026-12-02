@@ -2,13 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import type { JobApplication } from "@/lib/generated/prisma/client";
-import {
-  AlignLeft,
-  BotMessageSquare,
-  RotateCcw,
-  Sparkles,
-  UserRound,
-} from "lucide-react";
+import { AlignLeft, UserRound } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { TextShimmer } from "@/components/ui/text-shimmer";
 import { toast } from "sonner";
@@ -22,10 +16,11 @@ import {
   sendSingleApplication,
 } from "@/app/actions/dispatch";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
-import { Button } from "@/components/ui/button";
+import { AiRefineBar } from "@/components/ui/composites/ai-refine-bar";
+import { InlineErrorBanner } from "@/components/ui/composites/inline-error-banner";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
+import { RevertFieldButton } from "@/components/ui/tactile/text-field";
+import { useScopedFieldUndo } from "@/hooks/use-scoped-field-undo";
 import { getCompanyLogoUrl } from "@/lib/utils/company-logo";
 import { OpportunityDraftFooterActions } from "./opportunity-draft-footer-actions";
 
@@ -50,12 +45,24 @@ export function DraftReviewDialog({
   const [retrying, startRetry] = useTransition();
   const [loadingDraft, setLoadingDraft] = useState(false);
   const [subject, setSubject] = useState("");
+  const [baselineSubject, setBaselineSubject] = useState("");
   const [body, setBody] = useState("");
   const [recipient, setRecipient] = useState("");
+  const [baselineRecipient, setBaselineRecipient] = useState("");
   const [refineInstruction, setRefineInstruction] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const activeDraftKey = open && application ? application.id : null;
+  const handleToKeyDown = useScopedFieldUndo(
+    recipient,
+    setRecipient,
+    `${activeDraftKey ?? ""}|${baselineRecipient}`
+  );
+  const handleSubjectKeyDown = useScopedFieldUndo(
+    subject,
+    setSubject,
+    `${activeDraftKey ?? ""}|${baselineSubject}`
+  );
   const [prevActiveDraftKey, setPrevActiveDraftKey] = useState<string | null>(
     null
   );
@@ -83,8 +90,11 @@ export function DraftReviewDialog({
         return;
       }
       setSubject(result.data.subject);
+      setBaselineSubject(result.data.subject);
       setBody(result.data.body);
-      setRecipient(result.data.recipient ?? "");
+      const nextRecipient = result.data.recipient ?? "";
+      setRecipient(nextRecipient);
+      setBaselineRecipient(nextRecipient);
     })();
 
     return () => {
@@ -92,42 +102,51 @@ export function DraftReviewDialog({
     };
   }, [open, application]);
 
+  const [submittingAction, setSubmittingAction] = useState<
+    "gmail-draft" | "send" | null
+  >(null);
+
   function persistThen(action: "gmail-draft" | "send") {
     if (!application) return;
+    setSubmittingAction(action);
     startTransition(async () => {
-      const saved = await saveDraftEdits(application.id, {
-        subject,
-        body,
-        recipientEmail: recipient,
-      });
-      if (!saved.ok) {
-        toast.error(formatToastError(saved.error, "Failed to save draft"));
-        return;
-      }
-
-      const toastId = toast.loading(
-        action === "gmail-draft"
-          ? "Saving to Gmail…"
-          : "Sending application…"
-      );
-      const result = await sendSingleApplication(
-        application.id,
-        action === "gmail-draft"
-      );
-      if (!result.ok) {
-        toast.error(formatToastError(result.error, "Failed to send"), {
-          id: toastId,
+      try {
+        const saved = await saveDraftEdits(application.id, {
+          subject,
+          body,
+          recipientEmail: recipient,
         });
-        return;
+        if (!saved.ok) {
+          toast.error(formatToastError(saved.error, "Failed to save draft"));
+          return;
+        }
+
+        const toastId = toast.loading(
+          action === "gmail-draft"
+            ? "Saving to Gmail…"
+            : "Sending application…"
+        );
+        const result = await sendSingleApplication(
+          application.id,
+          action === "gmail-draft"
+        );
+        if (!result.ok) {
+          toast.error(formatToastError(result.error, "Failed to send"), {
+            id: toastId,
+          });
+          return;
+        }
+        toast.success(
+          action === "gmail-draft"
+            ? "Draft saved to Gmail"
+            : "Application sent",
+          { id: toastId }
+        );
+        onOpenChange(false);
+        onCompleted?.();
+      } finally {
+        setSubmittingAction(null);
       }
-      toast.success(
-        action === "gmail-draft"
-          ? "Draft saved to Gmail"
-          : "Application sent",
-        { id: toastId }
-      );
-      onOpenChange(false);
-      onCompleted?.();
     });
   }
 
@@ -180,16 +199,17 @@ export function DraftReviewDialog({
     <ActionDialogShell
       open={open}
       onOpenChange={onOpenChange}
-      pending={pending}
+      pending={busy}
       size="lg"
       contentClassName="h-[88vh] max-h-[900px] w-full"
+      bodyClassName="flex min-h-0 flex-col overflow-y-auto p-4"
       identity={{
         title: roleTitle,
         primary: companyName,
         inlinePrimary: true,
         logoSrc: getCompanyLogoUrl(companyName),
         logoName: companyName,
-        logoSize: "jobCard",
+        logoSize: "lg",
       }}
       onCancel={() => onOpenChange(false)}
       secondaryAction={null}
@@ -198,15 +218,15 @@ export function DraftReviewDialog({
           showComposerActions={showComposerActions}
           isSaveDraftDisabled={!canPersist}
           onSaveDraft={() => persistThen("gmail-draft")}
-          isSavingDraft={pending}
+          isSavingDraft={pending && submittingAction === "gmail-draft"}
           isSendDisabled={!canPersist}
           onSend={() => persistThen("send")}
-          isSending={pending}
+          isSending={pending && submittingAction === "send"}
         />
       }
     >
       {loadingDraft ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm">
+        <div className="flex flex-1 items-center justify-center gap-2 py-16 text-sm">
           <Loader size="md" />
           <TextShimmer>Preparing draft…</TextShimmer>
         </div>
@@ -225,7 +245,17 @@ export function DraftReviewDialog({
               aria-label="To"
               value={recipient}
               disabled={busy}
+              onKeyDown={handleToKeyDown}
               onChange={(e) => setRecipient(e.target.value)}
+              trailing={
+                baselineRecipient && recipient !== baselineRecipient ? (
+                  <RevertFieldButton
+                    label="Revert recipient"
+                    disabled={busy}
+                    onRevert={() => setRecipient(baselineRecipient)}
+                  />
+                ) : null
+              }
             />
             <Input
               id="draft-subject"
@@ -236,7 +266,17 @@ export function DraftReviewDialog({
               aria-label="Subject"
               value={subject}
               disabled={busy}
+              onKeyDown={handleSubjectKeyDown}
               onChange={(e) => setSubject(e.target.value)}
+              trailing={
+                baselineSubject && subject !== baselineSubject ? (
+                  <RevertFieldButton
+                    label="Revert subject"
+                    disabled={busy}
+                    onRevert={() => setSubject(baselineSubject)}
+                  />
+                ) : null
+              }
             />
             <Input
               id="draft-body"
@@ -254,63 +294,20 @@ export function DraftReviewDialog({
               short, human, and grounded in your real skills.
             </p>
           </div>
-          <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3">
-            <Label htmlFor="draft-refine" className="text-xs">
-              Refine with AI
-            </Label>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                id="draft-refine"
-                leadingIcon={BotMessageSquare}
-                leadingIconClassName="size-[18px]"
-                clearable
-                onClear={() => setRefineInstruction("")}
-                className="flex-1"
-                placeholder="e.g., Make it punchier, mention FastAPI, sound more casual..."
-                value={refineInstruction}
-                onChange={(e) => setRefineInstruction(e.target.value)}
-                disabled={busy}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleRefine();
-                  }
-                }}
-                trailing={
-                  <FieldTrailingButton
-                    aria-label="Refine"
-                    disabled={busy || !refineInstruction.trim()}
-                    onClick={handleRefine}
-                  >
-                    {refining ? (
-                      <Loader size="sm" />
-                    ) : (
-                      <Sparkles className="size-3.5" aria-hidden />
-                    )}
-                  </FieldTrailingButton>
-                }
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0"
-                disabled={busy}
-                onClick={handleRetry}
-                title="Rewrite this draft"
-              >
-                {retrying ? (
-                  <Loader size="sm" />
-                ) : (
-                  <RotateCcw className="h-4 w-4" />
-                )}
-                Rewrite
-              </Button>
-            </div>
-          </div>
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : null}
+          <AiRefineBar
+            inputId="draft-refine"
+            placeholder="Ask Ace to refine this draft (e.g., more concise, highlight relevant experience, sound warmer)…"
+            value={refineInstruction}
+            onChange={setRefineInstruction}
+            busy={busy}
+            refining={refining}
+            onRefine={handleRefine}
+            regenerating={retrying}
+            onRegenerate={handleRetry}
+            regenerateLabel="Rewrite"
+            regenerateTitle="Rewrite this draft"
+          />
+          {error ? <InlineErrorBanner>{error}</InlineErrorBanner> : null}
         </div>
       )}
     </ActionDialogShell>

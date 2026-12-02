@@ -44,6 +44,7 @@ export const extractedJobSchema = z.object({
     z.string().nullable().optional()
   ),
   isAlreadyApplied: z.boolean().optional().default(false),
+  isEasyApply: z.boolean().optional(),
   matchScore: z.coerce.number().min(0).max(100).optional(),
   heuristicScore: z.coerce.number().min(0).max(100).optional(),
   matchReason: z.preprocess(

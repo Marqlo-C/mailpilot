@@ -66,7 +66,7 @@ export function AccountsCard({ accounts, activeAccountId }: AccountsCardProps) {
                     <CompanyLogo
                       className="shadow-xs"
                       name={account.name ?? account.email}
-                      size="lg"
+                      size="md"
                       src={account.picture}
                     />
                   }

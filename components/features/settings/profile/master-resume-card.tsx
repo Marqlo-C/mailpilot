@@ -63,9 +63,7 @@ export function MasterResumeCard({
           <div className="flex flex-wrap gap-2">
             <ResumeUploadDialog
               accountId={accountId}
-              triggerLabel={
-                profile ? "Upload / Re-parse Resume" : "Upload Resume"
-              }
+              triggerLabel="Upload Resume"
             />
             {profile ? (
               <ResumeUploadDialog

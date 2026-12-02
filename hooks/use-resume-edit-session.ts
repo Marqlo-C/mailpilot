@@ -40,6 +40,12 @@ export type ResumeEditSessionEvent =
       activeClass: ResumeEditTargetClass;
       inAceRefine?: boolean;
       pendingEditableHop?: boolean;
+      /**
+       * True when focus dropped to `document.body` due to a resume-local
+       * interaction (e.g., dragging the split handle, or a portaled toolbar
+       * menu closing/disabling its trigger) rather than moving to an external element.
+       */
+      preserveToolbarHold?: boolean;
     }
   | {
       type: "pointerdown";
@@ -115,7 +121,7 @@ export function reduceResumeEditSession(
             consumeEscape: false,
           };
         }
-        if (state.lineEditing || state.toolbarFocusHold) {
+        if (isResumeEditMode(state, refineFor)) {
           const next: ResumeEditSessionState = {
             lineEditing: false,
             toolbarFocusHold: true,
@@ -161,9 +167,9 @@ export function reduceResumeEditSession(
         };
       }
       if (
-        event.activeClass === "resume-local" &&
+        (event.activeClass === "resume-local" || event.preserveToolbarHold) &&
         !event.inAceRefine &&
-        (state.lineEditing || state.toolbarFocusHold)
+        isResumeEditMode(state, refineFor)
       ) {
         const next: ResumeEditSessionState = {
           lineEditing: false,
@@ -298,6 +304,7 @@ export function useResumeEditSession({
   const dismissRefineRef = useRef(dismissRefine);
   const hopRafRef = useRef<number | null>(null);
   const pendingEditableTargetRef = useRef<HTMLElement | null>(null);
+  const resumeLocalPointerRef = useRef(false);
 
   useEffect(() => {
     stateRef.current = state;
@@ -322,7 +329,8 @@ export function useResumeEditSession({
     if (
       root?.contains(active) ||
       Boolean(active.closest("[data-resume-toolbar-portal]")) ||
-      Boolean(active.closest("[data-resume-line-toolbar]"))
+      Boolean(active.closest("[data-resume-line-toolbar]")) ||
+      Boolean(active.closest('[data-slot="resizable-handle"]'))
     ) {
       active.blur();
     }
@@ -391,11 +399,17 @@ export function useResumeEditSession({
       const inAceRefine =
         active instanceof Element &&
         Boolean(active.closest("[data-resume-ace-refine]"));
+      const droppedToBody =
+        active === null || active === document.body || active === document.documentElement;
+      const preserveToolbarHold =
+        droppedToBody &&
+        (resumeLocalPointerRef.current || stateRef.current.toolbarFocusHold);
       applyTransition({
         type: "focusout-settled",
         activeClass,
         inAceRefine,
         pendingEditableHop,
+        preserveToolbarHold,
       });
     });
   }, [applyTransition, cancelHopRaf, rootRef]);
@@ -435,9 +449,29 @@ export function useResumeEditSession({
       scheduleFocusVerifyRaf();
     };
 
+    root.addEventListener("focusin", onFocusIn);
+    root.addEventListener("focusout", onFocusOut);
+    return () => {
+      root.removeEventListener("focusin", onFocusIn);
+      root.removeEventListener("focusout", onFocusOut);
+    };
+  }, [applyTransition, cancelHopRaf, rootRef, scheduleFocusVerifyRaf]);
+
+  // Document-level Escape authority while editMode is active (covers focus on
+  // resume lines, toolbar controls, portaled menus, split handle, or body after menu close).
+  useEffect(() => {
+    if (!editMode) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // Let an open portaled dropdown menu consume the first Escape on its own.
+      if (
+        document.activeElement instanceof Element &&
+        document.activeElement.closest("[data-resume-toolbar-portal]")
+      ) {
+        return;
+      }
       pendingEditableTargetRef.current = null;
+      resumeLocalPointerRef.current = false;
       cancelHopRaf();
       const transition = applyTransition({
         type: "escape",
@@ -448,16 +482,9 @@ export function useResumeEditSession({
         event.stopPropagation();
       }
     };
-
-    root.addEventListener("focusin", onFocusIn);
-    root.addEventListener("focusout", onFocusOut);
-    root.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      root.removeEventListener("focusin", onFocusIn);
-      root.removeEventListener("focusout", onFocusOut);
-      root.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [applyTransition, cancelHopRaf, rootRef, scheduleFocusVerifyRaf]);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [applyTransition, cancelHopRaf, editMode]);
 
   // Reconcile focusout from body-portaled toolbar menus back to Preview if left without a click.
   useEffect(() => {
@@ -484,8 +511,10 @@ export function useResumeEditSession({
         const editable = event.target.closest("[contenteditable='true']");
         pendingEditableTargetRef.current =
           editable instanceof HTMLElement ? editable : null;
+        resumeLocalPointerRef.current = false;
       } else {
         pendingEditableTargetRef.current = null;
+        resumeLocalPointerRef.current = targetClass === "resume-local";
       }
       if (
         targetClass === "resume-other" ||
@@ -504,9 +533,12 @@ export function useResumeEditSession({
       }
     };
     const onPointerUpCapture = () => {
-      if (!pendingEditableTargetRef.current) return;
+      if (!pendingEditableTargetRef.current && !resumeLocalPointerRef.current) {
+        return;
+      }
       window.requestAnimationFrame(() => {
         pendingEditableTargetRef.current = null;
+        resumeLocalPointerRef.current = false;
       });
     };
     document.addEventListener("pointerdown", onPointerDownCapture, true);

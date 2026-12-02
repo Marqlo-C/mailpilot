@@ -33,7 +33,7 @@ export function ClutterStatBadge({
   const tier = clutterScoreTier(score);
   return (
     <MetaChip
-      title="Noise level"
+      title="Static level"
       value={
         <>
           <NumberTicker value={score} />%

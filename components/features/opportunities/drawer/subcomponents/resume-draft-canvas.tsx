@@ -8,6 +8,7 @@ import {
   RESUME_SPACING,
   RESUME_TYPOGRAPHY,
 } from "@/lib/resume-draft/layout.schema";
+import { cn } from "@/lib/utils";
 
 import {
   getBlockId,
@@ -27,6 +28,7 @@ export type ResumeDraftCanvasProps = {
   viewportRef: RefObject<HTMLDivElement | null>;
   pagesContainerRef: RefObject<HTMLDivElement | null>;
   zoom: number;
+  fitMode?: boolean;
   totalCanvasHeight: number;
   displayPages: DraftBlock[][];
   firstHeadingBlockId: string | null;
@@ -40,6 +42,7 @@ export function ResumeDraftCanvas({
   viewportRef,
   pagesContainerRef,
   zoom,
+  fitMode = false,
   totalCanvasHeight,
   displayPages,
   firstHeadingBlockId,
@@ -100,7 +103,10 @@ export function ResumeDraftCanvas({
       ref={viewportRef}
       data-resume-canvas-viewport=""
       // pan only — browser page-pinch disabled so our ctrl/touch handlers own zoom.
-      className="flex h-full min-h-0 w-full max-w-full flex-1 touch-pan-x touch-pan-y overflow-auto bg-background/75 p-3"
+      className={cn(
+        "flex h-full min-h-0 w-full max-w-full flex-1 touch-pan-x touch-pan-y bg-background/75 p-3",
+        fitMode ? "overflow-x-hidden overflow-y-auto" : "overflow-auto"
+      )}
     >
       {/*
         Center when the sheet is narrower than the viewport; overflow-auto
@@ -110,7 +116,7 @@ export function ResumeDraftCanvas({
         data-resume-sheet-wrap=""
         className="mx-auto shrink-0"
         style={{
-          width: SHEET_WIDTH * zoom,
+          width: Math.floor(SHEET_WIDTH * zoom),
           height: totalCanvasHeight * zoom,
         }}
       >

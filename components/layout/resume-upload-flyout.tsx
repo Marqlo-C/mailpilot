@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CloudUpload, FileText, FolderGit2, X } from "lucide-react";
+import { CircleArrowUp, FileText, FolderGit2, X } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { toast } from "sonner";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
@@ -22,9 +22,6 @@ import { cn } from "@/lib/utils";
 
 const FILE_ACCEPT =
   ".pdf,.docx,.txt,.zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,application/x-zip-compressed,text/plain";
-
-const ACTION_BTN_CLASS =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 text-[12px] font-medium text-[#e4f7f3]/80 transition-colors hover:bg-white/10 hover:text-[#e4f7f3] disabled:pointer-events-none disabled:opacity-40";
 
 const PRIMARY_BTN_CLASS =
   "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--sidebar-highlight))] px-3 text-[13px] font-medium text-[#e4f7f3] transition-colors hover:bg-white/15 disabled:pointer-events-none disabled:opacity-40";
@@ -149,26 +146,26 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
 
     toast.promise(uploadPromise, {
       loading: wasForce
-        ? "Evaluating resume…"
+        ? "Running fresh import…"
         : wasOverwrite
-          ? "Replacing master profile…"
+          ? "Updating your profile…"
           : trimmedGithub
-            ? "Importing profile & GitHub…"
-            : "Parsing resume…",
-      success: "Master profile updated",
-      error: (err) => formatToastError(err, "Failed to process profile"),
+            ? "Updating your profile and GitHub…"
+            : "Reading your resume…",
+      success: "Profile updated",
+      error: (err) => formatToastError(err, "Couldn't update profile"),
     });
   }
 
   function onSyncGitHub() {
     const handle = githubInput.trim();
     if (!handle) {
-      toast.error("Enter GitHub username or URL");
+      toast.error("Enter a GitHub username or link");
       return;
     }
     const devModel = getDevOllamaModelOverride();
     startTransition(async () => {
-      const toastId = toast.loading("Syncing GitHub…");
+      const toastId = toast.loading("Importing from GitHub…");
       const result = await importGitHubProjects(
         accountId,
         handle,
@@ -179,8 +176,9 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
         toast.error(formatToastError(result.error), { id: toastId });
         return;
       }
+      const count = result.data?.imported ?? 0;
       toast.success(
-        `Imported ${result.data?.imported ?? 0} repos`,
+        count === 1 ? "Imported 1 project" : `Imported ${count} projects`,
         { id: toastId }
       );
       router.refresh();
@@ -193,8 +191,11 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
 
   return (
     <div className="flex w-72 flex-col gap-3 p-2" data-dnd-ignore="">
-      <div className="px-0.5">
+      <div className="space-y-1 px-0.5">
         <p className="text-[13px] font-semibold text-[#e4f7f3]">Upload Resume</p>
+        <p className="text-[11px] leading-snug text-[#e4f7f3]/55">
+          Updates your profile in the background.
+        </p>
       </div>
 
       {!selectedFile && !useCachedResume ? (
@@ -202,14 +203,14 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
           type="button"
           disabled={pending}
           onClick={() => fileInputRef.current?.click()}
-          className="flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed border-white/15 px-3 py-4 text-center transition-colors hover:bg-white/5 disabled:opacity-50"
+          className="flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-3 py-4 text-center transition-colors hover:border-white/25 hover:bg-white/[0.06] disabled:opacity-50"
         >
-          <FileText className="size-5 text-[#e4f7f3]/55" aria-hidden />
-          <span className="text-[12px] font-medium text-[#e4f7f3]/80">
-            Choose resume
+          <FileText className="size-5 text-[#e4f7f3]/60" aria-hidden />
+          <span className="text-[12px] font-medium text-[#e4f7f3]/90">
+            Choose a resume
           </span>
           <span className="text-[10px] text-[#e4f7f3]/45">
-            PDF, DOCX, TXT, or ZIP
+            PDF, Word, plain text, or ZIP
           </span>
         </button>
       ) : selectedFile ? (
@@ -272,7 +273,7 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
 
       <div className="space-y-1.5">
         <label htmlFor="sidebar-github-handle" className={FLYOUT_LABEL_CLASS}>
-          GitHub (optional)
+          GitHub profile (optional)
         </label>
         <Input
           id="sidebar-github-handle"
@@ -284,7 +285,7 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
           autoComplete="off"
           value={githubInput}
           disabled={pending}
-          placeholder="octocat or profile URL"
+          placeholder="Username or profile link"
           onChange={(event) => setGithubInput(event.target.value)}
           onKeyDown={(event) => {
             if (
@@ -299,8 +300,8 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
           trailing={
             <FieldTrailingButton
               tone="sidebar"
-              aria-label="Sync GitHub only"
-              title="Sync GitHub only"
+              aria-label="Import GitHub projects only"
+              title="Import GitHub projects only"
               disabled={pending || !githubInput.trim()}
               onClick={onSyncGitHub}
             >
@@ -314,13 +315,13 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
         />
       </div>
 
-      <div className="flex items-start justify-between gap-2 rounded-xl border border-white/10 px-2.5 py-2">
+      <div className="flex items-start justify-between gap-2.5 rounded-xl border border-white/10 bg-white/[0.02] px-2.5 py-2">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-[12px] font-medium text-[#e4f7f3]/85">
-            Replace entire profile
+          <p className="text-[12px] font-medium text-[#e4f7f3]/90">
+            Start fresh from this resume
           </p>
-          <p className="text-[10px] leading-snug text-[#e4f7f3]/45">
-            Overwrite instead of merging. Saves a History backup.
+          <p className="text-[10px] leading-snug text-[#e4f7f3]/50">
+            Replaces your profile instead of merging. A backup is saved in History.
           </p>
         </div>
         <WaveToggle
@@ -329,7 +330,7 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
           disabled={pending}
           variant="dark"
           onCheckedChange={setOverwriteAll}
-          aria-label="Replace entire profile with this resume"
+          aria-label="Start fresh from this resume"
         />
       </div>
 
@@ -338,15 +339,15 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <p className="text-[12px] font-medium text-[#e4f7f3]/85">
-                  Test-run uploaded resume
+                <p className="text-[12px] font-medium text-[#e4f7f3]/90">
+                  Fresh test run
                 </p>
                 <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-300">
                   Dev
                 </span>
               </div>
-              <p className="text-[10px] leading-snug text-[#e4f7f3]/45">
-                Fresh inference — bypasses caches for evaluation runs.
+              <p className="text-[10px] leading-snug text-[#e4f7f3]/50">
+                Bypasses caches to re-read your resume and repos from scratch.
               </p>
               {cachedResume ? (
                 <p className="truncate text-[10px] font-medium text-amber-400/90">
@@ -354,11 +355,11 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
                 </p>
               ) : loadingCacheInfo ? (
                 <p className="text-[10px] text-[#e4f7f3]/45">
-                  Checking dev resume cache…
+                  Checking cached resume…
                 </p>
               ) : (
                 <p className="text-[10px] italic text-[#e4f7f3]/40">
-                  Upload once to cache for one-click re-runs.
+                  Upload once to reuse for quick test runs.
                 </p>
               )}
             </div>
@@ -367,7 +368,7 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
               checked={forceReinfer}
               disabled={pending}
               variant="dark"
-              aria-label="Test-run uploaded resume"
+              aria-label="Fresh test run"
               onCheckedChange={(checked) => {
                 setForceReinfer(checked);
                 if (checked) {
@@ -395,9 +396,13 @@ export function ResumeUploadFlyout({ accountId }: { accountId: string }) {
         {pending ? (
           <Loader size="sm" aria-hidden />
         ) : (
-          <CloudUpload className="size-3.5" aria-hidden />
+          <CircleArrowUp className="size-3.5" aria-hidden />
         )}
-        {forceReinfer ? "Test Run Ingestion" : "Parse & Ingest"}
+        {forceReinfer
+          ? "Run Test Import"
+          : overwriteAll
+            ? "Replace Profile"
+            : "Update Profile"}
       </button>
     </div>
   );

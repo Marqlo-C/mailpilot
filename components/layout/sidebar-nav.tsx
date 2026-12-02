@@ -47,20 +47,16 @@ export const SIDEBAR_SETTINGS_NAV = SIDEBAR_NAV.filter(
 export const SECTION_TITLE_CLASS =
   "select-none pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-stone-500";
 
-/** Compact gap under the logo divider before Navigation. */
+/** Compact gap under the brand row before Navigation (`px-2.5` = 10px, aligned with brand & footer). */
 const SHELL_NAV_CLASS =
-  "relative z-10 flex shrink-0 flex-col gap-1 px-3 pb-2 pt-1";
+  "relative z-10 flex shrink-0 flex-col gap-1 px-2.5 pb-2 pt-1";
 
 /** Same right-edge capsule as the active page mark. */
 const NAV_EDGE_MARK_CLASS =
-  "pointer-events-none absolute bottom-1.5 top-1.5 w-[3px] rounded-r-full";
-/** Full-width row: 8px past the row, 4px inside the sidebar edge. */
-const NAV_EDGE_MARK_EXPANDED = "-right-2";
-/**
- * Collapsed icon sits 14px inside the sidebar edge. Shift the capsule so it
- * lands on that same edge.
- */
-const NAV_EDGE_MARK_COLLAPSED = "-right-[10px]";
+  "pointer-events-none absolute bottom-1 top-1 w-[3px] rounded-r-full";
+/** `px-2.5` (10px) + `-right-[7px]` → 4px gap from highlight to 3px bar, 3px padding to sidebar edge (mirrors tab rail's 5px / 4px). */
+const NAV_EDGE_MARK_EXPANDED = "-right-[7px]";
+const NAV_EDGE_MARK_COLLAPSED = "-right-[7px]";
 
 function telemetryEdgeClass(
   connected: boolean,
@@ -78,14 +74,15 @@ function telemetryEdgeClass(
   }
   return "bg-emerald-300 shadow-[2px_0_6px_rgba(110,231,183,0.35)]";
 }
-/** `px-3` on the nav. Expanded rows end this far inside the sidebar edge. */
-const NAV_EDGE_PAD_PX = 12;
-/** Collapsed `size-9` icon, centered in the `w-[64px]` rail. */
-const COLLAPSED_ICON_TO_EDGE_PX = 14;
+/** `px-2.5` on the nav. Expanded rows end this far inside the sidebar edge. */
+const NAV_EDGE_PAD_PX = 10;
+/** Collapsed `size-8` row, centered in the `w-[52px]` rail (`10 + 32 + 10 = 52`). */
+const COLLAPSED_ICON_TO_EDGE_PX = 10;
 /** Space between the sidebar edge and the popout. */
 const FLYOUT_GAP_PX = 8;
 
-function isNavActive(pathname: string, href: string): boolean {
+/** Shared with the phone tab bar so both mark the same route active. */
+export function isNavActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
@@ -197,8 +194,17 @@ export function SidebarNav({
       className={cn(SHELL_NAV_CLASS, className)}
       onClick={(event) => event.stopPropagation()}
     >
-      {title && !collapsed ? (
-        <span className={SECTION_TITLE_CLASS}>{title}</span>
+      {title ? (
+        <span
+          aria-hidden={collapsed}
+          className={cn(
+            SECTION_TITLE_CLASS,
+            "overflow-hidden whitespace-nowrap px-2 transition-[opacity,max-height,padding] duration-300 ease-apple-sheet",
+            collapsed ? "max-h-0 py-0 opacity-0" : "max-h-7 opacity-100"
+          )}
+        >
+          {title}
+        </span>
       ) : null}
       {items.map((item) => {
         const active = isNavActive(pathname, item.href);
@@ -273,10 +279,7 @@ export function SidebarNav({
           >
             <div
               className={cn(
-                "relative flex rounded-xl transition-colors duration-150",
-                collapsed
-                  ? "mx-auto size-9 shrink-0 items-center justify-center"
-                  : "h-9 w-full items-center",
+                "relative flex h-8 w-full items-center rounded-lg transition-colors duration-150",
                 active
                   ? "bg-[hsl(var(--sidebar-highlight))] text-[#e4f7f3] hover:bg-[hsl(var(--sidebar-highlight))]"
                   : "hover:bg-white/10",
@@ -309,14 +312,7 @@ export function SidebarNav({
                   aria-hidden="true"
                 />
               ) : null}
-              <div
-                className={cn(
-                  "flex items-center",
-                  collapsed
-                    ? "absolute inset-0 justify-center"
-                    : "absolute inset-0"
-                )}
-              >
+              <div className="absolute inset-0 flex items-center overflow-hidden rounded-lg">
                 <LabelTooltip
                   label={collapsed && !showTabs ? item.label : null}
                   side="right"
@@ -327,39 +323,37 @@ export function SidebarNav({
                       clearSidebarPageTab();
                       closeNow();
                     }}
-                    className={cn(
-                      "flex items-center gap-3",
-                      collapsed && "size-full justify-center",
-                      !collapsed && "h-full w-full px-3"
-                    )}
+                    className="flex h-full w-full items-center gap-3 pl-2 pr-3"
                   >
                     <span className="relative grid size-4 shrink-0 place-items-center">
                       <Icon
                         className={cn(
                           "size-4 shrink-0 transition-colors",
                           active
-                            ? "text-brand"
+                            ? "text-[#e4f7f3]"
                             : open
                               ? "text-[#e4f7f3]"
                               : "text-[#e4f7f3]/60 group-hover/nav:text-[#e4f7f3]"
                         )}
                       />
                     </span>
-                    {!collapsed && (
-                      <span
-                        className={cn(
-                          "whitespace-nowrap text-[13px] font-medium tracking-normal",
-                          active
-                            ? "font-semibold text-[#e4f7f3]"
-                            : cn(
-                                tabRailInactiveTextClassName.dark,
-                                "group-hover/nav:text-[#e4f7f3]"
-                              )
-                        )}
-                      >
-                        {item.label}
-                      </span>
-                    )}
+                    <span
+                      aria-hidden={collapsed}
+                      className={cn(
+                        "whitespace-nowrap text-[13px] font-medium tracking-normal transition-[opacity,transform] duration-300 ease-apple-sheet",
+                        collapsed
+                          ? "pointer-events-none -translate-x-1.5 opacity-0"
+                          : "translate-x-0 opacity-100",
+                        active
+                          ? "font-semibold text-[#e4f7f3]"
+                          : cn(
+                              tabRailInactiveTextClassName.dark,
+                              "group-hover/nav:text-[#e4f7f3]"
+                            )
+                      )}
+                    >
+                      {item.label}
+                    </span>
                   </Link>
                 </LabelTooltip>
               </div>
@@ -369,8 +363,7 @@ export function SidebarNav({
                   className={cn(
                     // Small target on the colored capsule only. z above the
                     // tab-flyout bridge (z-130) so menu → mark can hit it.
-                    "absolute top-1.5 bottom-1.5 z-[140]",
-                    collapsed ? "-right-[14px] w-3" : "-right-[11px] w-2.5"
+                    "absolute top-1 bottom-1 z-[140] -right-[10px] w-2.5"
                   )}
                   onPointerEnter={(event) => {
                     const from = event.relatedTarget;

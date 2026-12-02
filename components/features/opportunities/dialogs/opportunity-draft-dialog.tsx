@@ -12,6 +12,7 @@ import {
 } from "@/app/actions/opportunities";
 import { useSidebarCollapse } from "@/components/layout/sidebar-collapse-provider";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
+import { InlineErrorBanner } from "@/components/ui/composites/inline-error-banner";
 import { getCompanyLogoUrl } from "@/lib/utils/company-logo";
 import { ViewEmailDialog } from "@/components/ui/composites/view-email-dialog";
 import {
@@ -106,17 +107,6 @@ export function OpportunityDraftDialog({
       setRefineTarget("email");
     }
   }, [setRefineTarget]);
-  const onResumeExpanded = useCallback(() => {
-    editEntryCameraApiRef.current?.onExpanded();
-  }, []);
-  const { onLayoutChanged: onSplitLayoutChanged } = useResumeEditSplit({
-    groupRef: splitGroupRef,
-    enabled: open && isDesktopSplit && flow.attachResume,
-    editMode: resumeEditMode,
-    onUserLayoutChanged: onLayoutChanged,
-    onExpanded: onResumeExpanded,
-  });
-
   const [emailToolbarEl, setEmailToolbarEl] = useState<HTMLDivElement | null>(
     null
   );
@@ -136,6 +126,19 @@ export function OpportunityDraftDialog({
     resumeToolbarEl,
     open && isDesktopSplit && flow.attachResume
   );
+
+  const onResumeExpanded = useCallback((expandedResumeWidthPx?: number) => {
+    editEntryCameraApiRef.current?.onExpanded(expandedResumeWidthPx);
+  }, []);
+  const { onLayoutChanged: onSplitLayoutChanged } = useResumeEditSplit({
+    groupRef: splitGroupRef,
+    enabled: open && isDesktopSplit && flow.attachResume,
+    editMode: resumeEditMode,
+    emailMinPx: emailToolbarMinPx,
+    minSplitPct: minSplit,
+    onUserLayoutChanged: onLayoutChanged,
+    onExpanded: onResumeExpanded,
+  });
 
   const { resumePdfUrl } = useDraftPdf(flow.resume?.pdfBase64);
 
@@ -267,7 +270,7 @@ export function OpportunityDraftDialog({
             )
           : null,
         logoName: opportunity?.company,
-        logoSize: "jobCard",
+        logoSize: "lg",
         meta:
           opportunity?.salary || opportunity?.location ? (
             <OpportunityDraftCompensationFields
@@ -297,7 +300,9 @@ export function OpportunityDraftDialog({
           <TextShimmer>Preparing draft…</TextShimmer>
         </div>
       ) : flow.error ? (
-        <p className="flex-1 px-4 py-8 text-sm text-destructive">{flow.error}</p>
+        <div className="flex-1 p-4">
+          <InlineErrorBanner>{flow.error}</InlineErrorBanner>
+        </div>
       ) : (
         <div
           className={cn(

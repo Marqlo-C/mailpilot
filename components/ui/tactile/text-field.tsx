@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { X, type LucideIcon } from "lucide-react";
+import { Undo2, X, type LucideIcon } from "lucide-react";
+
+import { AppIcon } from "@/components/ui/app-icon";
 
 import {
   FIELD_BARE_CLASSNAME,
@@ -144,19 +146,20 @@ export const TextField = React.forwardRef<
       disabled={disabled}
       onClick={() => onClear?.()}
     >
-      <X className="size-4" aria-hidden />
+      <AppIcon icon={X} size="md" />
     </FieldTrailingButton>
   ) : null;
 
   const leading = LeadingIcon ? (
-    <LeadingIcon
+    <AppIcon
+      icon={LeadingIcon}
+      size="md"
       className={cn(
         isSidebar
           ? FIELD_SIDEBAR_LEADING_ICON_CLASSNAME
           : FIELD_LEADING_ICON_CLASSNAME,
         leadingIconClassName
       )}
-      aria-hidden
     />
   ) : null;
 
@@ -232,3 +235,28 @@ export const TextField = React.forwardRef<
 });
 
 TextField.displayName = "TextField";
+
+/**
+ * Standard trailing revert button for dirty fields (`value !== baseline`).
+ * Renders a compact undo glyph inside the field's trailing slot.
+ */
+export function RevertFieldButton({
+  label = "Revert to original",
+  disabled,
+  onRevert,
+}: {
+  label?: string;
+  disabled?: boolean;
+  onRevert: () => void;
+}) {
+  return (
+    <FieldTrailingButton
+      title="Revert to original"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onRevert}
+    >
+      <Undo2 className="size-3.5" aria-hidden />
+    </FieldTrailingButton>
+  );
+}

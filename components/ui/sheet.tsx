@@ -26,16 +26,27 @@ const SheetOverlay = React.forwardRef<
 ));
 SheetOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+const SHEET_SIDE_CLASS = {
+  right:
+    "inset-y-0 right-0 h-full w-full max-w-md border-l p-6 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+  /** Phone bottom sheet: rounded top, safe-area aware, capped height. */
+  bottom:
+    "inset-x-0 bottom-0 max-h-[88dvh] w-full rounded-t-2xl border-t px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+} as const;
+
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    side?: keyof typeof SHEET_SIDE_CLASS;
+  }
+>(({ className, children, side = "right", ...props }, ref) => (
   <SheetPortal>
-    <SheetOverlay />
+    <SheetOverlay className={side === "bottom" ? "bg-black/40" : undefined} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l bg-background p-6 shadow-lg transition ease-in-out data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+        "fixed z-50 flex flex-col bg-background shadow-lg transition ease-in-out data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out",
+        SHEET_SIDE_CLASS[side],
         className
       )}
       {...props}

@@ -1,12 +1,10 @@
 "use client";
 
 import { Calendar, MapPin, Banknote } from "lucide-react";
+import { AppIcon } from "@/components/ui/app-icon";
 import { LabelTooltip } from "@/components/ui/tooltip";
 import { ReceivedMeta } from "@/components/ui/composites/received-meta";
-import {
-  META_CHIP_ICON_CLASSNAME,
-  MetaChip,
-} from "@/components/ui/tactile/meta-chip";
+import { MetaChip } from "@/components/ui/tactile/meta-chip";
 import { cn } from "@/lib/utils";
 
 export type OpportunityCardBadgesProps = {
@@ -28,20 +26,22 @@ export function OpportunityCardBadges({
   receivedAt,
   isSelected,
 }: OpportunityCardBadgesProps) {
+  const hasSalary = Boolean(salaryRaw && !/^\$?\s*tbd\b/i.test(salaryRaw));
+
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 items-center justify-between gap-2 px-5 py-1 text-[11px] select-none sm:px-6",
+        "flex w-full min-w-0 items-center justify-between gap-2 text-[11px] select-none",
         isSelected && "opacity-55"
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <MetaChip
           title={`Location: ${locationRaw || "Not specified"}`}
-          icon={<MapPin className={META_CHIP_ICON_CLASSNAME.md} aria-hidden />}
+          icon={<AppIcon icon={MapPin} size="sm" />}
           iconSize="md"
           value={locationLabel}
-          divider="pipe"
+          divider="rail"
           truncateValue
           selected={isSelected}
           className="max-w-[200px] shrink sm:max-w-[240px]"
@@ -49,16 +49,12 @@ export function OpportunityCardBadges({
         />
         <MetaChip
           title={`Salary: ${salaryRaw || "Not specified"}`}
-          icon={<Banknote className={META_CHIP_ICON_CLASSNAME.md} aria-hidden />}
+          icon={<AppIcon icon={Banknote} size="sm" />}
           iconSize="md"
           value={salaryLabel}
-          divider="pipe"
+          divider="rail"
           selected={isSelected}
-          tone={
-            salaryRaw && !/^\$?\s*tbd\b/i.test(salaryRaw)
-              ? "success"
-              : "default"
-          }
+          tone={hasSalary ? "success" : "default"}
           className="shrink-0"
           valueClassName="font-semibold"
         />
@@ -69,7 +65,7 @@ export function OpportunityCardBadges({
           <>
             <LabelTooltip label={`Posted: ${postedRaw}`} side="top">
               <span className="inline-flex items-center gap-1 text-muted-foreground/50">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
+                <AppIcon icon={Calendar} size="sm" className="text-muted-foreground/50" />
                 <span className="whitespace-nowrap">{postedRaw}</span>
               </span>
             </LabelTooltip>

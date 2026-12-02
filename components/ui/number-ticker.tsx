@@ -77,11 +77,15 @@ export function NumberTicker({
       return;
     }
 
-    const startedAt = performance.now();
+    // Time from the first frame's own timestamp: rAF times and performance.now()
+    // can disagree (throttled/backgrounded tabs), and a negative elapsed time
+    // made the cubic ease explode into billions and never settle.
+    let startedAt: number | null = null;
     let frame = 0;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - startedAt) / durationMs);
+      if (startedAt === null) startedAt = now;
+      const t = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
       const eased = 1 - (1 - t) ** 3;
       const next = from + (to - from) * eased;
       displayRef.current = next;

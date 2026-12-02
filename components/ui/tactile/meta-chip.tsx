@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /** Shared shell for job meta chips + subscription metric pills. */
 export const META_CHIP_SHELL_CLASSNAME =
-  "font-wordmark inline-flex h-6 shrink-0 cursor-default items-stretch overflow-hidden rounded-md border border-border/40";
+  "font-wordmark inline-flex h-6 shrink-0 cursor-default items-stretch overflow-hidden rounded-md border border-border/40 shadow-xs";
 
 /** Lucide sizes for the icon rail — pass with {@link MetaChipProps.iconSize}. */
 export const META_CHIP_ICON_CLASSNAME = {
@@ -21,24 +21,21 @@ const META_CHIP_ICON_RAIL_CLASSNAME = {
   md: "flex w-6 shrink-0 items-center justify-center",
 } as const;
 
-/** Outline /40 → pipe /80, same hue token as the shell border. */
-const META_CHIP_PIPE_CLASSNAME = {
-  default: "text-border/80",
-  success: "text-border/80",
-} as const;
-
 const META_CHIP_TONE_SHELL_CLASSNAME = {
   default: "",
   success:
-    "border-border/40 bg-muted/50 text-emerald-700 dark:border-border/40 dark:bg-muted/50 dark:text-emerald-400",
+    "border-border/40 bg-[hsl(var(--card-inset))] text-emerald-700 dark:border-border/40 dark:bg-white/[0.04] dark:text-emerald-400",
 } as const;
 
 export type MetaChipIconSize = keyof typeof META_CHIP_ICON_CLASSNAME;
-export type MetaChipTone = keyof typeof META_CHIP_PIPE_CLASSNAME;
+export type MetaChipTone = keyof typeof META_CHIP_TONE_SHELL_CLASSNAME;
 export type MetaChipDivider = "none" | "pipe" | "rail";
 
 export type MetaChipProps = {
   icon?: ReactNode;
+  iconClassName?: string;
+  /** Place the icon rail on the leading (`"start"`) or trailing (`"end"`) edge. */
+  iconPosition?: "start" | "end";
   value: ReactNode;
   valueClassName?: string;
   className?: string;
@@ -55,25 +52,26 @@ export type MetaChipProps = {
    */
   iconSize?: MetaChipIconSize;
   /**
-   * Shell + pipe hue. `success` uses emerald border/40 → pipe /80
-   * (same step-up as default `border` /40 → /80).
+   * Shell + icon hue. `success` tints the value and icon emerald.
    */
   tone?: MetaChipTone;
   /**
-   * `pipe` — one gray fill + tiny `|` (job cards / email volume).
-   * `rail` — hard `border-r` icon column.
-   * `none` — value-only (clutter) or icon without a divider.
+   * `rail` / `pipe` — tinted outer shell with a rounded white (`bg-card`) icon
+   * cap curving into the value half along a hairline seam.
+   * `none` — value-only (or icon without a seam).
    */
   divider?: MetaChipDivider;
 };
 
 /**
- * Compact icon+value meta chip used by Job Radar cards and Subscriptions
- * metrics. Prefer this over one-off pill markup so stroke weight and divider
- * behavior stay in lockstep.
+ * Compact icon+value meta chip used by Job Radar cards, draft headers, and
+ * Subscriptions metrics. Prefer this over one-off pill markup so the rounded
+ * icon cap, hairline seam, and shadow stay in lockstep across the app.
  */
 export function MetaChip({
   icon,
+  iconClassName,
+  iconPosition = "start",
   value,
   valueClassName,
   className,
@@ -85,91 +83,79 @@ export function MetaChip({
   tone = "default",
   divider = "none",
 }: MetaChipProps) {
-  const pipe = divider === "pipe";
-  const rail = divider === "rail";
+  const splitCap = Boolean(icon) && (divider === "rail" || divider === "pipe");
+  const trailingIcon = iconPosition === "end";
   const success = tone === "success" && !selected;
+
+  const iconEl = icon ? (
+    <div
+      className={cn(
+        META_CHIP_ICON_RAIL_CLASSNAME[iconSize],
+        splitCap
+          ? cn(
+              "rounded-md border-border/40",
+              trailingIcon ? "border-l" : "border-r",
+              selected
+                ? "bg-muted/50 text-muted-foreground"
+                : cn(
+                    "bg-card",
+                    success
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-muted-foreground/80"
+                  )
+            )
+          : "text-current opacity-80",
+        iconClassName
+      )}
+    >
+      {icon}
+    </div>
+  ) : null;
 
   const badge = (
     <div
       className={cn(
         META_CHIP_SHELL_CLASSNAME,
-        pipe &&
+        splitCap &&
           !success &&
           (selected
             ? "bg-muted/50 text-muted-foreground"
-            : "bg-muted/60 text-muted-foreground"),
+            : "bg-[hsl(var(--card-inset))] text-muted-foreground dark:bg-white/[0.04]"),
         success && META_CHIP_TONE_SHELL_CLASSNAME.success,
-        // Fixed `ch` widths must win over flex `min-width: auto` or extra
-        // pipe padding makes subscription metrics grow past their column size.
+        // Fixed `ch` widths must win over flex `min-width: auto` so subscription
+        // metrics stay aligned to their column size.
         width ? "min-w-0" : "min-w-[44px]",
         className
       )}
       style={width ? { width, minWidth: width } : undefined}
     >
-      {icon ? (
-        <div
-          className={cn(
-            META_CHIP_ICON_RAIL_CLASSNAME[iconSize],
-            // Inherit shell ink (emerald on success, muted on default).
-            pipe && "text-current opacity-80",
-            rail &&
-              cn(
-                "border-r border-border/40 text-muted-foreground/75",
-                selected ? "bg-muted/50" : "bg-muted/40"
-              ),
-            !pipe && !rail && "text-current opacity-80"
-          )}
-        >
-          {icon}
-        </div>
-      ) : null}
+      {!trailingIcon ? iconEl : null}
       <div
         className={cn(
-          "relative min-w-0 flex-1",
-          // Pipe value region: `|` on the left edge, value truly centered in
-          // the remaining box with equal side inset (no dedicated pipe column
-          // that stole space only on the left).
-          pipe && icon
-            ? "grid place-items-center px-1.5"
-            : cn(
-                "flex items-center px-1",
-                rail
-                  ? "justify-center"
-                  : icon
-                    ? "justify-start"
-                    : "justify-center"
-              ),
+          "relative flex min-w-0 flex-1 items-center",
+          splitCap
+            ? cn("justify-center", trailingIcon ? "pl-1.5 pr-1" : "pl-1 pr-1.5")
+            : cn("px-1", icon ? "justify-start" : "justify-center"),
           SCORE_PERCENT_CLASSNAME,
           "text-[11px] tracking-normal",
-          !pipe && !rail && !valueClassName && "bg-card text-foreground",
-          rail && (valueClassName ?? "bg-card text-foreground"),
+          !splitCap && !valueClassName && "bg-card text-foreground",
           valueClassName,
-          selected && !pipe && "bg-muted/50 text-muted-foreground"
+          selected &&
+            (splitCap
+              ? "bg-transparent text-muted-foreground"
+              : "bg-muted/50 text-muted-foreground")
         )}
       >
-        {pipe && icon ? (
-          <span
-            className={cn(
-              "pointer-events-none absolute top-1/2 left-0 z-10 -translate-x-1/2 -translate-y-1/2 text-[10px] font-normal leading-none",
-              success
-                ? META_CHIP_PIPE_CLASSNAME.success
-                : META_CHIP_PIPE_CLASSNAME.default
-            )}
-            aria-hidden
-          >
-            |
-          </span>
-        ) : null}
         <span
           className={cn(
             "max-w-full min-w-0 whitespace-nowrap text-center",
-            truncateValue && "truncate",
-            pipe && !valueClassName && !success && "text-muted-foreground"
+            truncateValue && "truncate"
           )}
         >
           {value}
         </span>
       </div>
+      {trailingIcon ? iconEl : null}
     </div>
   );
 

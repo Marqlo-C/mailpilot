@@ -44,7 +44,7 @@ export function ConsolePulseCapsules({
       {/* 1. Gmail Sync Indicator Capsule */}
       <Link
         href="/settings"
-        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1 shadow-2xs backdrop-blur-xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 mp-specular-depth active:scale-95"
+        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-1 shadow-2xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 active:scale-95"
         title={
           isSyncing
             ? "Syncing inbox right now…"
@@ -81,7 +81,7 @@ export function ConsolePulseCapsules({
       {/* 2. Local Ollama Indicator Capsule */}
       <Link
         href="/settings"
-        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1 shadow-2xs backdrop-blur-xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 mp-specular-depth active:scale-95"
+        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-1 shadow-2xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 active:scale-95"
         title={`Local Ollama Engine: ${ollamaModel}`}
       >
         <span className="relative flex size-2 shrink-0">
@@ -105,7 +105,7 @@ export function ConsolePulseCapsules({
       {/* 3. Scrapers Health Capsule */}
       <Link
         href="/settings"
-        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1 shadow-2xs backdrop-blur-xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 mp-specular-depth active:scale-95"
+        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-1 shadow-2xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 active:scale-95"
         title="Web Scraping Engine: HasData & Radar Scrapers"
       >
         <span className="relative flex size-2 shrink-0">
@@ -123,7 +123,7 @@ export function ConsolePulseCapsules({
       {/* 4. Match Threshold Context Capsule */}
       <Link
         href="/settings"
-        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1 shadow-2xs backdrop-blur-xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 mp-specular-depth active:scale-95"
+        className="group inline-flex items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-1 shadow-2xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/50 active:scale-95"
         title={`Match threshold: minimum ${matchThreshold}% score`}
       >
         <SlidersHorizontal className="size-3 text-muted-foreground group-hover:text-foreground transition-colors" />

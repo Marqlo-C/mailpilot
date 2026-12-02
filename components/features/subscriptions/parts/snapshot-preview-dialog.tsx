@@ -6,7 +6,7 @@ import { DialogIdentityLogoStack } from "@/components/ui/composites/dialog-ident
 import {
   formatPreviewDisplayDate,
   PreviewLoadChrome,
-} from "@/components/features/subscriptions/preview-load-chrome";
+} from "@/components/ui/composites/preview-load-chrome";
 import { constrainBriefingPreviewHtml } from "@/lib/subscriptions/digest-constants";
 import { PRIMARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/primary-action-btn";
 import { SECONDARY_DESTRUCTIVE_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/secondary-action-btn";
@@ -64,7 +64,7 @@ export function SnapshotPreviewDialog({
             : firstName,
           logo: (
             <DialogIdentityLogoStack
-              size="jobCard"
+              size="lg"
               items={emails.map((email) => ({
                 key: email,
                 src: senderLogoSrc(email),

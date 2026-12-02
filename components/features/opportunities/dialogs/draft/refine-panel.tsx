@@ -1,10 +1,7 @@
-import React, { useState } from "react";
-import { BotMessageSquare, WandSparkles, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { CancelTaskButton } from "@/components/ui/composites/cancel-task-button";
+"use client";
+
+import { AiRefineBar } from "@/components/ui/composites/ai-refine-bar";
 import { AceRegenIcon } from "@/components/ui/icons/ace-regen-icon";
-import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
 import { SegmentedControl } from "@/components/ui/tactile/segmented-tabs";
 
 const ACE_TARGET_OPTIONS = [
@@ -50,100 +47,44 @@ export function RefinePanel({
   onCancelRegenerate: () => void;
   onCancelRefine: () => void;
 }) {
-  const [cancelSpinDeg, setCancelSpinDeg] = useState(0);
-  const stopLabel = showGenerateResume ? "Stop Creating" : "Stop Rewriting";
-
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
-      {attachResume ? (
-        <SegmentedControl
-          size="xs"
-          label="Ace AI target"
-          value={effectiveRefineTarget}
-          onChange={setRefineTarget}
-          options={ACE_TARGET_OPTIONS}
-          disabled={aceBusy}
-          className="shrink-0"
+    <AiRefineBar
+      inputId="opp-ace-refine"
+      leadingControl={
+        attachResume ? (
+          <SegmentedControl
+            size="xs"
+            label="Ace AI target"
+            value={effectiveRefineTarget}
+            onChange={setRefineTarget}
+            options={ACE_TARGET_OPTIONS}
+            disabled={aceBusy}
+            className="shrink-0"
+          />
+        ) : null
+      }
+      placeholder={refinePlaceholder}
+      value={refinePrompt}
+      onChange={setRefinePrompt}
+      busy={aceBusy}
+      refining={refiningTarget}
+      refineDisabled={refineDisabled}
+      onRefine={handleUnifiedRefine}
+      onCancelRefine={onCancelRefine}
+      regenerating={regeneratingTarget}
+      onRegenerate={handleUnifiedRegenerate}
+      onCancelRegenerate={onCancelRegenerate}
+      regenerateIcon={
+        <AceRegenIcon
+          target={effectiveRefineTarget}
+          create={showGenerateResume}
         />
-      ) : null}
-
-      <Input
-        id="opp-ace-refine"
-        leadingIcon={BotMessageSquare}
-        // Optical match to Search — glyph reads smaller in the same size-4 box.
-        leadingIconClassName="size-[18px]"
-        clearable={!refiningTarget}
-        onClear={() => setRefinePrompt("")}
-        placeholder={refinePlaceholder}
-        value={refinePrompt}
-        onChange={(e) => setRefinePrompt(e.target.value)}
-        disabled={aceBusy}
-        className="min-w-[12rem] flex-1"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            handleUnifiedRefine();
-          }
-        }}
-        trailing={
-          refiningTarget ? (
-            <CancelTaskButton
-              tone="light"
-              title="Cancel refine"
-              onCancel={onCancelRefine}
-            />
-          ) : (
-            <FieldTrailingButton
-              aria-label="Refine"
-              disabled={refineDisabled}
-              onClick={handleUnifiedRefine}
-            >
-              <WandSparkles className="size-3.5" aria-hidden />
-            </FieldTrailingButton>
-          )
-        }
-      />
-
-      {regeneratingTarget ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 w-8 shrink-0 px-0"
-          onClick={() => {
-            setCancelSpinDeg((deg) => deg - 360);
-            onCancelRegenerate();
-          }}
-          aria-label={stopLabel}
-          title={stopLabel}
-        >
-          <X
-            className="size-4"
-            aria-hidden
-            style={{
-              transform: `rotate(${cancelSpinDeg}deg)`,
-              transition:
-                "transform 500ms cubic-bezier(0.33, 0.1, 0.2, 1)",
-            }}
-          />
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 w-8 shrink-0 overflow-visible px-0 [&_svg]:size-[17px] [&_svg]:overflow-visible"
-          disabled={aceBusy}
-          onClick={handleUnifiedRegenerate}
-          aria-label={primaryActionLabel}
-          title={primaryActionTitle ?? primaryActionLabel}
-        >
-          <AceRegenIcon
-            target={effectiveRefineTarget}
-            create={showGenerateResume}
-          />
-        </Button>
-      )}
-    </div>
+      }
+      regenerateLabel={primaryActionLabel}
+      regenerateTitle={primaryActionTitle ?? primaryActionLabel}
+      stopRegenerateLabel={
+        showGenerateResume ? "Stop Creating" : "Stop Rewriting"
+      }
+    />
   );
 }

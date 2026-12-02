@@ -69,6 +69,12 @@ export type ClassifyOptions = {
   openRouterModels?: string[];
 };
 
+export type ClassifyEmailOutcome =
+  | { status: "ok"; classification: JobClassification }
+  | { status: "prefiltered" }
+  | { status: "transient_failure"; reason: string }
+  | { status: "parse_failure"; reason: string };
+
 /**
  * Strips HTML/tracking while preserving link destinations for applyUrl extraction.
  * Delegates to cleanEmailPayload for a single minification path.
@@ -78,11 +84,12 @@ export function sanitizeEmailBody(raw: string): string {
 }
 
 /**
- * Classifies a job-related email with optional profile-aware match scoring.
+ * Classifies a job-related email and returns a structured outcome distinguishing
+ * prefiltered mail, transient provider failures, and malformed AI output.
  */
-export async function classifyJobEmail(
+export async function classifyJobEmailWithOutcome(
   options: ClassifyOptions
-): Promise<JobClassification | null> {
+): Promise<ClassifyEmailOutcome> {
   if (
     !shouldClassifyEmail({
       subject: options.subject,
@@ -90,7 +97,7 @@ export async function classifyJobEmail(
       fromEmail: options.fromEmail,
     })
   ) {
-    return null;
+    return { status: "prefiltered" };
   }
 
   const sanitizedBody = sanitizeEmailBody(options.body).slice(0, 8000);
@@ -143,7 +150,10 @@ export async function classifyJobEmail(
           `[classify] Rate limit encountered on cloud provider: ${error.message}`
         );
       }
-      return null;
+      return {
+        status: "transient_failure",
+        reason: error.message || "Cloud LLM rate limited",
+      };
     }
     if (error instanceof OllamaInvalidJsonError) {
       if (process.env.DEBUG_VERBOSE) {
@@ -151,7 +161,10 @@ export async function classifyJobEmail(
           `[classify] Ollama returned invalid JSON: ${error.message}`
         );
       }
-      return null;
+      return {
+        status: "parse_failure",
+        reason: error.message || "Ollama returned invalid JSON",
+      };
     }
     if (error instanceof OllamaUnreachableError) {
       if (process.env.DEBUG_VERBOSE) {
@@ -159,7 +172,10 @@ export async function classifyJobEmail(
           `[classify] Ollama unreachable at ${error.url} (${error.message})`
         );
       }
-      return null;
+      return {
+        status: "transient_failure",
+        reason: error.message || "Ollama unreachable",
+      };
     }
     if (error instanceof MissingLlmKeyError) {
       if (process.env.DEBUG_VERBOSE) {
@@ -167,23 +183,26 @@ export async function classifyJobEmail(
           `[classify] No cloud API key configured for ${error.provider}`
         );
       }
-      return null;
+      return {
+        status: "transient_failure",
+        reason: `No cloud API key configured for ${error.provider}`,
+      };
     }
     const msg = error instanceof Error ? error.message : String(error);
     if (process.env.DEBUG_VERBOSE === "1") {
       console.warn(`[classify] AI pass failed: ${msg}`);
     }
-    return null;
+    return { status: "transient_failure", reason: msg };
   }
 
   if (!result) {
-    return null;
+    return { status: "transient_failure", reason: "LLM returned empty response" };
   }
 
   try {
     const normalizedPayload = coerceClassificationPayload(result);
     const parsed = jobClassificationSchema.parse(normalizedPayload);
-    return normalizeClassification(parsed, {
+    const classification = normalizeClassification(parsed, {
       subject: options.subject,
       fromEmail: options.fromEmail,
       fromName: options.fromName,
@@ -193,14 +212,26 @@ export async function classifyJobEmail(
       sourceTier: capturedSourceTier,
       receivedAt: options.receivedAt,
     });
+    return { status: "ok", classification };
   } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
     console.warn(
       "Failed to parse job classification JSON",
-      (error as Error)?.message || error,
+      reason,
       JSON.stringify(result).slice(0, 300)
     );
-    return null;
+    return { status: "parse_failure", reason };
   }
+}
+
+/**
+ * Classifies a job-related email with optional profile-aware match scoring.
+ */
+export async function classifyJobEmail(
+  options: ClassifyOptions
+): Promise<JobClassification | null> {
+  const outcome = await classifyJobEmailWithOutcome(options);
+  return outcome.status === "ok" ? outcome.classification : null;
 }
 
 /** Spec alias used by historical scan. */

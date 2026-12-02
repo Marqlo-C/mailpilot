@@ -136,6 +136,10 @@ export function useOpportunityDraftFlow({
   const emailBusy = refining || retrying;
 
   const activeOpportunityKey = open && opportunity ? opportunity.id : null;
+  const opportunityRef = useRef(opportunity);
+  useEffect(() => {
+    opportunityRef.current = opportunity;
+  }, [opportunity]);
   const [prevOpportunityKey, setPrevOpportunityKey] = useState<string | null>(
     null
   );
@@ -163,15 +167,15 @@ export function useOpportunityDraftFlow({
   }
 
   useEffect(() => {
-    if (!open || !opportunity) return;
+    if (!activeOpportunityKey) return;
 
     let cancelled = false;
     cancelAll();
 
     void (async () => {
       const [draftResult, resumeResult] = await Promise.all([
-        prepareOpportunityDraftForReview(opportunity.id),
-        getOpportunityResumeStateAction(opportunity.id),
+        prepareOpportunityDraftForReview(activeOpportunityKey),
+        getOpportunityResumeStateAction(activeOpportunityKey),
       ]);
       if (cancelled) return;
 
@@ -185,7 +189,9 @@ export function useOpportunityDraftFlow({
       } else {
         const nextSubject = draftResult.data.subject;
         const nextRecipient =
-          draftResult.data.recipient ?? opportunity.recipientEmail ?? "";
+          draftResult.data.recipient ??
+          opportunityRef.current?.recipientEmail ??
+          "";
         setSubject(nextSubject);
         setBaselineSubject(nextSubject);
         setEmailBodyFromPlain(setBody, draftResult.data.body);
@@ -218,9 +224,14 @@ export function useOpportunityDraftFlow({
       cancelled = true;
       cancelAll();
     };
-  }, [open, opportunity, cancelAll]);
+  }, [activeOpportunityKey, cancelAll]);
 
   const resumeHistory = useResumeDraftHistory();
+  const clearResumeHistory = resumeHistory.clear;
+
+  useEffect(() => {
+    clearResumeHistory();
+  }, [activeOpportunityKey, clearResumeHistory]);
 
   const applyResumeResult = useCallback((data: OpportunityResumePreview) => {
     setResume(data);
@@ -281,6 +292,7 @@ export function useOpportunityDraftFlow({
   function generateResume(summaryPreference = includeSummary) {
     if (!opportunity) return;
     const wasRegenerate = Boolean(resume);
+    const previousDraft = resume?.draft ?? null;
     setResumeAction("regenerate");
     const signal = startTask(TASK_RESUME);
     void (async () => {
@@ -305,7 +317,7 @@ export function useOpportunityDraftFlow({
           );
           return;
         }
-        resumeHistory.clear();
+        if (previousDraft) resumeHistory.recordBefore(previousDraft);
         applyResumeResult(result.data);
         toast.success(
           wasRegenerate ? "Resume rewritten" : "Resume created"
@@ -327,6 +339,7 @@ export function useOpportunityDraftFlow({
 
   function handleResumeRefine() {
     if (!opportunity || !refinePrompt.trim()) return;
+    const previousDraft = resume?.draft ?? null;
     setResumeAction("refine");
     const signal = startTask(TASK_RESUME);
     void (async () => {
@@ -350,7 +363,7 @@ export function useOpportunityDraftFlow({
           );
           return;
         }
-        resumeHistory.clear();
+        if (previousDraft) resumeHistory.recordBefore(previousDraft);
         applyResumeResult(result.data);
         setRefinePrompt("");
         toast.success("Resume refined");
@@ -476,7 +489,7 @@ export function useOpportunityDraftFlow({
           return;
         }
         setSubject(result.data.subject);
-        setBaselineSubject(result.data.subject);
+        setBaselineSubject((prev) => prev || result.data!.subject);
         setEmailBodyFromPlain(setBody, result.data.body);
         setRefinePrompt("");
         emailSnapshotRef.current = null;
@@ -516,7 +529,7 @@ export function useOpportunityDraftFlow({
           return;
         }
         setSubject(result.data.subject);
-        setBaselineSubject(result.data.subject);
+        setBaselineSubject((prev) => prev || result.data!.subject);
         setEmailBodyFromPlain(setBody, result.data.body);
         if (result.data.recipient) {
           setRecipient(result.data.recipient);

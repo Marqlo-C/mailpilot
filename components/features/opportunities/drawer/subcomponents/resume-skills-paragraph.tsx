@@ -97,8 +97,8 @@ function SkillGroupSpan({
             onEditEnd={editProps.onEditEnd}
             onCommit={(next) => onCommit(node.id, next)}
             className={cn(
-              "inline rounded-sm box-decoration-clone font-normal text-slate-700 outline-none transition-colors focus:bg-[#f8fafc] empty:inline-block empty:min-w-[1ch]",
-              highlighted && "bg-[#111827]/[0.05]"
+              "inline rounded-sm box-decoration-clone font-normal text-slate-700 outline-none transition-colors focus:bg-accent/40 empty:inline-block empty:min-w-[1ch]",
+              highlighted && "bg-accent"
             )}
           />
         </span>

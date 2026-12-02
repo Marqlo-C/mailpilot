@@ -17,7 +17,6 @@ import {
   syncLockLog,
   syncLog,
 } from "@/lib/logging";
-import { purgeExpiredDismissed } from "@/lib/opportunities/cleanup";
 import {
   runOpportunitySync,
   runPendingAiQueueDrain,
@@ -156,22 +155,6 @@ export async function syncInboxOpportunities(
       processed = result.processed;
       createdCount = result.createdCount ?? 0;
 
-      try {
-        const purge = await purgeExpiredDismissed(syncAccountId);
-        if (purge.purgedCount > 0 || purge.purgedEmailCount > 0) {
-          logStory(
-            syncLog,
-            "Housekeeping — purged expired dismissed opportunities and stale emails",
-            {
-              "purged opportunities": purge.purgedCount,
-              "purged emails": purge.purgedEmailCount,
-              "retention days": purge.retentionDays,
-            }
-          );
-        }
-      } catch (purgeError) {
-        syncLog.error({ err: purgeError }, "purgeExpiredDismissed failed");
-      }
 
       revalidatePath("/");
       revalidatePath("/jobs");

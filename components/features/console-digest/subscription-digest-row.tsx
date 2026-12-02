@@ -26,9 +26,9 @@ const CLUTTER_METER_BAR_CLASSES: Record<ClutterScoreTier, string> = {
 };
 
 const CLUTTER_TIER_LABELS: Record<ClutterScoreTier, string> = {
-  high: "High Noise",
+  high: "High Static",
   mid: "Moderate",
-  low: "Low Noise",
+  low: "Low Static",
 };
 
 export function SubscriptionDigestRow({

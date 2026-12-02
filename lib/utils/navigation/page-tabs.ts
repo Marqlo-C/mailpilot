@@ -1,7 +1,6 @@
 /**
- * Tabs each sidebar page can open. Labels here are the ones the tab rails
- * render, so the sidebar menu and the rail stay the same list.
- * Icons are for the sidebar flyout menu only (rails stay text-only).
+ * Tabs each sidebar page can open. Labels and icons here are shared by both
+ * the sidebar flyout menu and the optional desktop page tab-rail icons.
  */
 
 import type { LucideIcon } from "lucide-react";
@@ -55,6 +54,13 @@ export const JOB_RADAR_PAGE_TABS = [
   { value: "history", label: JOB_RADAR_TAB_LABEL.history, icon: History },
 ] as const;
 
+export const JOB_RADAR_TAB_ICON = {
+  leads: Target,
+  applied: CheckCircle2,
+  action: AlertCircle,
+  history: History,
+} as const;
+
 export type JobRadarPageTab = (typeof JOB_RADAR_PAGE_TABS)[number]["value"];
 
 export const SUBSCRIPTION_TAB_LABEL = {
@@ -66,6 +72,11 @@ export const SUBSCRIPTION_PAGE_TABS = [
   { value: "active", label: SUBSCRIPTION_TAB_LABEL.active, icon: MailCheck },
   { value: "archive", label: SUBSCRIPTION_TAB_LABEL.archive, icon: MailX },
 ] as const;
+
+export const SUBSCRIPTION_TAB_ICON = {
+  active: MailCheck,
+  archive: MailX,
+} as const;
 
 export type SubscriptionPageTab =
   (typeof SUBSCRIPTION_PAGE_TABS)[number]["value"];

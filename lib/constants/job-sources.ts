@@ -1,4 +1,53 @@
-/** Verbs commonly used by recruiters in cold outreach */
+/** Rejection phrases matching common employer decision templates */
+export const REJECTION_SIGNAL_PHRASES = [
+  "unfortunately",
+  "not moving forward",
+  "not be moving forward",
+  "will not be proceeding",
+  "decided not to proceed",
+  "decided to move forward with other candidates",
+  "other candidates",
+  "pursuing other candidates",
+  "position has been filled",
+  "role has been filled",
+  "no longer under consideration",
+  "unable to offer you",
+  "regret to inform you",
+  "cannot move forward",
+  "not selected for",
+  "will not be advancing",
+] as const;
+
+/** Regex matching employer rejection phrasing across subject or body */
+export const REJECTION_SIGNAL_PATTERN = new RegExp(
+  `\\b(?:${REJECTION_SIGNAL_PHRASES.map(escapeRegExp).join("|")})\\b`,
+  "i"
+);
+
+/** Lifecycle signals including rejection, interview, assessment, and offer updates */
+export const NON_CONFIRMATION_LIFECYCLE_PATTERN = new RegExp(
+  `(?:${REJECTION_SIGNAL_PHRASES.map(escapeRegExp).join("|")}|\\b(?:interview|assessment|online assessment|take-home|offer letter|job offer)\\b)`,
+  "i"
+);
+
+/** Explicit easy-apply and quick-apply phrases across platforms */
+export const EASY_APPLY_SIGNAL_PHRASES = [
+  "easy apply",
+  "one-click apply",
+  "1-click apply",
+  "quick apply",
+  "fast apply",
+  "apply with indeed",
+  "easily apply",
+  "apply on linkedin",
+  "apply on glassdoor",
+] as const;
+
+/** Regex matching quick or easy apply indicators */
+export const EASY_APPLY_SIGNAL_PATTERN = new RegExp(
+  `\\b(?:${EASY_APPLY_SIGNAL_PHRASES.map(escapeRegExp).join("|")})\\b`,
+  "i"
+);
 export const SOURCING_VERB_PHRASES = [
   "saw your",
   "came across your",

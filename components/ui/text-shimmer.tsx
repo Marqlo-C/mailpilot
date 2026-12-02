@@ -6,6 +6,10 @@ import type {
   ReactNode,
 } from "react";
 
+import {
+  TEXT_SHIMMER_CYCLE_MS,
+  WAVE_LOADER_HANDOFF_MS,
+} from "@/lib/constants/wave-geometry";
 import { cn } from "@/lib/utils";
 
 export type TextShimmerProps = {
@@ -14,6 +18,8 @@ export type TextShimmerProps = {
   duration?: number;
   /** Gradient band width (clamped 5–45). */
   spread?: number;
+  /** `"dark"` uses mint-white ink stops for dark graphite pills and sidebar flyouts. */
+  surface?: "light" | "dark";
   children: ReactNode;
 } & Omit<HTMLAttributes<HTMLElement>, "children">;
 
@@ -27,12 +33,23 @@ export type TextShimmerProps = {
 export function TextShimmer({
   as: Component = "span",
   className,
-  duration = 3,
+  duration = TEXT_SHIMMER_CYCLE_MS / 1000,
   spread = 20,
+  surface = "light",
+  style,
   children,
   ...props
 }: TextShimmerProps) {
   const dynamicSpread = Math.min(Math.max(spread, 5), 45);
+  const baseStop =
+    surface === "dark"
+      ? "rgba(228, 247, 243, 0.52)"
+      : "hsl(var(--muted-foreground))";
+  const peakStop =
+    surface === "dark" ? "#e4f7f3" : "hsl(var(--foreground))";
+  // Peak enters letter 1 at t = 25% of `shimmer` (backgroundPosition 100%).
+  // Phase-shift so arrival lands right as WaveLoader's 5th bar crests on a 2:1 cadence.
+  const handoffDelaySec = WAVE_LOADER_HANDOFF_MS / 1000 - duration * 0.25;
 
   return (
     <Component
@@ -41,8 +58,10 @@ export function TextShimmer({
         className
       )}
       style={{
-        backgroundImage: `linear-gradient(to right, hsl(var(--muted-foreground)) ${50 - dynamicSpread}%, hsl(var(--foreground)) 50%, hsl(var(--muted-foreground)) ${50 + dynamicSpread}%)`,
+        backgroundImage: `linear-gradient(to right, ${baseStop} ${50 - dynamicSpread}%, ${peakStop} 50%, ${baseStop} ${50 + dynamicSpread}%)`,
         animationDuration: `${duration}s`,
+        animationDelay: `${handoffDelaySec}s`,
+        ...style,
       }}
       {...props}
     >

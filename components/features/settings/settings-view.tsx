@@ -30,6 +30,7 @@ import {
 } from "@/components/features/settings/tactile-preferences";
 import {
   CommandDeckFrame,
+  TabRailIcon,
   tabRailRowClassName,
   useTabRailClasses,
 } from "@/components/ui/tactile/segmented-tabs";
@@ -163,7 +164,8 @@ export function SettingsView({
                 value={item.value}
                 className={segmentedTabsTriggerClassName}
               >
-                {item.label}
+                <TabRailIcon icon={item.icon} />
+                <span>{item.label}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -180,7 +182,7 @@ export function SettingsView({
               ) : null}
               <ResumeUploadDialog
                 accountId={activeAccountId}
-                triggerLabel="Import Resume"
+                triggerLabel="Upload Resume"
                 triggerClassName={railActionClass}
                 railAction
                 isDev={isDev}
@@ -209,7 +211,7 @@ export function SettingsView({
                 ) : (
                   <LogOut className="size-3.5 shrink-0" />
                 )}
-                {isLoggingOut ? "Logging out…" : "Log Out Session"}
+                {isLoggingOut ? "Logging out…" : "Log Out"}
               </button>
             </div>
           ) : null}

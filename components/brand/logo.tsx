@@ -123,13 +123,19 @@ export function Wordmark({
  */
 export function NavLogo({
   collapsed = false,
+  wordmark = "desktop",
   className,
 }: {
   collapsed?: boolean;
+  /**
+   * `desktop` — icon only below lg (sidebar drawer default).
+   * `always` — plane + white wordmark at every width (phone/tablet top bar).
+   */
+  wordmark?: "desktop" | "always";
   className?: string;
 }) {
   const planeTile = (
-    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[22%]">
+    <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={SRC.inverted}
@@ -160,14 +166,21 @@ export function NavLogo({
       )}
       aria-label="Mail Pilot"
     >
-      {/* Mobile / narrow: icon only */}
-      <span className="lg:hidden">{planeTile}</span>
+      {/* Mobile / narrow: icon only (unless the wordmark is always shown) */}
+      {wordmark === "desktop" ? (
+        <span className="lg:hidden">{planeTile}</span>
+      ) : null}
 
-      {/* Desktop: plane + Duplet wordmark — gap is 25% tighter than gap-2.5 (10px → 7.5px) */}
-      <span className="hidden items-center gap-[7.5px] lg:inline-flex">
+      {/* Plane + Duplet wordmark — gap-2.5 aligns with bottom account name */}
+      <span
+        className={cn(
+          "items-center gap-2.5",
+          wordmark === "always" ? "inline-flex" : "hidden lg:inline-flex"
+        )}
+      >
         {planeTile}
 
-        <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-wordmark text-[1.35rem] font-bold leading-none tracking-tight text-white">
+        <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-wordmark text-[1.35rem] font-bold leading-none tracking-[0.01em] text-white [word-spacing:-0.06em]">
           Mail Pilot
         </span>
       </span>

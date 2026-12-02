@@ -161,11 +161,10 @@ export function ollamaBaseUrlFromEnv(): string {
 }
 
 export function resolveOllamaBaseUrl(configured?: string | null): string {
-  const isDev = process.env.NODE_ENV === "development";
-  if (isDev && process.env.OLLAMA_BASE_URL?.trim()) {
-    return ollamaBaseUrlFromEnv();
+  if (configured?.trim()) {
+    return normalizeOllamaBaseUrl(configured);
   }
-  return normalizeOllamaBaseUrl(configured?.trim() || ollamaBaseUrlFromEnv());
+  return ollamaBaseUrlFromEnv();
 }
 
 /**

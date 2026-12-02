@@ -14,7 +14,10 @@ import {
 } from "react";
 
 import { ResumeLineFloatToolbar } from "@/components/features/opportunities/drawer/subcomponents/resume-line-float-toolbar";
-import { editableAnchorRect } from "@/components/features/opportunities/drawer/subcomponents/resume-line-measure";
+import {
+  editableAnchorRect,
+  editableMeasureEl,
+} from "@/components/features/opportunities/drawer/subcomponents/resume-line-measure";
 import { useResumeEditPin } from "@/hooks/use-resume-edit-pin";
 
 /** Same beat as sidebar telemetry dwell — skim past a neighbor without stealing. */
@@ -96,6 +99,7 @@ export function ResumeLineChromeProvider({
     left: number;
     width: number;
     height: number;
+    bottom: number;
   } | null>(null);
   const [activeMeta, setActiveMeta] = useState<ResumeLineMeta | null>(null);
 
@@ -109,9 +113,11 @@ export function ResumeLineChromeProvider({
   const closeTimerRef = useRef<number | null>(null);
   const switchTimerRef = useRef<number | null>(null);
 
-  activeIdRef.current = activeId;
-  editingIdRef.current = editingId;
-  pinnedIdRef.current = pinnedId;
+  useLayoutEffect(() => {
+    activeIdRef.current = activeId;
+    editingIdRef.current = editingId;
+    pinnedIdRef.current = pinnedId;
+  }, [activeId, editingId, pinnedId]);
 
   /** Brief post-blur hush only — editing/refining pins the float; it is not “quiet.” */
   const chromeIsQuiet = useCallback(
@@ -129,11 +135,13 @@ export function ResumeLineChromeProvider({
     const el = targetRefs.current.get(nodeId);
     if (!el) return;
     const rect = editableAnchorRect(el);
+    const fullRect = editableMeasureEl(el).getBoundingClientRect();
     setAnchor({
       top: rect.top,
       left: rect.left,
       width: rect.width,
       height: rect.height,
+      bottom: Math.max(rect.bottom, fullRect.bottom),
     });
     setActiveMeta(metaRef.current.get(nodeId) ?? null);
   }, []);
@@ -295,7 +303,12 @@ export function ResumeLineChromeProvider({
   useLayoutEffect(() => {
     if (!activeId) return;
     measure(activeId);
-  }, [activeId, editingId, measure]);
+    if (!pinnedId) return;
+    // Re-measure one frame after Ace refine mounts so `resumeSheetToolbarFloor`
+    // sees `[data-resume-ace-refine]`'s laid-out bottom edge.
+    const raf = window.requestAnimationFrame(() => measure(activeId));
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeId, editingId, measure, pinnedId]);
 
   // Float follows layout while a line is active (no pin/settle).
   useEffect(() => {

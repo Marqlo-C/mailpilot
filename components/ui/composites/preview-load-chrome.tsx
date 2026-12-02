@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { Loader } from "@/components/ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextShimmer } from "@/components/ui/text-shimmer";
-
 import { cn } from "@/lib/utils";
 
 export function formatPreviewDisplayDate(raw: string): string {
@@ -20,7 +19,8 @@ export function formatPreviewDisplayDate(raw: string): string {
 
 type PreviewLoadChromeProps = {
   loading: boolean;
-  subject: string;
+  /** Optional subject line — omit when the parent dialog header already shows it. */
+  subject?: string | null;
   dateLabel: string;
   /** Spinner label under the skeleton bars. */
   loadingMessage?: string;
@@ -41,19 +41,22 @@ export function PreviewLoadChrome({
   children,
   className,
 }: PreviewLoadChromeProps) {
+  const showSubject = subject !== undefined && subject !== null;
   return (
     <div className={cn("space-y-4", className)}>
       <div className="min-w-0 max-w-full space-y-1">
         {loading ? (
           <>
-            <Skeleton className="h-4 w-2/3" />
+            {showSubject ? <Skeleton className="h-4 w-2/3" /> : null}
             <Skeleton className="h-3 w-1/3" />
           </>
         ) : (
           <>
-            <p className="break-words text-sm font-medium text-foreground">
-              {subject}
-            </p>
+            {showSubject ? (
+              <p className="break-words text-sm font-medium text-foreground">
+                {subject}
+              </p>
+            ) : null}
             <p className="text-xs text-muted-foreground">{dateLabel}</p>
           </>
         )}

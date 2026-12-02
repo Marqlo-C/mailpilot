@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import { ResumeDraftBusySkeleton } from "@/components/features/opportunities/drawer/subcomponents/resume-draft-busy-skeleton";
-import { BusyStatusChip } from "@/components/ui/composites/busy-status-chip";
+import { BusySkeletonOverlay } from "@/components/ui/composites/busy-status-chip";
 import { ResumeDraftCanvas } from "@/components/features/opportunities/drawer/subcomponents/resume-draft-canvas";
 import { ResumeDraftToolbar } from "@/components/features/opportunities/drawer/subcomponents/resume-draft-toolbar";
 import { ResumeLineChromeProvider } from "@/components/features/opportunities/drawer/subcomponents/resume-line-chrome";
@@ -140,17 +140,16 @@ export function ResumeDraftSheet({
           onRedo={onRedo}
         />
         {busyLabel ? (
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-            <ResumeDraftBusySkeleton className="h-full" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-3">
-              <BusyStatusChip label={busyLabel} />
-            </div>
-          </div>
+          <BusySkeletonOverlay
+            skeleton={<ResumeDraftBusySkeleton className="h-full" />}
+            label={busyLabel}
+          />
         ) : (
           <ResumeDraftCanvas
             viewportRef={sheet.viewportRef}
             pagesContainerRef={sheet.pagesContainerRef}
             zoom={sheet.zoom}
+            fitMode={sheet.zoomChoice === "fit"}
             totalCanvasHeight={sheet.totalCanvasHeight}
             displayPages={sheet.displayPages}
             firstHeadingBlockId={sheet.firstHeadingBlockId}

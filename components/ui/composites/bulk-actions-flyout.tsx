@@ -28,7 +28,6 @@ import {
   TabCountBadge,
   darkPlateClassName,
 } from "@/components/ui/tactile/segmented-tabs";
-import { CurvedVerticalDivider } from "@/components/ui/tactile/nested-settings-card";
 import { APP_CONTENT_CENTER_X_CLASS } from "@/lib/utils/layout";
 import { cn } from "@/lib/utils";
 
@@ -50,16 +49,16 @@ export function BulkActionDot(props: { className?: string }) {
   return <BulkActionSeparator {...props} />;
 }
 
-/** Default action chip — same type + hover/active as sidebar rows. */
+/** Default action chip — matches sidebar / dark tab-rail active selection on hover (minus the edge indicator). */
 export const BULK_ACTION_BTN_CLASSNAME =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium tracking-normal text-[#e4f7f3]/60 transition-colors duration-150 hover:bg-white/10 hover:text-[#e4f7f3] active:bg-[hsl(var(--sidebar-highlight))] active:text-[#e4f7f3] disabled:opacity-50";
+  "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-medium tracking-normal text-[#e4f7f3]/60 transition-colors duration-150 hover:bg-[hsl(var(--sidebar-highlight))] hover:text-[#e4f7f3] active:bg-[hsl(var(--sidebar-highlight))] active:text-[#e4f7f3] disabled:opacity-50";
 
 /** Alias — neutral flyout chip (non-tinted actions). */
 export const BULK_ACTION_PLAIN_BTN_CLASSNAME = BULK_ACTION_BTN_CLASSNAME;
 
 /** Destructive action chip — same red family as Delete Emails. */
 export const BULK_ACTION_DESTRUCTIVE_BTN_CLASSNAME =
-  "group inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium tracking-normal text-[#fb7185] transition-colors duration-150 hover:bg-[#C21E11]/15 hover:text-[#C21E11] active:bg-[#C21E11]/20 disabled:opacity-50";
+  "group inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-medium tracking-normal text-[#fb7185] transition-colors duration-150 hover:bg-[#C21E11]/15 hover:text-[#C21E11] active:bg-[#C21E11]/20 disabled:opacity-50";
 
 /** Same chip as tab-rail / sidebar count pills. */
 export const BULK_ACTION_COUNT_CLASSNAME = "";
@@ -70,7 +69,7 @@ export const BULK_ACTION_COUNT_DESTRUCTIVE_CLASSNAME =
 
 /** Dismiss chip — #C21E11 label before hover. */
 export const BULK_ACTION_DISMISS_BTN_CLASSNAME =
-  "group inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium tracking-normal text-[#C21E11] transition-colors duration-150 hover:bg-[#C21E11]/15 hover:text-[#C21E11] active:bg-[#C21E11]/20 disabled:opacity-50";
+  "group inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] font-medium tracking-normal text-[#C21E11] transition-colors duration-150 hover:bg-[#C21E11]/15 hover:text-[#C21E11] active:bg-[#C21E11]/20 disabled:opacity-50";
 
 /** Count pill matching the Dismiss/Delete label — hairline outline, tab-chip size. */
 export const BULK_ACTION_COUNT_DISMISS_CLASSNAME =
@@ -92,16 +91,16 @@ export function BulkActionCount({
  * Cancel/X stays circular via {@link BULK_FLYOUT_CANCEL_CLASSNAME}.
  */
 export const BULK_FLYOUT_PILL_CLASSNAME = cn(
-  "flex h-11 min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl px-1.5 text-[#e4f7f3]",
+  "flex h-11 min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl px-[5px] text-[#e4f7f3]",
   darkPlateClassName
 );
 
 /**
- * Circular clear/cancel — opaque sidebar plate (hover uses highlight, not
- * translucent white/10 which made the control look clear).
+ * Circular clear/cancel — opaque sidebar plate (`h-11 w-11`) with a concentric
+ * `32px` (`inset-[5px]`) inner circle highlight matching the `h-8` flyout buttons.
  */
 export const BULK_FLYOUT_CANCEL_CLASSNAME =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[hsl(var(--sidebar-panel))] p-0 text-[#e4f7f3]/65 shadow-md transition-colors duration-150 hover:bg-[hsl(var(--sidebar-highlight))] hover:text-[#C21E11] active:bg-[hsl(var(--sidebar-highlight))] disabled:opacity-60 [&_svg]:text-current";
+  "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[hsl(var(--sidebar-panel))] p-[5px] text-[#e4f7f3]/65 shadow-md transition-colors duration-150 hover:bg-[hsl(var(--sidebar-panel))] active:bg-[hsl(var(--sidebar-panel))] before:pointer-events-none before:absolute before:inset-[5px] before:rounded-full before:bg-transparent before:transition-colors before:duration-150 hover:text-[#C21E11] hover:before:bg-[hsl(var(--sidebar-highlight))] active:before:bg-[hsl(var(--sidebar-highlight))] disabled:opacity-60 [&_svg]:relative [&_svg]:z-10 [&_svg]:text-current";
 
 /** Fixed bottom host for selection / classifying flyouts. */
 export const BULK_FLYOUT_HOST_CLASSNAME = cn(
@@ -125,18 +124,17 @@ export function BulkActionSection({
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-nowrap items-center gap-1",
+        "flex h-full shrink-0 flex-nowrap items-center gap-1",
         className
       )}
     >
+      {/* Dark split-cap icon well — mirrors MetaChip's rounded icon cap curving along a hairline seam. */}
       <span
-        className="inline-flex shrink-0 items-center px-1.5 text-[13px] font-medium tracking-normal text-[#e4f7f3]/60"
+        className="-ml-[5px] mr-0.5 flex h-full w-10 shrink-0 items-center justify-center rounded-2xl border-r border-white/10 bg-white/[0.06] text-[13px] font-medium tracking-normal text-[#e4f7f3]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
         aria-label={labelText}
       >
         {label}
       </span>
-      {/* Same silhouette as this pill’s left outer edge (h-11 / rounded-2xl). */}
-      <CurvedVerticalDivider className="-mx-0.5" height={44} radius={16} />
       {children}
     </div>
   );

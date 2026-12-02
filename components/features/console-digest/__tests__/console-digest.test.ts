@@ -10,6 +10,7 @@ import {
   SubscriptionDigestRow,
   ConsolePulseCapsules,
 } from "../index";
+import { SURFACE_CARD_INTERACTIVE_CLASSNAME } from "@/components/ui/styles/surface-card";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -138,13 +139,17 @@ describe("computeConsoleMetrics", () => {
 });
 
 describe("ConsoleMetricsGrid Component", () => {
-  it("renders 4 enhanced tactile cards with values, hints, and specular depth", () => {
+  it("renders 4 cards on the shared flat surface recipe with values and hints", () => {
     const data = computeConsoleMetrics([], [], []);
     const html = ReactDOMServer.renderToStaticMarkup(
       React.createElement(ConsoleMetricsGrid, { metrics: data.metrics })
     );
 
-    expect(html).toContain("mp-specular-depth");
+    // Console uses the app-wide card surface (surface-card.ts), not its own
+    // effect-heavy treatment.
+    expect(html).toContain(SURFACE_CARD_INTERACTIVE_CLASSNAME);
+    expect(html).not.toContain("mp-specular-depth");
+    expect(html).not.toContain("backdrop-blur");
     expect(html).toContain("Leads");
     expect(html).toContain("Action Required");
     expect(html).toContain("Dispatched / Applied");
@@ -197,13 +202,13 @@ describe("SubscriptionDigestRow Component", () => {
     expect(html).toContain("Marketing Blast");
     expect(html).toContain("promo@blast.com");
     expect(html).toContain("85%");
-    expect(html).toContain("High Noise");
+    expect(html).toContain("High Static");
     expect(html).toContain("Manage");
   });
 });
 
 describe("ConsoleDigestCards Component", () => {
-  it("renders two responsive columns for Action Center and Subscription Signal & Noise", () => {
+  it("renders two responsive columns for Action Center and Subscription Signal & Static", () => {
     const html = ReactDOMServer.renderToStaticMarkup(
       React.createElement(ConsoleDigestCards, {
         actionOpportunities: [],
@@ -215,7 +220,7 @@ describe("ConsoleDigestCards Component", () => {
 
     expect(html).toContain("grid gap-4 lg:grid-cols-2");
     expect(html).toContain("Action Center");
-    expect(html).toContain("Subscription Signal &amp; Noise");
+    expect(html).toContain("Subscription Signal &amp; Static");
     expect(html).toContain("All caught up");
     expect(html).toContain("No subscriptions detected");
   });

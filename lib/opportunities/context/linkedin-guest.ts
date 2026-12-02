@@ -12,6 +12,29 @@ import {
 import { extractJobFromSemanticDom } from "./dom-extractor";
 import { parseStructuredJobSections } from "./section-classifier";
 
+function extractLinkedInEasyApply(html: string): boolean | undefined {
+  const hasExternalMarker =
+    /apply-button--external/i.test(html) ||
+    /apply-link-offsite/i.test(html) ||
+    /data-tracking-control-name=["'][^"']*offsite[^"']*["']/i.test(html) ||
+    /<(?:button|a)[^>]*>[\s\S]{0,160}?\bApply\s+on\s+company\s+(?:site|website)\b[\s\S]{0,160}?<\/(?:button|a)>/i.test(
+      html
+    );
+
+  const hasEasyApplyMarker =
+    /apply-button--easy-apply/i.test(html) ||
+    /apply-link-onsite/i.test(html) ||
+    /data-tracking-control-name=["'][^"']*easy-apply[^"']*["']/i.test(html) ||
+    /aria-label=["'][^"']*\bEasy\s+Apply\b[^"']*["']/i.test(html) ||
+    /<(?:button|a)[^>]*>[\s\S]{0,160}?\bEasy\s+Apply\b[\s\S]{0,160}?<\/(?:button|a)>/i.test(
+      html
+    );
+
+  if (hasEasyApplyMarker && !hasExternalMarker) return true;
+  if (hasExternalMarker && !hasEasyApplyMarker) return false;
+  return undefined;
+}
+
 /**
  * Fetches LinkedIn job posting details using a 2-tier fallback strategy:
  * Tier 1: Public unauthenticated jobs-guest API endpoint (/jobs-guest/jobs/api/jobPosting/{id}).
@@ -50,6 +73,7 @@ export async function fetchLinkedInGuestPosting(
 
     if (res.ok) {
       const html = await res.text();
+      const isEasyApply = extractLinkedInEasyApply(html);
 
       // 1. Check LinkedIn guest markup directly
       const markupMatch = html.match(
@@ -61,6 +85,7 @@ export async function fetchLinkedInGuestPosting(
         if (isLegitimateJobContent(text)) {
           const parsedJsonLd = extractJsonLdJobPosting(html);
           const domData = extractJobFromSemanticDom(html, url);
+          const resolvedEasyApply = isEasyApply ?? domData?.isEasyApply;
           return {
             ...(parsedJsonLd ?? {}),
             ...(domData ?? {}),
@@ -69,6 +94,7 @@ export async function fetchLinkedInGuestPosting(
             overviewSnippet: structured.overviewSnippet,
             applyUrl: `https://www.linkedin.com/jobs/view/${jobId}`,
             logoUrl: parsedJsonLd?.logoUrl || domData?.logoUrl,
+            ...(resolvedEasyApply !== undefined ? { isEasyApply: resolvedEasyApply } : {}),
           };
         }
       }
@@ -76,12 +102,14 @@ export async function fetchLinkedInGuestPosting(
       // 2. Check JSON-LD in guest response
       const parsedJsonLd = extractJsonLdJobPosting(html);
       const domData = extractJobFromSemanticDom(html, url);
+      const resolvedEasyApply = isEasyApply ?? domData?.isEasyApply;
       if (parsedJsonLd?.description && isLegitimateJobContent(parsedJsonLd.coreDescription || parsedJsonLd.description)) {
         return {
           ...parsedJsonLd,
           ...(domData ?? {}),
           applyUrl: `https://www.linkedin.com/jobs/view/${jobId}`,
           logoUrl: parsedJsonLd.logoUrl || domData?.logoUrl,
+          ...(resolvedEasyApply !== undefined ? { isEasyApply: resolvedEasyApply } : {}),
         };
       }
 
@@ -92,6 +120,7 @@ export async function fetchLinkedInGuestPosting(
           ...domData,
           applyUrl: `https://www.linkedin.com/jobs/view/${jobId}`,
           logoUrl: parsedJsonLd?.logoUrl || domData.logoUrl,
+          ...(resolvedEasyApply !== undefined ? { isEasyApply: resolvedEasyApply } : {}),
         };
       }
     }
@@ -126,12 +155,14 @@ export async function fetchLinkedInGuestPosting(
       const html = await res.text();
       const parsedJsonLd = extractJsonLdJobPosting(html);
       const domData = extractJobFromSemanticDom(html, url);
+      const resolvedEasyApply = extractLinkedInEasyApply(html) ?? domData?.isEasyApply;
       if (parsedJsonLd?.description && isLegitimateJobContent(parsedJsonLd.coreDescription || parsedJsonLd.description)) {
         return {
           ...parsedJsonLd,
           ...(domData ?? {}),
           applyUrl: url,
           logoUrl: parsedJsonLd.logoUrl || domData?.logoUrl,
+          ...(resolvedEasyApply !== undefined ? { isEasyApply: resolvedEasyApply } : {}),
         };
       }
 
@@ -141,6 +172,7 @@ export async function fetchLinkedInGuestPosting(
           ...domData,
           applyUrl: url,
           logoUrl: parsedJsonLd?.logoUrl || domData.logoUrl,
+          ...(resolvedEasyApply !== undefined ? { isEasyApply: resolvedEasyApply } : {}),
         };
       }
     }

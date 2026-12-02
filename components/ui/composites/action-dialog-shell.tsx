@@ -91,8 +91,15 @@ export function ActionDialogShell({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        closeDisabled={pending}
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (pending) event.preventDefault();
+        }}
         className={cn(
-          "flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0",
+          "flex max-h-[90vh] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full",
           SIZE_CLASS[size],
           contentClassName
         )}
@@ -108,7 +115,7 @@ export function ActionDialogShell({
           {children}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-4">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-transparent px-4 pb-4 pt-0">
           {leadingFooter ? (
             <div className="flex min-w-0 flex-1 items-center gap-2">
               {leadingFooter}

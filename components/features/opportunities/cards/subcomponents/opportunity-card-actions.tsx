@@ -2,12 +2,14 @@
 
 import {
   CheckCircle2,
-  ExternalLink,
+  CircleArrowOutUpRight,
+  FilePenLine,
   Mail,
   RotateCcw,
   Send,
   Undo2,
 } from "lucide-react";
+import { AppIcon } from "@/components/ui/app-icon";
 import { ACTION_CTA_CLUSTER_GAP_CLASSNAME } from "@/components/ui/styles/action-button-styles";
 import type { OpportunityCardVariant } from "./opportunity-card-menu";
 import { cn } from "@/lib/utils";
@@ -17,6 +19,7 @@ export type OpportunityCardActionsProps = {
   actionsLocked: boolean;
   canEmail?: boolean;
   validApplyUrl?: string | null;
+  actionLinkLabel?: string;
   restoreLabel: string;
   primaryBtnClass: string;
   secondaryBtnClass: string;
@@ -35,11 +38,21 @@ export type OpportunityCardActionsProps = {
 const TOUCH_TARGET_ACTION_CLASSNAME =
   "relative touch-manipulation before:absolute before:inset-0 before:top-1/2 before:min-h-[44px] before:w-full before:min-w-full before:-translate-y-1/2 before:content-['']";
 
+function renderApplyLabel(label: string) {
+  if (label !== "Apply") return label;
+  return (
+    <>
+      Apply<span className="hidden lg:inline"> Now</span>
+    </>
+  );
+}
+
 export function OpportunityCardActions({
   variant,
   actionsLocked,
   canEmail,
   validApplyUrl,
+  actionLinkLabel = "Apply",
   restoreLabel,
   primaryBtnClass,
   secondaryBtnClass,
@@ -65,10 +78,11 @@ export function OpportunityCardActions({
           type="button"
           disabled={actionsLocked}
           onClick={onMarkApplied}
-          className={secondaryClass}
+          // Phones: lives in the ⋮ menu so Apply gets the room.
+          className={cn(secondaryClass, "max-[743px]:hidden")}
         >
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>Mark as Applied</span>
+          <AppIcon icon={CheckCircle2} size="sm" />
+          <span>Mark Applied</span>
         </button>
       ) : null}
 
@@ -77,9 +91,10 @@ export function OpportunityCardActions({
           type="button"
           disabled={actionsLocked}
           onClick={onReviewDraft}
-          className={secondaryClass}
+          // Phones: lives in the ⋮ menu so Send gets the room.
+          className={cn(secondaryClass, "max-[743px]:hidden")}
         >
-          <Mail className="h-3.5 w-3.5" />
+          <AppIcon icon={FilePenLine} size="sm" />
           <span>Edit Draft</span>
         </button>
       ) : null}
@@ -88,7 +103,7 @@ export function OpportunityCardActions({
         actionsLocked ? (
           <span className={secondaryClass} aria-disabled>
             <span>Open Link</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+            <AppIcon icon={CircleArrowOutUpRight} size="sm" />
           </span>
         ) : (
           <a
@@ -98,7 +113,7 @@ export function OpportunityCardActions({
             className={secondaryClass}
           >
             <span>Open Link</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+            <AppIcon icon={CircleArrowOutUpRight} size="sm" />
           </a>
         )
       ) : null}
@@ -112,14 +127,14 @@ export function OpportunityCardActions({
             onClick={onReviewDraft}
             className={primaryClass}
           >
-            <Mail className="h-3.5 w-3.5" />
+            <AppIcon icon={Mail} size="sm" />
             <span>Reply</span>
           </button>
         ) : validApplyUrl ? (
           actionsLocked ? (
             <span className={primaryClass} aria-disabled>
-              <span>Apply</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{renderApplyLabel("Apply")}</span>
+              <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </span>
           ) : (
             <a
@@ -128,8 +143,8 @@ export function OpportunityCardActions({
               rel="noopener noreferrer"
               className={primaryClass}
             >
-              <span>Apply</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{renderApplyLabel("Apply")}</span>
+              <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </a>
           )
         ) : (
@@ -146,7 +161,7 @@ export function OpportunityCardActions({
           onClick={onUnmarkApplied}
           className={primaryClass}
         >
-          <Undo2 className="h-3.5 w-3.5" />
+          <AppIcon icon={Undo2} size="sm" />
           <span>Move to Leads</span>
         </button>
       ) : null}
@@ -157,16 +172,16 @@ export function OpportunityCardActions({
             type="button"
             disabled={actionsLocked}
             onClick={onSendNow}
-            className={primaryClass}
+            className={cn(primaryClass, "cursor-paper-plane")}
           >
-            <Send className="h-3.5 w-3.5" />
+            <AppIcon icon={Send} size="sm" />
             <span>Send</span>
           </button>
         ) : validApplyUrl ? (
           actionsLocked ? (
             <span className={primaryClass} aria-disabled>
-              <span>Apply</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{renderApplyLabel(actionLinkLabel)}</span>
+              <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </span>
           ) : (
             <a
@@ -175,8 +190,8 @@ export function OpportunityCardActions({
               rel="noopener noreferrer"
               className={primaryClass}
             >
-              <span>Apply</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{renderApplyLabel(actionLinkLabel)}</span>
+              <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </a>
           )
         ) : null
@@ -189,7 +204,7 @@ export function OpportunityCardActions({
           onClick={onRestore}
           className={primaryClass}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <AppIcon icon={RotateCcw} size="sm" />
           <span>{restoreLabel}</span>
         </button>
       ) : null}

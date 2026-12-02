@@ -82,7 +82,7 @@ export function OllamaBridgeCard({
         <CompanyLogo
           src="/icons/Ollama Lucide Icon.svg"
           name="Ollama"
-          size="lg"
+          size="md"
           imageClassName="object-contain p-1 opacity-70 dark:invert"
         />
       }

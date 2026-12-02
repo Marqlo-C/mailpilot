@@ -170,6 +170,8 @@ export interface ScrapedJobPosting {
   /** Concise ~150-char plain English summary for the card face */
   overviewSnippet?: string;
   applyUrl?: string;
+  /** Explicit Easy Apply or on-site quick apply flag from scraped DOM */
+  isEasyApply?: boolean;
   datePosted?: string;
   /** High-res direct logo CDN URL from JSON-LD or semantic DOM */
   logoUrl?: string;

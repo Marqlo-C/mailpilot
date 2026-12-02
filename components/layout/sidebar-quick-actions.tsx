@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useState, type ReactNode } from "react";
-import { CloudDownload, CloudUpload, Cpu, KeyRound, type LucideIcon } from "lucide-react";
+import { CircleArrowDown, CircleArrowUp, Cpu, KeyRound, type LucideIcon } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 
 import {
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const ACTION_ROW_CLASS =
-  "group/action flex rounded-xl text-[#e4f7f3]/60 transition-colors duration-150 hover:bg-white/10 hover:text-[#e4f7f3] disabled:pointer-events-none disabled:opacity-50";
+  "group/action flex rounded-lg text-[#e4f7f3]/60 transition-colors duration-150 hover:bg-white/10 hover:text-[#e4f7f3] disabled:pointer-events-none disabled:opacity-50";
 
 type QuickFlyout = "keys" | "resume" | "ollama";
 
@@ -62,10 +62,8 @@ const QuickActionButton = forwardRef<
         onClick={onClick}
         className={cn(
           ACTION_ROW_CLASS,
-          active && "bg-white/10 text-[#e4f7f3]",
-          collapsed
-            ? "mx-auto size-9 shrink-0 items-center justify-center"
-            : "h-9 w-full items-center gap-3 px-3"
+          "h-8 w-full items-center gap-3 overflow-hidden pl-2 pr-3",
+          active && "bg-white/10 text-[#e4f7f3]"
         )}
       >
         {pending ? (
@@ -73,18 +71,20 @@ const QuickActionButton = forwardRef<
         ) : (
           <Icon className="size-4 shrink-0 transition-colors group-hover/action:text-[#e4f7f3]" />
         )}
-        {collapsed ? null : (
-          <span
-            className={cn(
-              "whitespace-nowrap text-[13px] font-medium tracking-normal",
-              tabRailInactiveTextClassName.dark,
-              "group-hover/action:text-[#e4f7f3]",
-              active && "text-[#e4f7f3]"
-            )}
-          >
-            {label}
-          </span>
-        )}
+        <span
+          aria-hidden={collapsed}
+          className={cn(
+            "whitespace-nowrap text-[13px] font-medium tracking-normal transition-[opacity,transform] duration-300 ease-apple-sheet",
+            collapsed
+              ? "pointer-events-none -translate-x-1.5 opacity-0"
+              : "translate-x-0 opacity-100",
+            tabRailInactiveTextClassName.dark,
+            "group-hover/action:text-[#e4f7f3]",
+            active && "text-[#e4f7f3]"
+          )}
+        >
+          {label}
+        </span>
       </button>
     </LabelTooltip>
   );
@@ -211,12 +211,19 @@ export function SidebarQuickActions({
 
   return (
     <div
-      className="relative z-10 flex shrink-0 flex-col gap-1 px-3 py-2"
+      className="relative z-10 flex shrink-0 flex-col gap-1 px-2.5 py-2"
       onClick={(event) => event.stopPropagation()}
     >
-      {collapsed ? null : (
-        <span className={SECTION_TITLE_CLASS}>Quick Actions</span>
-      )}
+      <span
+        aria-hidden={collapsed}
+        className={cn(
+          SECTION_TITLE_CLASS,
+          "overflow-hidden whitespace-nowrap px-2 transition-[opacity,max-height,padding] duration-300 ease-apple-sheet",
+          collapsed ? "max-h-0 py-0 opacity-0" : "max-h-7 opacity-100"
+        )}
+      >
+        Quick Actions
+      </span>
       <div
         className="relative"
         data-sidebar-quick-flyout=""
@@ -226,7 +233,7 @@ export function SidebarQuickActions({
         <QuickActionButton
           collapsed={collapsed}
           label="Upload Resume"
-          icon={CloudUpload}
+          icon={CircleArrowUp}
           disabled={!accountId}
           active={resumeOpen}
           onClick={() => {
@@ -245,8 +252,8 @@ export function SidebarQuickActions({
       <div onPointerEnter={onNonFlyoutEnter}>
         <QuickActionButton
           collapsed={collapsed}
-          label="Export Profile"
-          icon={CloudDownload}
+          label="Download Profile"
+          icon={CircleArrowDown}
           disabled={!accountId}
           pending={exporting}
           onClick={() => void exportProfile()}

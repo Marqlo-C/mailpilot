@@ -74,6 +74,8 @@ export type CallLLMOptions = {
     num_predict?: number;
     temperature?: number;
   };
+  /** Optional sampling temperature forwarded to both Cloud BYOK and Local Ollama. */
+  temperature?: number;
 
   /** Account identifier for BYOK credential resolution */
   accountId?: string | null;
@@ -298,6 +300,7 @@ export async function callLLMWithFallback(
               model: targetModel,
               systemPrompt: options.systemPrompt,
               userPrompt: options.userPrompt,
+              temperature: options.temperature ?? options.ollamaOptions?.temperature,
             });
 
             if (cloudResult) {
@@ -340,12 +343,17 @@ export async function callLLMWithFallback(
     // 2. Circuit is closed: Attempt Ollama inference
     const start = Date.now();
     try {
+      const ollamaOpts =
+        typeof options.temperature === "number" &&
+        typeof options.ollamaOptions?.temperature !== "number"
+          ? { ...options.ollamaOptions, temperature: options.temperature }
+          : options.ollamaOptions;
       const result = await callOllamaJson(
         baseUrl,
         options.systemPrompt,
         options.userPrompt,
         resolvedModel,
-        options.ollamaOptions,
+        ollamaOpts,
         options.devModelOverride,
         ollamaAuthToken
       );
@@ -394,6 +402,7 @@ export async function callLLMWithFallback(
               model: targetModel,
               systemPrompt: options.systemPrompt,
               userPrompt: options.userPrompt,
+              temperature: options.temperature ?? options.ollamaOptions?.temperature,
             });
 
             if (cloudResult) {
@@ -464,6 +473,7 @@ export async function callLLMWithFallback(
       model: targetModel,
       systemPrompt: options.systemPrompt,
       userPrompt: options.userPrompt,
+      temperature: options.temperature ?? options.ollamaOptions?.temperature,
     });
 
     const cloudLatencyMs = Date.now() - cloudStart;

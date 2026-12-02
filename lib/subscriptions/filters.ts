@@ -16,7 +16,7 @@ export const SUBSCRIPTION_SORT_OPTIONS: {
   value: SubscriptionSortOption;
   label: string;
 }[] = [
-  { value: "clutter_desc", label: "Highest Noise" },
+  { value: "clutter_desc", label: "Highest Static" },
   { value: "freq_desc", label: "Most Frequent" },
   { value: "freq_asc", label: "Least Frequent" },
   { value: "alpha", label: "Alphabetical" },

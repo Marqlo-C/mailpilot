@@ -4,7 +4,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { getAuthenticatedAccountId } from "@/lib/core/auth";
 import { decryptToken } from "@/lib/core/crypto";
 import { prisma } from "@/lib/core/prisma";
-import { isSameRegisteredOllamaUrl } from "@/lib/ai";
+import { isSameRegisteredOllamaUrl, resetOllamaCircuit } from "@/lib/ai";
 import { accountRulesSchema, parseAccountRules } from "@/lib/validations/rules.schema";
 
 export const dynamic = "force-dynamic";
@@ -196,6 +196,9 @@ export async function POST(request: Request) {
         rules: updatedRules as Prisma.InputJsonValue,
       },
     });
+
+    // Clear any tripped circuit breaker now that the bridge probe succeeded.
+    resetOllamaCircuit(targetUrl);
 
     return NextResponse.json(
       {

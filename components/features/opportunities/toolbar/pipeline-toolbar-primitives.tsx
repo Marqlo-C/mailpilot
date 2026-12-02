@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Layers, ListFilter, Mic, Search } from "lucide-react";
+import { AudioLines, AudioLinesX, Layers, ListFilter, Search } from "lucide-react";
 
 import { useHydrated } from "@/hooks/use-hydrated";
 import { ToolbarMenuSelect } from "@/components/ui/app-menu";
@@ -44,7 +44,7 @@ export function ToolbarRoot({
         // Sit above ToolbarMetaRow so the search filters panel isn't covered
         // by the page-size control (later sibling otherwise paints on top).
         // Dark plate: html[data-mp-toolbar=dark] in globals.css.
-        // Full shell column — same width as tab rail + Sync (listing stays max-w-6xl).
+        // Full shell column — same width as tab rail + Sync (listing stays max-w-[76rem]).
         "relative z-10 flex w-full flex-wrap items-center gap-3 rounded-xl border border-border/50 bg-card/80 px-2 py-2 shadow-md backdrop-blur-sm lg:flex-nowrap",
         className
       )}
@@ -90,7 +90,7 @@ export function ToolbarMetaRow({
       data-mp-toolbar-meta=""
       className={cn(
         // 1px inset past the listing column each side (+2px width/side vs prior). mb-0 — fade gap.
-        "relative z-0 mx-auto mb-0 flex w-full max-w-[calc(72rem-2px)] items-center justify-between px-3 py-0.5 text-xs text-foreground/80",
+        "relative z-0 mx-auto mb-0 flex w-full max-w-[calc(76rem-2px)] items-center justify-between px-3 py-0.5 text-xs text-foreground/80",
         className
       )}
     >
@@ -128,7 +128,7 @@ export function ToolbarSelectAll({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inputRef.current) {
       inputRef.current.indeterminate = indeterminate && !checked;
     }
@@ -163,7 +163,7 @@ export function ToolbarScoreSlider({
   disabled = false,
   onChange,
   onCommit,
-  label = "Match Filter:",
+  label = "Match:",
   labelTooltip,
   inputId = "fit-score-threshold-input",
   ariaLabel = "Match filter",
@@ -480,7 +480,11 @@ export function ToolbarSearch({
                     : undefined
                 }
               >
-                <Mic className="size-4" aria-hidden />
+                {listening ? (
+                  <AudioLinesX className="size-4" aria-hidden />
+                ) : (
+                  <AudioLines className="size-4" aria-hidden />
+                )}
               </FieldTrailingButton>
             ) : null}
             {hasFilters ? (
@@ -608,6 +612,7 @@ export function ToolbarHistoryStatusFilter({
         { value: "all", label: "All Statuses" },
         { value: "archived", label: "Archived" },
         { value: "dismissed", label: "Dismissed" },
+        { value: "rejected", label: "Rejected" },
       ]}
     />
   );
@@ -646,29 +651,30 @@ export function ToolbarTelemetry({
   totalCount: number;
   hiddenCount: number;
   itemLabel?: string;
-  /** When set, renders a "Reset filters" action next to the count. */
+  /** When set, renders a "Reset" action next to the count. */
   onResetFilters?: () => void;
 }) {
+  const isFiltered = hiddenCount > 0 || visibleCount !== totalCount;
+
   return (
     <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-foreground/80">
       <Layers className="h-3 w-3 shrink-0 text-foreground/70" />
-      <span>
-        <strong className="font-semibold text-foreground">{visibleCount}</strong>{" "}
-        of {totalCount} {itemLabel}
-      </span>
-      {hiddenCount > 0 ? (
-        <>
-          <span className="text-foreground/45">·</span>
-          <span className="font-medium text-foreground/75">
-            {hiddenCount} filtered
-          </span>
-        </>
-      ) : null}
+      {isFiltered ? (
+        <span>
+          <strong className="font-semibold text-foreground">{visibleCount}</strong>{" "}
+          of {totalCount} shown
+        </span>
+      ) : (
+        <span>
+          <strong className="font-semibold text-foreground">{totalCount}</strong>{" "}
+          {itemLabel}
+        </span>
+      )}
       {onResetFilters ? (
         <button
           type="button"
           onClick={onResetFilters}
-          className="ml-1.5 cursor-pointer text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/90"
+          className="ml-1 cursor-pointer text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/90"
         >
           Reset
         </button>

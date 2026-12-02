@@ -52,7 +52,7 @@ export function SubscriptionActivePane({
   onPageChange,
 }: SubscriptionActivePaneProps) {
   return (
-    <TabsContent value="active" className="relative z-0 mt-0 space-y-3 px-[7px]">
+    <TabsContent value="active" className="relative z-0 mt-0 space-y-3 px-[7px] max-[743px]:px-0">
       {activeCount === 0 ? (
         <EmptyState
           title="No subscribed senders"
@@ -61,7 +61,7 @@ export function SubscriptionActivePane({
       ) : filteredCount === 0 ? (
         <EmptyState
           title="No matching subscriptions"
-          body="Try lowering the noise filter or clearing search filters."
+          body="Try lowering the static filter or clearing search filters."
         />
       ) : (
         <>
@@ -134,7 +134,7 @@ export function SubscriptionArchivePane({
   onPageChange,
 }: SubscriptionArchivePaneProps) {
   return (
-    <TabsContent value="archive" className="relative z-0 mt-0 space-y-3 px-[7px]">
+    <TabsContent value="archive" className="relative z-0 mt-0 space-y-3 px-[7px] max-[743px]:px-0">
       {archiveCount === 0 ? (
         <EmptyState
           title="Archive is empty"
@@ -143,7 +143,7 @@ export function SubscriptionArchivePane({
       ) : filteredCount === 0 ? (
         <EmptyState
           title="No matching archived senders"
-          body="Try lowering the noise filter or clearing search filters."
+          body="Try lowering the static filter or clearing search filters."
         />
       ) : (
         <>

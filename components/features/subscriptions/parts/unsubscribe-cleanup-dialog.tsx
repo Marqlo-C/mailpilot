@@ -2,6 +2,7 @@ import type { Subscription } from "@/lib/generated/prisma/client";
 import { UserRoundMinus } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
+import { InlineErrorBanner } from "@/components/ui/composites/inline-error-banner";
 import { CompanyLogo } from "@/components/ui/logo-frame";
 import { DialogIdentityLogoStack } from "@/components/ui/composites/dialog-identity-header";
 import { PRIMARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/primary-action-btn";
@@ -72,7 +73,7 @@ export function UnsubscribeCleanupDialog({
         secondary: batchConfirmOpen ? null : (selected?.senderName ?? null),
         logo: batchConfirmOpen ? (
           <DialogIdentityLogoStack
-            size="jobCard"
+            size="lg"
             items={selectedSubscriptions.map((sub) => ({
               key: sub.id,
               src: senderLogoSrc(sub.senderEmail),
@@ -83,7 +84,7 @@ export function UnsubscribeCleanupDialog({
           <CompanyLogo
             src={senderLogoSrc(selected.senderEmail)}
             name={selected.senderName ?? selected.senderEmail}
-            size="jobCard"
+            size="lg"
           />
         ) : undefined,
       }}
@@ -128,8 +129,37 @@ export function UnsubscribeCleanupDialog({
                   type="button"
                   role="radio"
                   aria-checked={selectedOption}
+                  tabIndex={selectedOption ? 0 : -1}
                   disabled={pending}
                   onClick={() => onCleanupChoiceChange(option.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key !== "ArrowDown" &&
+                      event.key !== "ArrowRight" &&
+                      event.key !== "ArrowUp" &&
+                      event.key !== "ArrowLeft"
+                    ) {
+                      return;
+                    }
+                    event.preventDefault();
+                    const step =
+                      event.key === "ArrowDown" || event.key === "ArrowRight"
+                        ? 1
+                        : -1;
+                    const nextIdx =
+                      (index + step + UNSUBSCRIBE_OPTIONS.length) %
+                      UNSUBSCRIBE_OPTIONS.length;
+                    const nextOption = UNSUBSCRIBE_OPTIONS[nextIdx];
+                    if (nextOption) {
+                      onCleanupChoiceChange(nextOption.value);
+                      const group = event.currentTarget.parentElement;
+                      const radios =
+                        group?.querySelectorAll<HTMLButtonElement>(
+                          '[role="radio"]'
+                        );
+                      radios?.[nextIdx]?.focus();
+                    }
+                  }}
                   className={cn(
                     "flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors disabled:opacity-50",
                     index > 0 && "border-t border-border/50",
@@ -167,11 +197,7 @@ export function UnsubscribeCleanupDialog({
           </div>
         </div>
 
-        {error ? (
-          <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
+        {error ? <InlineErrorBanner>{error}</InlineErrorBanner> : null}
       </div>
     </ActionDialogShell>
   );

@@ -20,7 +20,10 @@ import {
   seniorityMismatchPenalty,
   type CandidateProfileSummary,
 } from "./classifier";
-import { JOB_BOARD_KEYWORDS } from "@/lib/constants/job-sources";
+import {
+  EASY_APPLY_SIGNAL_PATTERN,
+  JOB_BOARD_KEYWORDS,
+} from "@/lib/constants/job-sources";
 import { extractLocationFromText, standardizeLocation } from "@/lib/utils/location";
 import {
   buildSynthesizedJobOverview,
@@ -363,6 +366,10 @@ export function coerceClassificationPayload(
           jobObj.isAlreadyApplied =
             (jobObj.isAlreadyApplied as string).trim().toLowerCase() === "true";
         }
+        if (typeof jobObj.isEasyApply === "string") {
+          jobObj.isEasyApply =
+            (jobObj.isEasyApply as string).trim().toLowerCase() === "true";
+        }
         return jobObj;
       })
       .filter((j): j is Record<string, unknown> => {
@@ -384,6 +391,97 @@ export function coerceClassificationPayload(
   }
 
   return next;
+}
+
+/**
+ * Matches the digest block belonging to a specific job by URL, title+company,
+ * title, or description prefix so sibling cards do not bleed into each other.
+ */
+function findDigestCardBlock(
+  digestBlocks: string[],
+  params: {
+    index: number;
+    totalJobs: number;
+    resolvedTitle: string;
+    rawTitle?: string | null;
+    resolvedCompany: string;
+    rawCompany?: string | null;
+    rawDescription?: string | null;
+    applyUrl?: string | null;
+  }
+): string {
+  if (digestBlocks.length === 0) return "";
+  if (params.totalJobs > 1 && digestBlocks.length <= 1) return "";
+
+  const url = params.applyUrl?.trim();
+  const titleCandidates = [params.resolvedTitle, params.rawTitle]
+    .map((t) => (t ?? "").trim().toLowerCase())
+    .filter((t) => t.length >= 4 && t !== "role");
+  const companyCandidates = [params.resolvedCompany, params.rawCompany]
+    .map((c) => (c ?? "").trim().toLowerCase())
+    .filter((c) => c.length >= 2 && c !== "unknown company");
+
+  const hasTitle = (b: string) => {
+    const lower = b.toLowerCase();
+    return titleCandidates.some((t) => lower.includes(t.slice(0, 30)));
+  };
+  const hasCompany = (b: string) => {
+    const lower = b.toLowerCase();
+    return companyCandidates.some((c) => lower.includes(c.slice(0, 30)));
+  };
+
+  if (titleCandidates.length > 0 && companyCandidates.length > 0) {
+    const bothMatches = digestBlocks.filter(
+      (b) => hasTitle(b) && hasCompany(b)
+    );
+    if (bothMatches.length === 1) return bothMatches[0];
+    if (bothMatches.length > 1) {
+      return (
+        (url ? bothMatches.find((b) => b.includes(url)) : undefined) ??
+        bothMatches[0]
+      );
+    }
+  }
+
+  if (titleCandidates.length > 0) {
+    const titleMatches = digestBlocks.filter(hasTitle);
+    if (titleMatches.length === 1) return titleMatches[0];
+    if (titleMatches.length > 1) {
+      return (
+        (url ? titleMatches.find((b) => b.includes(url)) : undefined) ??
+        titleMatches[0]
+      );
+    }
+  }
+
+  if (url) {
+    const byUrl = digestBlocks.find((b) => b.includes(url));
+    if (byUrl) return byUrl;
+  }
+
+  const descPrefix = (params.rawDescription ?? "")
+    .trim()
+    .slice(0, 30)
+    .toLowerCase();
+  if (descPrefix.length >= 12) {
+    const byDesc = digestBlocks.find((b) =>
+      b.toLowerCase().includes(descPrefix)
+    );
+    if (byDesc) return byDesc;
+  }
+
+  if (params.totalJobs === 1) {
+    return digestBlocks[0] ?? "";
+  }
+
+  if (
+    digestBlocks.length === params.totalJobs &&
+    params.index < digestBlocks.length
+  ) {
+    return digestBlocks[params.index] ?? "";
+  }
+
+  return "";
 }
 
 /**
@@ -750,6 +848,25 @@ export function normalizeClassification(
     }
 
     const validApplyUrl = applyUrl && /^https?:\/\//i.test(applyUrl) ? applyUrl : null;
+    const rawDescription = job.description ?? null;
+
+    // Detect Easy Apply before cleanOpportunityDescription() strips chrome phrases.
+    const cardBlock = findDigestCardBlock(digestBlocks, {
+      index,
+      totalJobs: jobs.length,
+      resolvedTitle,
+      rawTitle: job.title,
+      resolvedCompany,
+      rawCompany: job.company,
+      rawDescription,
+      applyUrl: validApplyUrl,
+    });
+    const cardText =
+      jobs.length === 1 ? context.emailBody || cardBlock : cardBlock;
+    const isEasyApply =
+      Boolean(job.isEasyApply) ||
+      EASY_APPLY_SIGNAL_PATTERN.test(rawDescription || "") ||
+      EASY_APPLY_SIGNAL_PATTERN.test(cardText);
 
     let resolvedType: "DIRECT_EMAIL" | "EXTERNAL_LINK" | "QUICK_APPLY" =
       "EXTERNAL_LINK";
@@ -760,6 +877,7 @@ export function normalizeClassification(
       resolvedType = resolveApplicationType({
         applyUrl: validApplyUrl,
         recipientEmail: null,
+        isEasyApply,
       });
       recipientEmail = null;
     }
@@ -790,7 +908,6 @@ export function normalizeClassification(
         context.receivedAt ?? context.emailDate
       );
 
-    const rawDescription = job.description ?? null;
     let description = cleanOpportunityDescription(rawDescription);
     if (!description || description.length < 40 || /^job alert/i.test(description)) {
       description = buildSynthesizedJobOverview({
@@ -877,6 +994,7 @@ export function normalizeClassification(
       applyUrl: validApplyUrl,
       applicationType: resolvedType,
       isAlreadyApplied,
+      isEasyApply,
       matchScore,
       matchReason,
     };

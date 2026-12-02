@@ -7,6 +7,7 @@ import {
   type OpportunityCardVariant,
 } from "@/components/features/opportunities/cards/opportunity-card";
 import { EmptyState } from "@/components/ui/composites/empty-state";
+import { isApplicationBackedId } from "@/lib/opportunities/pipeline-filters";
 
 export type OpportunitiesGridProps = {
   opportunities: JobOpportunity[];
@@ -28,6 +29,8 @@ export type OpportunitiesGridProps = {
   onSendNow?: (opp: JobOpportunity) => void;
   onMarkApplied?: (opp: JobOpportunity) => void;
   onUnmarkApplied?: (opp: JobOpportunity) => void;
+  onDismiss?: (opp: JobOpportunity) => void;
+  onRestore?: (opp: JobOpportunity) => void;
   onViewOriginalEmail?: (opp: JobOpportunity) => void;
   onLessLikeThis?: (opp: JobOpportunity) => void;
 };
@@ -56,6 +59,8 @@ export function OpportunitiesGrid({
   onSendNow,
   onMarkApplied,
   onUnmarkApplied,
+  onDismiss,
+  onRestore,
   onViewOriginalEmail,
   onLessLikeThis,
 }: OpportunitiesGridProps) {
@@ -71,36 +76,47 @@ export function OpportunitiesGrid({
       data-dnd-list
       data-dnd-previewing={previewFullIds ? "true" : undefined}
     >
-      {paginatedJobs.map((opp) => (
-        <OpportunityCard
-          key={opp.id}
-          opportunity={opp}
-          matchThreshold={matchThreshold}
-          variant={variant}
-          pending={busy}
-          retentionDays={retentionDays}
-          isSelected={selectedIds.includes(opp.id)}
-          isLastClicked={lastClickedId === opp.id}
-          isMultiSelect={isMultiSelect}
-          isEmbeddedAiEnabled={isEmbeddedAiEnabled}
-          isAutoDispatchEnabled={isAutoDispatchEnabled}
-          onToggleSelect={onToggleSelect}
-          itemProps={bindItem(opp.id)}
-          showInsertBefore={marker.insertBeforeId === opp.id}
-          onReviewDraft={() => onReviewDraft?.(opp)}
-          onSendNow={() => onSendNow?.(opp)}
-          onMarkApplied={() => onMarkApplied?.(opp)}
-          onUnmarkApplied={() => onUnmarkApplied?.(opp)}
-          onViewOriginalEmail={
-            onViewOriginalEmail ? () => onViewOriginalEmail(opp) : undefined
-          }
-          onLessLikeThis={
-            variant === "history" || !onLessLikeThis
-              ? undefined
-              : () => onLessLikeThis(opp)
-          }
-        />
-      ))}
+      {paginatedJobs.map((opp) => {
+        const isAppCard = isApplicationBackedId(opp.id);
+        return (
+          <OpportunityCard
+            key={opp.id}
+            opportunity={opp}
+            matchThreshold={matchThreshold}
+            variant={variant}
+            pending={busy}
+            retentionDays={retentionDays}
+            isSelected={selectedIds.includes(opp.id)}
+            isLastClicked={lastClickedId === opp.id}
+            isMultiSelect={isMultiSelect}
+            isEmbeddedAiEnabled={isEmbeddedAiEnabled}
+            isAutoDispatchEnabled={isAutoDispatchEnabled}
+            onToggleSelect={isAppCard ? undefined : onToggleSelect}
+            itemProps={isAppCard ? undefined : bindItem(opp.id)}
+            showInsertBefore={marker.insertBeforeId === opp.id}
+            onReviewDraft={() => onReviewDraft?.(opp)}
+            onSendNow={() => onSendNow?.(opp)}
+            onMarkApplied={() => onMarkApplied?.(opp)}
+            onUnmarkApplied={() => onUnmarkApplied?.(opp)}
+            onDismiss={
+              onDismiss && isAppCard ? () => onDismiss(opp) : undefined
+            }
+            onRestore={
+              onRestore && isAppCard ? () => onRestore(opp) : undefined
+            }
+            onViewOriginalEmail={
+              !isAppCard && onViewOriginalEmail
+                ? () => onViewOriginalEmail(opp)
+                : undefined
+            }
+            onLessLikeThis={
+              variant === "history" || isAppCard || !onLessLikeThis
+                ? undefined
+                : () => onLessLikeThis(opp)
+            }
+          />
+        );
+      })}
       {marker.insertAfterLast ? (
         <div
           className="pointer-events-none col-span-full h-0.5 bg-brand"

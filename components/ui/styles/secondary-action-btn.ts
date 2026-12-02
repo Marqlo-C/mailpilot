@@ -17,7 +17,8 @@ export const SECONDARY_ACTION_HOVER_FILL = "#e4f7f3";
 
 const SECONDARY_ACTION_TONE = {
   text: "text-[#181e26]",
-  borderSoft: "border-[#181e26]",
+  borderSoft: "border-[#181e26]/30",
+  hoverBorder: "hover:border-[#181e26]/60",
   hoverBg: "hover:bg-[#e4f7f3]",
   flyoutText: "text-[#181e26]/80",
   flyoutHoverBg: "hover:bg-[#e4f7f3]",
@@ -46,13 +47,14 @@ const SECONDARY_DESTRUCTIVE_ACTION_TONE = {
 } as const;
 
 const SECONDARY_OUTLINE_LAYOUT = [
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border bg-transparent px-3 text-xs font-medium disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border bg-transparent px-3 text-xs font-[550] disabled:pointer-events-none disabled:opacity-50",
   PRESS_SCALE_BTN,
 ].join(" ");
 
 export const SECONDARY_ACTION_BTN_CLASSNAME = [
   SECONDARY_OUTLINE_LAYOUT,
   SECONDARY_ACTION_TONE.borderSoft,
+  SECONDARY_ACTION_TONE.hoverBorder,
   SECONDARY_ACTION_TONE.text,
   SECONDARY_ACTION_TONE.hoverBg,
 ].join(" ");

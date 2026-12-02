@@ -3,23 +3,31 @@
 import { useEffect } from "react";
 
 import { BRANDING } from "@/lib/constants/branding";
+import { DevLoginForm } from "@/components/features/login/dev-login-form";
 import { LoginAuthControls } from "@/components/features/login/google-sign-in-button";
 import { LoginBackgroundVideo } from "@/components/features/login/login-background-video";
 import { LOGIN_READY_SHELL_CLASSNAME } from "@/components/features/login/login-shell";
 import { LoginTrustFooter } from "@/components/features/login/login-trust-footer";
 import { restoreParkedExtensionNodesToBody } from "@/instrumentation-client";
 
+export type LoginViewProps = {
+  devLoginEnabled?: boolean;
+};
+
 /**
  * Login card + background. Spacing/type scale match `origin/main` login.
  * `id` is allowlisted by the extension park guard so `<main>` stays under body.
  */
-export function LoginView() {
+export function LoginView({ devLoginEnabled = false }: LoginViewProps) {
   useEffect(() => {
     restoreParkedExtensionNodesToBody();
   }, []);
 
   return (
-    <main id="mailpilot-login-root" className={LOGIN_READY_SHELL_CLASSNAME}>
+    <main
+      id="mailpilot-login-root"
+      className={`${LOGIN_READY_SHELL_CLASSNAME} cursor-paper-plane-default`}
+    >
       <LoginBackgroundVideo />
 
       <div className="relative z-10 w-full max-w-sm animate-in fade-in zoom-in-95 duration-700 ease-out">
@@ -51,8 +59,11 @@ export function LoginView() {
                   />
                 </span>
               </div>
-              <h1 className="font-wordmark mt-3 text-2xl font-bold tracking-tight">
-                We&apos;re so glad you made it! But...
+              <h1 className="font-wordmark mt-3 text-2xl font-bold leading-tight tracking-tight">
+                <span className="text-balance">We&apos;re so glad you made it!</span>
+                <span className="mt-0.5 block text-lg font-semibold text-muted-foreground">
+                  But&hellip;
+                </span>
               </h1>
               <p className="mx-auto mt-3 w-[100%] rounded-lg border border-dashed border-[#ffab72] bg-[#ffab72]/9 px-3 py-2 text-justify text-[10px] leading-relaxed text-muted-foreground">
                 {/* Last push used invalid `text-[sm]`, so the label inherited 10px from the p. */}
@@ -74,6 +85,7 @@ export function LoginView() {
             </div>
 
             <LoginAuthControls />
+            {devLoginEnabled ? <DevLoginForm /> : null}
           </div>
 
           <LoginTrustFooter />
