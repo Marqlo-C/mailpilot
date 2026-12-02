@@ -38,6 +38,15 @@ export type OpportunityCardActionsProps = {
 const TOUCH_TARGET_ACTION_CLASSNAME =
   "relative touch-manipulation before:absolute before:inset-0 before:top-1/2 before:min-h-[44px] before:w-full before:min-w-full before:-translate-y-1/2 before:content-['']";
 
+function renderApplyLabel(label: string) {
+  if (label !== "Apply") return label;
+  return (
+    <>
+      Apply<span className="hidden lg:inline"> Now</span>
+    </>
+  );
+}
+
 export function OpportunityCardActions({
   variant,
   actionsLocked,
@@ -122,7 +131,7 @@ export function OpportunityCardActions({
         ) : validApplyUrl ? (
           actionsLocked ? (
             <span className={primaryClass} aria-disabled>
-              <span>Apply</span>
+              <span>{renderApplyLabel("Apply")}</span>
               <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </span>
           ) : (
@@ -132,7 +141,7 @@ export function OpportunityCardActions({
               rel="noopener noreferrer"
               className={primaryClass}
             >
-              <span>Apply</span>
+              <span>{renderApplyLabel("Apply")}</span>
               <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </a>
           )
@@ -169,7 +178,7 @@ export function OpportunityCardActions({
         ) : validApplyUrl ? (
           actionsLocked ? (
             <span className={primaryClass} aria-disabled>
-              <span>{actionLinkLabel}</span>
+              <span>{renderApplyLabel(actionLinkLabel)}</span>
               <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </span>
           ) : (
@@ -179,7 +188,7 @@ export function OpportunityCardActions({
               rel="noopener noreferrer"
               className={primaryClass}
             >
-              <span>{actionLinkLabel}</span>
+              <span>{renderApplyLabel(actionLinkLabel)}</span>
               <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             </a>
           )

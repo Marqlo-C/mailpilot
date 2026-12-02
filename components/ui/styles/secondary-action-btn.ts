@@ -46,7 +46,7 @@ const SECONDARY_DESTRUCTIVE_ACTION_TONE = {
 } as const;
 
 const SECONDARY_OUTLINE_LAYOUT = [
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border bg-transparent px-3 text-xs font-medium disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border bg-transparent px-3 text-xs font-[550] disabled:pointer-events-none disabled:opacity-50",
   PRESS_SCALE_BTN,
 ].join(" ");
 

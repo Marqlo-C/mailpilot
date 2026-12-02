@@ -25,7 +25,7 @@ export const BOXY_ACTION_BTN_BASE =
  * Dark variant uses the Disconnect primary surface: #181e26 shell, mint label.
  */
 export const RAIL_ACTION_SURFACE_LIGHT =
-  "border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground";
+  "border-input bg-card font-[550] text-foreground hover:bg-accent hover:text-accent-foreground";
 
 export const RAIL_ACTION_SURFACE_DARK = PRIMARY_ACTION_SURFACE_CLASSNAME;
 
