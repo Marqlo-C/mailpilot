@@ -372,6 +372,8 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
   --mp-fade-bottom: 1.5rem;
   padding-top: var(--mp-fade-top);
   padding-bottom: calc(var(--mp-fade-bottom) + 0.5rem);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -386,6 +388,10 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
     #000 calc(100% - var(--mp-fade-bottom)),
     transparent 100%
   );
+}
+
+.mp-deck-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 @layer utilities {
