@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 
-import { Logo, NavLogo } from "@/components/brand/logo";
+import { NavLogo } from "@/components/brand/logo";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { AuroraBackground } from "@/components/layout/aurora-background";
 import { GlobalSyncTracker } from "@/components/layout/global-sync-tracker";
@@ -25,7 +25,8 @@ import { BulkActionsOpenProvider } from "@/components/ui/composites/bulk-actions
 import { TabRailProvider, darkPlateClassName } from "@/components/ui/tactile/segmented-tabs";
 import { RailActionProvider } from "@/components/ui/rail-action";
 import { ToolbarThemeProvider } from "@/components/ui/toolbar-theme";
-import { SyncTelemetry } from "@/components/features/opportunities/sync-telemetry";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { SyncStatusControl } from "@/components/layout/sync-sheet";
 import { AppToaster } from "@/components/ui/app-toaster";
 import { cn } from "@/lib/utils";
 import type { AccountSummary, SidebarTabCounts } from "@/lib/data";
@@ -274,59 +275,53 @@ function AppShellInner({
       </aside>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:h-[calc(100dvh-0.75rem)]">
+        {/* Top bar for phones and portrait tablets (the docked sidebar replaces it at lg).
+            Sits outside the scroller so it never scrolls away. Compacts on short viewports. */}
+        <header
+          className={cn(
+            "relative z-30 flex h-14 [@media(max-height:520px)]:h-11 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 min-[744px]:px-6 lg:hidden",
+            darkPlateClassName
+          )}
+        >
+          <div className="flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3">
+            {/* Drawer toggle: tablets only — phones navigate with the bottom tab bar. */}
+            <button
+              type="button"
+              onClick={() => setTabletDrawerOpen(true)}
+              className="relative hidden size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-white shadow-xs transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:scale-95 before:absolute before:-inset-2 before:content-[''] min-[744px]:inline-flex"
+              title="Open navigation menu"
+              aria-label="Open navigation menu"
+            >
+              <PanelLeftOpen className="size-4" />
+            </button>
+            {/* Same dark-surface lockup as the sidebar (plane tile + white wordmark). */}
+            <Link
+              href="/jobs"
+              className="inline-flex items-center rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <NavLogo wordmark="always" />
+            </Link>
+          </div>
+
+          {/* Sync status (tap → Sync sheet) + compact account switcher */}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <SyncStatusControl />
+            <AccountSwitcher
+              accounts={accounts}
+              activeAccountId={activeAccountId}
+              activeEmail={activeEmail}
+              compact
+            />
+          </div>
+        </header>
+
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain scroll-smooth">
-          {/* Top bar for mobile and portrait tablet. In desktop mode (>=1024px), sidebar is docked so top bar is hidden. Compacts on short viewports (<520px). */}
-          <header
-            className={cn(
-              "sticky top-0 z-30 flex h-14 [@media(max-height:520px)]:h-11 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 min-[744px]:px-6 lg:hidden",
-              darkPlateClassName
-            )}
-          >
-            {/* Left: Brand icon mark + wordmark link, with drawer toggle squircle button */}
-            <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => setTabletDrawerOpen(true)}
-                className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-white shadow-xs transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:scale-95 before:absolute before:-inset-2 before:content-['']"
-                title="Open navigation menu"
-                aria-label="Open navigation menu"
-              >
-                <PanelLeftOpen className="size-4" />
-              </button>
-              <Link
-                href="/jobs"
-                className="inline-flex items-center gap-2 text-[#e4f7f3] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <Logo variant="icon" size="sm" showWordmark={false} priority />
-                <span className="font-semibold tracking-tight text-[#e4f7f3]">
-                  MailPilot
-                </span>
-              </Link>
-            </div>
-
-            {/* Right: Grouped telemetry capsule and compact account switcher */}
-            <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-              <div className="inline-flex min-w-0 items-center rounded-full border border-teal-500/20 bg-teal-950/30 px-3 py-1 text-teal-200 shadow-sm backdrop-blur-xs transition-colors hover:border-teal-500/30">
-                <SyncTelemetry
-                  connected={Boolean(activeAccountId)}
-                  surface="sidebar"
-                  panel
-                  className="shrink-0 text-teal-200"
-                />
-              </div>
-              <AccountSwitcher
-                accounts={accounts}
-                activeAccountId={activeAccountId}
-                activeEmail={activeEmail}
-                compact
-              />
-            </div>
-          </header>
-
           <main className={SHELL_MAIN_CLASS}>
             {children}
           </main>
         </div>
+
+        <MobileTabBar tabCounts={tabCounts} />
       </div>
     </div>
     </SidebarFlyoutProvider>

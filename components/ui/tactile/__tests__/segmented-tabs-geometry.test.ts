@@ -25,6 +25,12 @@ describe("Segmented Tabs Command Deck Geometry", () => {
     expect(commandDeckBodyClassName).toContain("max-w-[76rem]");
   });
 
+  it("lets toolbar and cards share the full width on phones (<744px)", () => {
+    // Phones use every pixel: no toolbar overhang, both columns fill <main>'s gutter.
+    expect(commandDeckColumnClassName).toContain("max-[743px]:w-full");
+    expect(commandDeckBodyClassName).toContain("max-[743px]:w-full");
+  });
+
   it("ensures wide body (Settings) matches commandDeckColumnClassName", () => {
     expect(commandDeckWideBodyClassName).toContain(commandDeckColumnClassName);
   });

@@ -78,7 +78,8 @@ export function OpportunityCardActions({
           type="button"
           disabled={actionsLocked}
           onClick={onMarkApplied}
-          className={secondaryClass}
+          // Phones: lives in the ⋮ menu so Apply gets the room.
+          className={cn(secondaryClass, "max-[743px]:hidden")}
         >
           <AppIcon icon={CheckCircle2} size="sm" />
           <span>Mark Applied</span>
@@ -90,7 +91,8 @@ export function OpportunityCardActions({
           type="button"
           disabled={actionsLocked}
           onClick={onReviewDraft}
-          className={secondaryClass}
+          // Phones: lives in the ⋮ menu so Send gets the room.
+          className={cn(secondaryClass, "max-[743px]:hidden")}
         >
           <AppIcon icon={FilePenLine} size="sm" />
           <span>Edit Draft</span>

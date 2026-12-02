@@ -85,7 +85,9 @@ export function SubscriptionsToolbar({
       <ToolbarRoot className="mb-1.5">
         {showClutterSlider ? (
           <>
-            <ToolbarHalf>
+            {/* Phones: hidden — select-all joins the search row and the noise
+                slider moves into the Filters panel (matches Job Radar). */}
+            <ToolbarHalf className="max-[743px]:hidden">
               {/* 12px each side — same as subscription row checkboxes (pl-3 / gap-3).
                   pl-1 + ToolbarRoot px-2 = 12px from the plate edge. */}
               <div className="flex shrink-0 items-center gap-3 pl-1">
@@ -108,14 +110,37 @@ export function SubscriptionsToolbar({
                 ariaLabel="Noise filter"
               />
             </ToolbarHalf>
-            <ToolbarDivider />
+            <ToolbarDivider className="hidden min-[744px]:block" />
             <ToolbarHalf>
+              <div className="flex shrink-0 items-center gap-3 pl-1 min-[744px]:hidden">
+                <ToolbarSelectAll
+                  checked={isAllSelected}
+                  indeterminate={isIndeterminate}
+                  onToggle={onToggleSelectAll}
+                  label={selectLabel}
+                  disabled={!canSelect}
+                />
+                <ToolbarDivider className="mx-0" />
+              </div>
               <ToolbarSearch
                 searchQuery={searchQuery}
                 onSearchChange={onSearchQueryChange}
                 placeholder="Looking for a sender or newsletter? Find it here..."
                 ariaLabel="Search subscriptions by sender or newsletter"
               >
+                {/* Phones only: the noise slider lives in the Filters panel. */}
+                <ToolbarSearchAddon label="Noise" className="w-[min(17rem,calc(100vw-5rem))] min-[744px]:hidden">
+                  <ToolbarScoreSlider
+                    value={clutterThreshold}
+                    onChange={onClutterThresholdChange}
+                    onCommit={onClutterThresholdChange}
+                    label="Noise Filter:"
+                    labelTooltip="Hides quieter senders. Noise rises with mail volume and how recently they emailed. Raise it to keep only the noisiest lists."
+                    inputId="clutter-score-threshold-input-mobile"
+                    ariaLabel="Noise filter"
+                  />
+                </ToolbarSearchAddon>
+
                 <ToolbarSearchAddon label="Filter · Category">
                   <ToolbarNativeSelect
                     value={categoryFilter}
@@ -148,7 +173,8 @@ export function SubscriptionsToolbar({
             </ToolbarHalf>
           </>
         ) : (
-          <>
+          // One half so select-all and search share a row on phones too.
+          <ToolbarHalf>
             <div className="flex shrink-0 items-center gap-3 pl-1">
               <ToolbarSelectAll
                 checked={isAllSelected}
@@ -194,7 +220,7 @@ export function SubscriptionsToolbar({
                 />
               </ToolbarSearchAddon>
             </ToolbarSearch>
-          </>
+          </ToolbarHalf>
         )}
       </ToolbarRoot>
 
@@ -210,7 +236,8 @@ export function SubscriptionsToolbar({
               : undefined
           }
         />
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Phones use the pagination under the list instead. */}
+        <div className="flex shrink-0 items-center gap-2 max-[743px]:hidden">
           <ToolbarPageNav
             currentPage={currentPage}
             totalPages={totalPages}

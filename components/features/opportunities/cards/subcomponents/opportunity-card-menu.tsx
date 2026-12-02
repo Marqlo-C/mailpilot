@@ -4,6 +4,7 @@ import type { JobOpportunity } from "@/lib/generated/prisma/client";
 import {
   Archive,
   Ban,
+  CheckCircle2,
   CircleArrowOutUpRight,
   Eye,
   FilePenLine,
@@ -26,6 +27,7 @@ import {
 import { RowMenuTrigger } from "@/components/ui/composites/row-menu-trigger";
 import { Loader } from "@/components/ui/loader";
 import { cn } from "@/lib/utils";
+import { PHONE_MEDIA_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 
 export type OpportunityCardVariant =
   | "leads"
@@ -48,6 +50,8 @@ export type OpportunityCardMenuProps = {
   onDescriptionOpen: () => void;
   onReviewDraft?: () => void;
   onSendNow?: () => void;
+  /** Phones only: the card hides its Mark Applied button and offers it here. */
+  onMarkApplied?: () => void;
   onViewOriginalEmail?: () => void;
   onArchive: () => void;
   onDismiss: () => void;
@@ -72,6 +76,7 @@ export function OpportunityCardMenu({
   onDescriptionOpen,
   onReviewDraft,
   onSendNow,
+  onMarkApplied,
   onViewOriginalEmail,
   onArchive,
   onDismiss,
@@ -79,6 +84,11 @@ export function OpportunityCardMenu({
   onDelete,
   onReprocess,
 }: OpportunityCardMenuProps) {
+  // On phones the card's secondary CTA moves into this menu (see card actions).
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const phoneMarkApplied = isPhone && variant === "leads" && onMarkApplied;
+  const phoneEditDraft = isPhone && variant === "action" && canEmail && onReviewDraft;
+
   if (variant !== "history") {
     return (
       <DropdownMenu>
@@ -94,6 +104,29 @@ export function OpportunityCardMenu({
           />
         </DropdownMenuTrigger>
         <AppMenuContent align="end">
+          {phoneMarkApplied ? (
+            <AppMenuItem
+              disabled={actionsLocked}
+              onClick={onMarkApplied}
+              className={menuItemClass}
+            >
+              <AppIcon icon={CheckCircle2} size="md" />
+              <span>Mark Applied</span>
+            </AppMenuItem>
+          ) : null}
+          {phoneEditDraft ? (
+            <AppMenuItem
+              disabled={actionsLocked}
+              onClick={onReviewDraft}
+              className={menuItemClass}
+            >
+              <AppIcon icon={FilePenLine} size="md" />
+              <span>Edit Draft</span>
+            </AppMenuItem>
+          ) : null}
+          {(phoneMarkApplied || phoneEditDraft) && hasDescription ? (
+            <AppMenuSeparator />
+          ) : null}
           {hasDescription ? (
             <AppMenuItem
               disabled={actionsLocked}

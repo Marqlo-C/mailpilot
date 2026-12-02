@@ -210,6 +210,18 @@ export function CompanyLogo({
           alt=""
           className={cn("size-full bg-[#faf9f6] object-cover", imageClassName)}
           loading="lazy"
+          ref={(img) => {
+            // A cached image can finish loading (or failing) before hydration
+            // attaches onLoad/onError, so those never fire and Google's 16×16
+            // default globe sticks. Check the already-finished image directly.
+            if (!img || !img.complete) return;
+            if (
+              img.naturalWidth === 0 ||
+              (img.naturalWidth <= 16 && img.naturalHeight <= 16)
+            ) {
+              handleImageError();
+            }
+          }}
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth <= 16 && img.naturalHeight <= 16) {

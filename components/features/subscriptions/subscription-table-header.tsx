@@ -42,7 +42,12 @@ export function SubscriptionTableHeader({
   return (
     <div className={cn(tabRailRowClassName, "mb-0")}>
       <div className="flex items-center gap-1.5">
-        <TabsList className={segmentedTabsListClassName} data-mp-tab-rail="">
+        <TabsList
+          className={segmentedTabsListClassName}
+          data-mp-tab-rail=""
+          // Phones: full-width segmented control (globals.css).
+          data-mp-tab-rail-fit=""
+        >
           <LabelTooltip
             label={subscriptionTabDescriptions.active}
             side="bottom"

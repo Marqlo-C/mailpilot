@@ -435,44 +435,40 @@ export function OpportunityCard({
         />
       ) : null}
 
-      {/* Header: logo + company & role title (flexed left) and Score + Ace + Channel (in-flow right) */}
-      <div className="flex items-start justify-between gap-3 px-4 pb-0 pt-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <CompanyLogo
-            src={companyLogoSrc}
-            name={opportunity.company}
-            size="lg"
-          />
-          <div
-            className={cn(
-              "min-w-0 flex-1",
-              isSelected && "text-muted-foreground"
-            )}
-          >
-            <h3
-              className={cn(
-                "truncate text-lg font-semibold leading-snug",
-                isSelected ? "text-muted-foreground" : "text-foreground"
-              )}
-              title={opportunity.title}
-            >
-              {opportunity.title}
-            </h3>
-            <div className="mt-1 flex h-4 items-center gap-1.5">
-              <h4
-                className="truncate text-xs font-medium capitalize leading-none text-muted-foreground"
-              >
-                {opportunity.company}
-              </h4>
-              {statusTag}
-            </div>
-          </div>
+      {/*
+        Header grid — one DOM, two arrangements:
+        • ≥744px: [logo][title / company][score]  (logo spans both text rows)
+        • phones: [logo][company · status][score] on top, then the title on
+          its own full-width row so it isn't squeezed to ~10 characters.
+      */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 px-4 pb-0 pt-4 max-[743px]:gap-y-2.5">
+        <CompanyLogo
+          src={companyLogoSrc}
+          name={opportunity.company}
+          size="lg"
+          className="row-span-2 self-center max-[743px]:row-span-1"
+        />
+        <h3
+          className={cn(
+            "col-start-2 row-start-1 min-w-0 truncate text-lg font-semibold leading-snug",
+            "max-[743px]:col-span-3 max-[743px]:col-start-1 max-[743px]:row-start-2 max-[743px]:line-clamp-2 max-[743px]:whitespace-normal",
+            isSelected ? "text-muted-foreground" : "text-foreground"
+          )}
+          title={opportunity.title}
+        >
+          {opportunity.title}
+        </h3>
+        <div className="col-start-2 row-start-2 mt-1 flex h-4 min-w-0 items-center gap-1.5 max-[743px]:row-start-1 max-[743px]:mt-0 max-[743px]:h-auto max-[743px]:self-center">
+          <h4 className="truncate text-xs font-medium capitalize leading-none text-muted-foreground max-[743px]:text-[13px] max-[743px]:leading-tight">
+            {opportunity.company}
+          </h4>
+          {statusTag}
         </div>
 
-        {/* Top-right utility cluster: Ace Why-it-fits + Channel icon + Score MetaChip */}
+        {/* Utility cluster: Ace Why-it-fits + Channel icon + Score MetaChip */}
         <div
           className={cn(
-            "flex shrink-0 items-center gap-2 select-none pt-0.5",
+            "col-start-3 row-start-1 flex shrink-0 items-center gap-2 select-none pt-0.5 max-[743px]:self-center max-[743px]:pt-0",
             isSelected && "opacity-55"
           )}
         >
@@ -700,6 +696,7 @@ export function OpportunityCard({
                   onDescriptionOpen={() => setDescriptionOpen(true)}
                   onReviewDraft={onReviewDraft}
                   onSendNow={onSendNow}
+                  onMarkApplied={onMarkApplied}
                   onViewOriginalEmail={onViewOriginalEmail}
                   onArchive={runArchive}
                   onDismiss={runDismiss}

@@ -7,6 +7,7 @@ import {
   getSelectionGroupEdges,
   selectHighlightGroupClassName,
   type SelectionGroupEdges,
+  type SelectionGroupRadius,
 } from "@/components/ui/styles/select-highlight";
 import type { useCardListGestures } from "@/hooks/use-card-list-gestures";
 import { cn } from "@/lib/utils";
@@ -64,8 +65,8 @@ export function SubscriptionDesktopRow({
   sub: Subscription;
   selected: boolean;
   selectionGroup: SelectionGroupEdges;
-  selectionStartRadius: "sm" | "xl";
-  selectionEndRadius: "sm" | "xl";
+  selectionStartRadius: SelectionGroupRadius;
+  selectionEndRadius: SelectionGroupRadius;
   lastClicked: boolean;
   onToggleRow: (id: string) => void;
   itemProps: ReturnType<BindItem>;
@@ -267,9 +268,9 @@ export function ActiveDesktopTable({
             sub={sub}
             selected={selectionGroup.selected}
             selectionGroup={selectionGroup}
-            selectionStartRadius={index === 0 ? "xl" : "sm"}
+            selectionStartRadius={index === 0 ? "2xl" : "sm"}
             selectionEndRadius={
-              index === subscriptions.length - 1 ? "xl" : "sm"
+              index === subscriptions.length - 1 ? "2xl" : "sm"
             }
             lastClicked={lastClickedId === sub.id}
             onToggleRow={onToggleRow}

@@ -88,7 +88,8 @@ export function SyncControls({
   }
 
   return (
-    <div className={cn("inline-flex items-center", className)}>
+    // Phones (<744px) sync from the top-bar status chip + Sync sheet instead.
+    <div className={cn("inline-flex items-center max-[743px]:hidden", className)}>
       <Button
         type="button"
         variant="outline"

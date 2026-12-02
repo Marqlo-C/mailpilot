@@ -104,7 +104,7 @@ export function SyncStatusControl({ className }: { className?: string }) {
         onClick={() => setOpen(true)}
         aria-label={`Inbox sync: ${state.chipLabel}. Open sync options`}
         className={cn(
-          "inline-flex h-8 min-w-0 max-w-[11.5rem] items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 text-[13px] font-medium text-[#e4f7f3] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:scale-[0.97]",
+          "inline-flex h-8 min-w-0 max-w-[11.5rem] items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 text-[13px] font-medium text-[#e4f7f3] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:scale-[0.97]",
           className
         )}
       >

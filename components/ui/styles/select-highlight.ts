@@ -88,17 +88,19 @@ export function getSelectionGroupEdges(
   };
 }
 
-/** Outer-corner radius for a selection group (`xl` matches subscription cards). */
-export type SelectionGroupRadius = "sm" | "xl";
+/** Outer-corner radius for a selection group (`2xl` matches the desktop subscription card shell). */
+export type SelectionGroupRadius = "sm" | "xl" | "2xl";
 
 const GROUP_RADIUS_TOP: Record<SelectionGroupRadius, string> = {
   sm: "rounded-t-sm",
   xl: "rounded-t-xl",
+  "2xl": "rounded-t-2xl",
 };
 
 const GROUP_RADIUS_BOTTOM: Record<SelectionGroupRadius, string> = {
   sm: "rounded-b-sm",
   xl: "rounded-b-xl",
+  "2xl": "rounded-b-2xl",
 };
 
 /**

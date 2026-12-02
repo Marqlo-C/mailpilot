@@ -481,7 +481,12 @@ export function JobsRadar({
           rail={
         <div className={cn(tabRailRowClassName, "mb-0")}>
           <div className="flex items-center gap-1.5">
-            <TabsList className={segmentedTabsListClassName} data-mp-tab-rail="">
+            <TabsList
+              className={segmentedTabsListClassName}
+              data-mp-tab-rail=""
+              // Phones: full-width segmented control (globals.css).
+              data-mp-tab-rail-fit=""
+            >
               {/*
                 Tip wraps a span — not TabsTrigger. Tooltip asChild would
                 overwrite data-state and kill the teal active edge indicator.
@@ -541,7 +546,10 @@ export function JobsRadar({
                         "ring-2 ring-[#955823]/70 ring-offset-2 ring-offset-background dark:ring-[#eba970]/70"
                     )}
                   >
-                    <span>{JOB_RADAR_TAB_LABEL.action}</span>
+                    <span className="truncate">
+                      <span className="max-[743px]:hidden">{JOB_RADAR_TAB_LABEL.action}</span>
+                      <span className="min-[744px]:hidden">Action</span>
+                    </span>
                     <TabCountBadge count={actionCount} />
                   </TabsTrigger>
                 </span>

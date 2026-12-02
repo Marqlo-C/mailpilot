@@ -103,7 +103,10 @@ export function PipelineToolbar({
       <ToolbarRoot className="mb-1.5">
         {showScore ? (
           <>
-            <ToolbarHalf>
+            {/* Desktop/tablet: select-all + match slider get their own half.
+                Phones: hidden — select-all joins the search row and the slider
+                moves into the Filters panel, so the deck is one row tall. */}
+            <ToolbarHalf className="max-[743px]:hidden">
               {/* 12px each side — same as subscription row checkboxes (pl-3 / gap-3).
                   pl-1 + ToolbarRoot px-2 = 12px from the plate edge. */}
               <div className="flex shrink-0 items-center gap-3 pl-1">
@@ -125,12 +128,32 @@ export function PipelineToolbar({
             </ToolbarHalf>
             <ToolbarDivider className="hidden min-[744px]:block" />
             <ToolbarHalf>
+              <div className="flex shrink-0 items-center gap-3 pl-1 min-[744px]:hidden">
+                <ToolbarSelectAll
+                  checked={isAllSelected}
+                  indeterminate={isIndeterminate}
+                  onToggle={onToggleSelectAll}
+                  label={selectLabel}
+                  disabled={!canSelect}
+                />
+                <ToolbarDivider className="mx-0" />
+              </div>
               <ToolbarSearch
                 searchQuery={searchQuery}
                 onSearchChange={onSearchQueryChange}
                 placeholder="Looking for a role, company, or city? Let's get started..."
                 ariaLabel="Search jobs by role, company, or city"
               >
+                {/* Phones only: the match slider lives in the Filters panel. */}
+                <ToolbarSearchAddon label="Match" className="w-[min(17rem,calc(100vw-5rem))] min-[744px]:hidden">
+                  <ToolbarScoreSlider
+                    value={minScore}
+                    disabled={scoreDisabled}
+                    onChange={onMinScoreChange}
+                    onCommit={onMinScoreCommit}
+                  />
+                </ToolbarSearchAddon>
+
                 {showSource ? (
                   <ToolbarSearchAddon label="Filter · Type">
                     <ToolbarSourceFilter
@@ -160,7 +183,9 @@ export function PipelineToolbar({
             </ToolbarHalf>
           </>
         ) : (
-          <>
+          // One half so select-all and search share a row on phones too
+          // (separate items wrapped into two rows under the toolbar's flex-wrap).
+          <ToolbarHalf>
             <div className="flex shrink-0 items-center gap-3 pl-1">
               <ToolbarSelectAll
                 checked={isAllSelected}
@@ -203,7 +228,7 @@ export function PipelineToolbar({
                 />
               </ToolbarSearchAddon>
             </ToolbarSearch>
-          </>
+          </ToolbarHalf>
         )}
       </ToolbarRoot>
 
@@ -222,7 +247,8 @@ export function PipelineToolbar({
             />
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Phones use the pagination under the list instead of this mini nav. */}
+        <div className="flex shrink-0 items-center gap-2 max-[743px]:hidden">
           {typeof currentPage === "number" &&
           typeof totalPages === "number" &&
           onPageChange ? (

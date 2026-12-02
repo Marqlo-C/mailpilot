@@ -310,6 +310,58 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
 }
 
 /*
+ * Phones: the tab rail (Leads · Applied · Action Required · History, etc.)
+ * scrolls sideways instead of pushing the page 88px wider than the screen.
+ * Its wrapper may shrink; a soft right-edge fade hints there's more.
+ */
+@media (max-width: 743px) {
+  :has(> [data-mp-tab-rail]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-mp-tab-rail] {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+  [data-mp-tab-rail]::-webkit-scrollbar {
+    display: none;
+  }
+
+  /*
+   * Rails with few tabs (Job Radar, Subscriptions) opt in with
+   * data-mp-tab-rail-fit: a full-width segmented control with equal columns,
+   * every tab visible, no scrolling. Settings (7 tabs) keeps the scroll rail.
+   */
+  :has(> [data-mp-tab-rail][data-mp-tab-rail-fit]) {
+    width: 100%;
+  }
+  [data-mp-tab-rail][data-mp-tab-rail-fit] {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  [data-mp-tab-rail][data-mp-tab-rail-fit] > * {
+    display: flex;
+    min-width: 0;
+  }
+  [data-mp-tab-rail][data-mp-tab-rail-fit] [role="tab"] {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    gap: 0.3rem;
+    padding-inline: 0.375rem;
+  }
+}
+
+/*
  * Listing scroller under the command deck. A real mask fades cards into
  * whatever is actually behind them (gradient, aurora, dark mode) instead of
  * painting a copy of the page background. Padding keeps resting cards clear
@@ -799,6 +851,13 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
   .mp-sub-table .mp-sub-snapshot-prefix {
     display: inline;
   }
+}
+
+/* Branded navy macOS-style default arrow with subtle teal tail accent (hotspot at tip: 4 2). */
+html,
+body,
+.cursor-default {
+  cursor: url("/cursors/default-arrow.svg") 4 2, default;
 }
 
 /* Branded white aviator-glove pointer cursor matching Apple proportions & angle (hotspot at fingertip: 7 5). */

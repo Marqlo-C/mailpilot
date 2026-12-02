@@ -52,7 +52,7 @@ export function SubscriptionActivePane({
   onPageChange,
 }: SubscriptionActivePaneProps) {
   return (
-    <TabsContent value="active" className="relative z-0 mt-0 space-y-3 px-[7px]">
+    <TabsContent value="active" className="relative z-0 mt-0 space-y-3 px-[7px] max-[743px]:px-0">
       {activeCount === 0 ? (
         <EmptyState
           title="No subscribed senders"
@@ -134,7 +134,7 @@ export function SubscriptionArchivePane({
   onPageChange,
 }: SubscriptionArchivePaneProps) {
   return (
-    <TabsContent value="archive" className="relative z-0 mt-0 space-y-3 px-[7px]">
+    <TabsContent value="archive" className="relative z-0 mt-0 space-y-3 px-[7px] max-[743px]:px-0">
       {archiveCount === 0 ? (
         <EmptyState
           title="Archive is empty"

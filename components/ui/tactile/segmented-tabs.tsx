@@ -45,14 +45,14 @@ export const commandDeckScrollClassName =
 
 /** Rail, Sync, toolbar, and full-deck bodies share this outer column. */
 export const commandDeckColumnClassName =
-  "mx-auto w-[calc(100%-16px)] sm:w-[calc(100%-24px)] md:w-[calc(100%-32px)]";
+  "mx-auto w-[calc(100%-16px)] sm:w-[calc(100%-24px)] md:w-[calc(100%-32px)] max-[743px]:w-full";
 
 /**
  * Listing under the deck. Strictly inset vs the wider rail/toolbar column
  * across all viewports.
  */
 export const commandDeckBodyClassName =
-  "relative z-0 mx-auto w-[calc(100%-36px)] sm:w-[calc(100%-48px)] md:w-[calc(100%-56px)] max-w-[76rem]";
+  "relative z-0 mx-auto w-[calc(100%-36px)] sm:w-[calc(100%-48px)] md:w-[calc(100%-56px)] max-w-[76rem] max-[743px]:w-full";
 
 /** Body aligned to the rail + action / toolbar column (Settings). */
 export const commandDeckWideBodyClassName = cn(
