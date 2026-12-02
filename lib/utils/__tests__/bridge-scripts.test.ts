@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { buildWinBridgeScript, buildMacBridgeScript } from "@/lib/utils/bridge-scripts";
 
@@ -39,6 +40,12 @@ describe("Bridge Scripts Generator", () => {
       // Clean disconnect in finally block
       expect(script).toContain('action = "disconnect"');
       expect(script).toContain("Disconnected cleanly. Goodbye!");
+
+      // Interactive 2-step mode selection, saved config cache, and wake watchdog
+      expect(script).toContain(".mailpilot-bridge.json");
+      expect(script).toContain("How are you running Mail Pilot?");
+      expect(script).toContain("Where is your local Mail Pilot server running?");
+      expect(script).toContain("Auto-reconnect enabled if this computer sleeps.");
     });
   });
 
@@ -48,6 +55,14 @@ describe("Bridge Scripts Generator", () => {
       expect(script).toContain('EMAIL="user@example.com"');
       expect(script).toContain('SECRET="test_secret_123"');
       expect(script).toContain("cloudflared");
+      expect(script).toContain(".mailpilot-bridge.json");
+      expect(script).toContain("How are you running Mail Pilot?");
+      expect(script).toContain("/dev/tty");
+      expect(script).toContain("Auto-reconnect enabled if this computer sleeps.");
+
+      if (process.platform !== "win32") {
+        expect(() => execFileSync("bash", ["-n"], { input: script })).not.toThrow();
+      }
     });
   });
 });
