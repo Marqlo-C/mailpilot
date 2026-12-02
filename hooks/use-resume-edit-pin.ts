@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   type MutableRefObject,
 } from "react";
@@ -47,7 +48,9 @@ export function useResumeEditPin({
   const pointerRef = useRef({ x: 0, y: 0 });
   const restoreTimerRef = useRef<number | null>(null);
   const pinnedIdRef = useRef<string | null>(pinnedId);
-  pinnedIdRef.current = pinnedId;
+  useLayoutEffect(() => {
+    pinnedIdRef.current = pinnedId;
+  }, [pinnedId]);
 
   const restoreToolbarIfHovered = useCallback(
     (nodeId: string) => {

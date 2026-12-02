@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Loader2 } from "lucide-react";
 
 import { BRANDING } from "@/lib/constants/branding";
@@ -63,23 +63,27 @@ export function GoogleSignInButton({ href }: { href: string }) {
   );
 }
 
+const subscribeNoop = () => () => {};
+const readWindowSearch = () => window.location.search;
+const readServerSearch = () => "";
+
 /**
  * Auth CTAs + optional sign-in error. Reads `error` / `next` from the URL after
  * mount so the login page never awaits Promise `searchParams`.
  */
 export function LoginAuthControls() {
-  const [error, setError] = useState<string | null>(null);
-  const [href, setHref] = useState(DEFAULT_HREF);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const err = params.get("error");
-    const next = params.get("next");
-    if (err) setError(err);
-    if (next && next.startsWith("/")) {
-      setHref(`${DEFAULT_HREF}&next=${encodeURIComponent(next)}`);
-    }
-  }, []);
+  const search = useSyncExternalStore(
+    subscribeNoop,
+    readWindowSearch,
+    readServerSearch
+  );
+  const params = new URLSearchParams(search);
+  const error = params.get("error");
+  const next = params.get("next");
+  const href =
+    next && next.startsWith("/")
+      ? `${DEFAULT_HREF}&next=${encodeURIComponent(next)}`
+      : DEFAULT_HREF;
 
   return (
     <div className="space-y-2.5">

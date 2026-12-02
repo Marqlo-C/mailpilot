@@ -113,9 +113,11 @@ export function ResumeLineChromeProvider({
   const closeTimerRef = useRef<number | null>(null);
   const switchTimerRef = useRef<number | null>(null);
 
-  activeIdRef.current = activeId;
-  editingIdRef.current = editingId;
-  pinnedIdRef.current = pinnedId;
+  useLayoutEffect(() => {
+    activeIdRef.current = activeId;
+    editingIdRef.current = editingId;
+    pinnedIdRef.current = pinnedId;
+  }, [activeId, editingId, pinnedId]);
 
   /** Brief post-blur hush only — editing/refining pins the float; it is not “quiet.” */
   const chromeIsQuiet = useCallback(

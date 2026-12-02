@@ -57,7 +57,7 @@ export function Reasoning({
 }: ReasoningProps) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isControlled = open !== undefined;
-  const isOpen = isControlled ? open : internalOpen;
+  const isOpen = isControlled ? open : isStreaming || internalOpen;
 
   function handleOpenChange(next: boolean) {
     if (!isControlled) setInternalOpen(next);
@@ -66,9 +66,8 @@ export function Reasoning({
 
   useEffect(() => {
     if (!isStreaming) return;
-    if (!isControlled) setInternalOpen(true);
     onOpenChange?.(true);
-  }, [isStreaming, isControlled, onOpenChange]);
+  }, [isStreaming, onOpenChange]);
 
   return (
     <ReasoningContext.Provider

@@ -46,7 +46,6 @@ export function useToolbarMinWidthPx(
 
   useLayoutEffect(() => {
     if (!enabled || !node) {
-      setWidthPx(null);
       return;
     }
 
@@ -91,5 +90,5 @@ export function useToolbarMinWidthPx(
     };
   }, [node, enabled]);
 
-  return widthPx;
+  return enabled && node ? widthPx : null;
 }

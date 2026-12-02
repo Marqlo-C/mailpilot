@@ -17,8 +17,13 @@ function cloneDraft(draft: TailoredResumeDraft): TailoredResumeDraft {
 export function useResumeDraftHistory() {
   const pastRef = useRef<TailoredResumeDraft[]>([]);
   const futureRef = useRef<TailoredResumeDraft[]>([]);
-  const [version, setVersion] = useState(0);
-  const bump = () => setVersion((v) => v + 1);
+  const [meta, setMeta] = useState({ version: 0, canUndo: false, canRedo: false });
+  const syncMeta = () =>
+    setMeta((prev) => ({
+      version: prev.version + 1,
+      canUndo: pastRef.current.length > 0,
+      canRedo: futureRef.current.length > 0,
+    }));
 
   const recordBefore = useCallback((draft: TailoredResumeDraft | null | undefined) => {
     if (!draft) return;
@@ -27,13 +32,13 @@ export function useResumeDraftHistory() {
       cloneDraft(draft),
     ];
     futureRef.current = [];
-    bump();
+    syncMeta();
   }, []);
 
   const clear = useCallback(() => {
     pastRef.current = [];
     futureRef.current = [];
-    bump();
+    syncMeta();
   }, []);
 
   const takeUndo = useCallback(
@@ -45,7 +50,7 @@ export function useResumeDraftHistory() {
         cloneDraft(current),
         ...futureRef.current,
       ].slice(0, HISTORY_LIMIT);
-      bump();
+      syncMeta();
       return prev;
     },
     []
@@ -60,16 +65,16 @@ export function useResumeDraftHistory() {
         ...pastRef.current.slice(-(HISTORY_LIMIT - 1)),
         cloneDraft(current),
       ];
-      bump();
+      syncMeta();
       return next;
     },
     []
   );
 
   return {
-    version,
-    canUndo: pastRef.current.length > 0,
-    canRedo: futureRef.current.length > 0,
+    version: meta.version,
+    canUndo: meta.canUndo,
+    canRedo: meta.canRedo,
     recordBefore,
     takeUndo,
     takeRedo,
