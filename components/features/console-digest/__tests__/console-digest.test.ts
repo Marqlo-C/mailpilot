@@ -202,13 +202,13 @@ describe("SubscriptionDigestRow Component", () => {
     expect(html).toContain("Marketing Blast");
     expect(html).toContain("promo@blast.com");
     expect(html).toContain("85%");
-    expect(html).toContain("High Noise");
+    expect(html).toContain("High Static");
     expect(html).toContain("Manage");
   });
 });
 
 describe("ConsoleDigestCards Component", () => {
-  it("renders two responsive columns for Action Center and Subscription Signal & Noise", () => {
+  it("renders two responsive columns for Action Center and Subscription Signal & Static", () => {
     const html = ReactDOMServer.renderToStaticMarkup(
       React.createElement(ConsoleDigestCards, {
         actionOpportunities: [],
@@ -220,7 +220,7 @@ describe("ConsoleDigestCards Component", () => {
 
     expect(html).toContain("grid gap-4 lg:grid-cols-2");
     expect(html).toContain("Action Center");
-    expect(html).toContain("Subscription Signal &amp; Noise");
+    expect(html).toContain("Subscription Signal &amp; Static");
     expect(html).toContain("All caught up");
     expect(html).toContain("No subscriptions detected");
   });

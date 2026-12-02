@@ -61,7 +61,7 @@ export function SubscriptionActivePane({
       ) : filteredCount === 0 ? (
         <EmptyState
           title="No matching subscriptions"
-          body="Try lowering the noise filter or clearing search filters."
+          body="Try lowering the static filter or clearing search filters."
         />
       ) : (
         <>
@@ -143,7 +143,7 @@ export function SubscriptionArchivePane({
       ) : filteredCount === 0 ? (
         <EmptyState
           title="No matching archived senders"
-          body="Try lowering the noise filter or clearing search filters."
+          body="Try lowering the static filter or clearing search filters."
         />
       ) : (
         <>

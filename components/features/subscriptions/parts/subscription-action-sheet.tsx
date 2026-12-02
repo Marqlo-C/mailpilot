@@ -132,7 +132,7 @@ function SenderStats({ sub }: { sub: Subscription }) {
     : "—";
 
   const stats: { label: string; value: string; valueClass?: string }[] = [
-    { label: "Noise", value: `${clutter}%`, valueClass: CLUTTER_VALUE_CLASSES[tier] },
+    { label: "Static", value: `${clutter}%`, valueClass: CLUTTER_VALUE_CLASSES[tier] },
     { label: "Emails", value: String(sub.emailCount) },
     { label: "Last sent", value: last },
   ];

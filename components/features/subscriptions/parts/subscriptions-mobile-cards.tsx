@@ -165,7 +165,7 @@ export function ActiveMobileCards({
                         ? SELECT_MUTED_PILL_VALUE_CLASSNAME
                         : CLUTTER_VALUE_CLASSES[tier]
                     )}
-                    aria-label={`Noise ${clutter}%`}
+                    aria-label={`Static ${clutter}%`}
                   >
                     {clutter}%
                   </span>

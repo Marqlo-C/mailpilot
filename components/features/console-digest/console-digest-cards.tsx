@@ -98,7 +98,7 @@ export function ConsoleDigestCards({
                 <Radio className="size-3.5" />
               </span>
               <h2 className="font-brand text-base font-bold tracking-tight text-foreground sm:text-lg">
-                Subscription Signal &amp; Noise
+                Subscription Signal &amp; Static
               </h2>
               {loudSendersCount > 0 ? (
                 <span className="inline-flex items-center rounded-full border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300">

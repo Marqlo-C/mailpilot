@@ -104,10 +104,10 @@ export function SubscriptionsToolbar({
                 value={clutterThreshold}
                 onChange={onClutterThresholdChange}
                 onCommit={onClutterThresholdChange}
-                label="Noise Filter:"
-                labelTooltip="Hides quieter senders. Noise rises with mail volume and how recently they emailed. Raise it to keep only the noisiest lists."
+                label="Static Filter:"
+                labelTooltip="Hides quieter senders. Static rises with mail volume and how recently they emailed. Raise it to focus on the highest-volume lists."
                 inputId="clutter-score-threshold-input"
-                ariaLabel="Noise filter"
+                ariaLabel="Static filter"
               />
             </ToolbarHalf>
             <ToolbarDivider className="hidden min-[744px]:block" />
@@ -128,16 +128,16 @@ export function SubscriptionsToolbar({
                 placeholder="Looking for a sender or newsletter? Find it here..."
                 ariaLabel="Search subscriptions by sender or newsletter"
               >
-                {/* Phones only: the noise slider lives in the Filters panel. */}
-                <ToolbarSearchAddon label="Noise" className="w-[min(17rem,calc(100vw-5rem))] min-[744px]:hidden">
+                {/* Phones only: the static slider lives in the Filters panel. */}
+                <ToolbarSearchAddon label="Static" className="w-[min(17rem,calc(100vw-5rem))] min-[744px]:hidden">
                   <ToolbarScoreSlider
                     value={clutterThreshold}
                     onChange={onClutterThresholdChange}
                     onCommit={onClutterThresholdChange}
-                    label="Noise Filter:"
-                    labelTooltip="Hides quieter senders. Noise rises with mail volume and how recently they emailed. Raise it to keep only the noisiest lists."
+                    label="Static Filter:"
+                    labelTooltip="Hides quieter senders. Static rises with mail volume and how recently they emailed. Raise it to focus on the highest-volume lists."
                     inputId="clutter-score-threshold-input-mobile"
-                    ariaLabel="Noise filter"
+                    ariaLabel="Static filter"
                   />
                 </ToolbarSearchAddon>
 

@@ -889,18 +889,18 @@ button.cursor-paper-plane:not(:disabled),
   cursor: url("/cursors/paper-plane.svg") 4 2, default;
 }
 
-/* Branded aviator-glove grab & grabbing cursors for drag-and-drop (center-palm hotspot: 14 14). */
+/* Branded aviator-glove grab & grabbing cursors for drag-and-drop (upper-knuckle hotspot: 10 8 to align with arrow/pointer). */
 .cursor-grab {
-  cursor: url("/cursors/grab-hand.svg") 14 14, grab;
+  cursor: url("/cursors/grab-hand.svg") 10 8, grab;
 }
 
 .cursor-grabbing,
 .active\:cursor-grabbing:active {
-  cursor: url("/cursors/grabbing-hand.svg") 14 14, grabbing;
+  cursor: url("/cursors/grabbing-hand.svg") 10 8, grabbing;
 }
 
 body:has([data-dnd-ghost]),
 body:has([data-dnd-ghost]) * {
-  cursor: url("/cursors/grabbing-hand.svg") 14 14, grabbing !important;
+  cursor: url("/cursors/grabbing-hand.svg") 10 8, grabbing !important;
 }
 
