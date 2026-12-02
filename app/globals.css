@@ -801,8 +801,20 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
   }
 }
 
+/* Branded white aviator-glove pointer cursor matching Apple proportions & angle (hotspot at fingertip: 7 5). */
+.cursor-pointer,
+a[href],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary {
+  cursor: url("/cursors/pointer-hand.svg") 7 5, pointer;
+}
+
 /* Branded paper-plane cursor for targeted dispatch and brand moments (hotspot at nose: 4 2). */
-.cursor-paper-plane {
+.cursor-paper-plane,
+a.cursor-paper-plane,
+button.cursor-paper-plane:not(:disabled),
+[role="menuitem"].cursor-paper-plane:not([data-disabled]) {
   cursor: url("/cursors/paper-plane.svg") 4 2, pointer;
 }
 
