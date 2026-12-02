@@ -46,6 +46,9 @@ describe("Bridge Scripts Generator", () => {
       expect(script).toContain("How are you running Mail Pilot?");
       expect(script).toContain("Where is your local Mail Pilot server running?");
       expect(script).toContain("Auto-reconnect enabled if this computer sleeps.");
+
+      // Never call `exit` inside an iex-executed script (kills the user's PowerShell window)
+      expect(script).not.toMatch(/^\s*exit\s+[01]/m);
     });
   });
 

@@ -396,7 +396,7 @@ $configPath = Join-Path $HOME ".mailpilot-bridge.json"
 
 if (-not $email -or -not $secret) {
     Write-Host "Error: Missing email or secret in bridge command." -ForegroundColor Red
-    exit 1
+    return
 }
 
 function Normalize-DevApiUrl([string]$raw) {
@@ -478,13 +478,15 @@ if (-not $useSaved) {
         $mode = "website"
         $targetApiUrl = $apiUrl
     }
+}
 
+$apiUrl = $targetApiUrl
+
+function Save-BridgeConfig {
     try {
         @{ mode = $mode; apiUrl = $targetApiUrl } | ConvertTo-Json | Set-Content $configPath -Encoding UTF8
     } catch {}
 }
-
-$apiUrl = $targetApiUrl
 
 Write-Host "Checking local Ollama on port 11434..." -ForegroundColor Cyan
 try {
@@ -494,7 +496,7 @@ try {
 } catch {
     Write-Host "Cannot connect to local Ollama at http://127.0.0.1:11434" -ForegroundColor Red
     Write-Host "Please ensure the Ollama desktop app is open and running." -ForegroundColor Yellow
-    exit 1
+    return
 }
 
 if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
@@ -509,7 +511,7 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
         $lanIp = Get-LanIpv4
         if (-not $lanIp) {
             Write-Host "Could not detect a local Wi-Fi IPv4 address." -ForegroundColor Red
-            exit 1
+            return
         }
         $activeUrl = "http://$($lanIp):11434"
 
@@ -532,8 +534,10 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
     }
 
     try {
+        Write-Host "Connecting to $apiUrl ..." -ForegroundColor Cyan
         $body = @{ email = $email; ollamaUrl = $activeUrl; bridgeSecret = $secret; models = $modelNames } | ConvertTo-Json
         Invoke-RestMethod -Uri $apiUrl -Method Post -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
+        Save-BridgeConfig
         Write-Host ""
         Write-Host "=======================================================" -ForegroundColor Cyan
         Write-Host " OLLAMA BRIDGE ONLINE (Local / Wi-Fi — No Internet)" -ForegroundColor Green
@@ -562,6 +566,13 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
             }
             $lastTick = $now
         }
+    } catch {
+        Write-Host ""
+        Write-Host "Failed to connect to MailPilot at $apiUrl" -ForegroundColor Red
+        Write-Host "Details: $($_.Exception.Message)" -ForegroundColor Yellow
+        if ($mode -eq "local-wifi") {
+            Write-Host "Check that 'npm run dev' is running on your other computer and the Network URL is reachable over Wi-Fi." -ForegroundColor DarkGray
+        }
     } finally {
         Write-Host "Disconnecting and reverting to localhost-only..." -ForegroundColor Yellow
         try {
@@ -580,7 +591,7 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
         }
         Write-Host "Disconnected cleanly. Goodbye!" -ForegroundColor Green
     }
-    exit 0
+    return
 }
 
 $cfPath = "$env:TEMP\\cloudflared.exe"
@@ -591,7 +602,7 @@ if (-not (Test-Path $cfPath)) {
         Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile $cfPath -UseBasicParsing
     } catch {
         Write-Host "Failed to download cloudflared. Please check your internet connection." -ForegroundColor Red
-        exit 1
+        return
     }
 }
 
@@ -639,6 +650,7 @@ function Start-And-Register-Tunnel {
     try {
         $body = @{ email = $email; ollamaUrl = $tunnelUrl; bridgeSecret = $secret; models = $modelNames } | ConvertTo-Json
         Invoke-RestMethod -Uri $apiUrl -Method Post -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
+        Save-BridgeConfig
         Write-Host "Successfully linked! Your local GPU is handling requests." -ForegroundColor Green
         Write-Host "Keep this PowerShell window open. Press Ctrl+C to disconnect." -ForegroundColor Yellow
         return $true
@@ -650,7 +662,7 @@ function Start-And-Register-Tunnel {
 }
 
 if (-not (Start-And-Register-Tunnel)) {
-    exit 1
+    return
 }
 
 try {
