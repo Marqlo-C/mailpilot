@@ -270,7 +270,7 @@ export function OpportunityDraftDialog({
             )
           : null,
         logoName: opportunity?.company,
-        logoSize: "jobCard",
+        logoSize: "lg",
         meta:
           opportunity?.salary || opportunity?.location ? (
             <OpportunityDraftCompensationFields

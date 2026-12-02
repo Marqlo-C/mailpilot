@@ -8,3 +8,4 @@ export * from "./secondary-action-btn";
 export * from "./select-checkbox";
 export * from "./select-highlight";
 export * from "./score-percent";
+export * from "./surface-card";

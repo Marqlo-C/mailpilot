@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Undo2, X, type LucideIcon } from "lucide-react";
 
+import { AppIcon } from "@/components/ui/app-icon";
+
 import {
   FIELD_BARE_CLASSNAME,
   FIELD_INPUT_CLASSNAME,
@@ -144,19 +146,20 @@ export const TextField = React.forwardRef<
       disabled={disabled}
       onClick={() => onClear?.()}
     >
-      <X className="size-4" aria-hidden />
+      <AppIcon icon={X} size="md" />
     </FieldTrailingButton>
   ) : null;
 
   const leading = LeadingIcon ? (
-    <LeadingIcon
+    <AppIcon
+      icon={LeadingIcon}
+      size="md"
       className={cn(
         isSidebar
           ? FIELD_SIDEBAR_LEADING_ICON_CLASSNAME
           : FIELD_LEADING_ICON_CLASSNAME,
         leadingIconClassName
       )}
-      aria-hidden
     />
   ) : null;
 

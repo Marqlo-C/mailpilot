@@ -22,7 +22,7 @@ describe("Segmented Tabs Command Deck Geometry", () => {
     expect(commandDeckBodyClassName).toContain("w-[calc(100%-36px)]");
     expect(commandDeckBodyClassName).toContain("sm:w-[calc(100%-48px)]");
     expect(commandDeckBodyClassName).toContain("md:w-[calc(100%-56px)]");
-    expect(commandDeckBodyClassName).toContain("max-w-6xl");
+    expect(commandDeckBodyClassName).toContain("max-w-[76rem]");
   });
 
   it("ensures wide body (Settings) matches commandDeckColumnClassName", () => {

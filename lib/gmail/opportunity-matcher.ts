@@ -354,11 +354,54 @@ export async function findMatchingOpportunity(input: {
   return { kind: "none" };
 }
 
+const ACTIVE_APPLICATION_STAGE_RANK: Readonly<Record<string, number>> = {
+  LEAD: 0,
+  APPLIED: 1,
+  OA: 2,
+  INTERVIEW: 3,
+  OFFER: 4,
+};
+
+/**
+ * Guards application lifecycle transitions so active stages advance monotonically
+ * (`LEAD < APPLIED < OA < INTERVIEW < OFFER`), terminal outcomes (`REJECTION`, `ARCHIVED`)
+ * can be entered from any active stage without regressing back, and same-status refreshes
+ * remain allowed.
+ */
+export function canTransitionApplicationStatus(
+  currentStatus: string,
+  nextStatus: string
+): boolean {
+  if (currentStatus === nextStatus) {
+    return true;
+  }
+
+  const currentRank = ACTIVE_APPLICATION_STAGE_RANK[currentStatus];
+  const nextRank = ACTIVE_APPLICATION_STAGE_RANK[nextStatus];
+
+  if (currentRank !== undefined) {
+    if (nextStatus === "REJECTION" || nextStatus === "ARCHIVED") {
+      return true;
+    }
+    if (nextRank !== undefined) {
+      return nextRank > currentRank;
+    }
+    return false;
+  }
+
+  if (currentStatus === "REJECTION" && nextStatus === "ARCHIVED") {
+    return true;
+  }
+
+  return false;
+}
+
 /** Maps raw classification status string into standard application lifecycle status. */
 export function mapClassificationStatus(
   status: string
 ): "LEAD" | "APPLIED" | "OA" | "INTERVIEW" | "OFFER" | "REJECTION" | "ARCHIVED" {
   switch (status) {
+    case "LEAD":
     case "OA":
     case "INTERVIEW":
     case "OFFER":
@@ -367,7 +410,6 @@ export function mapClassificationStatus(
     case "ARCHIVED":
       return status;
     case "RECEIVED":
-    case "LEAD":
     case "OTHER":
     default:
       return "APPLIED";

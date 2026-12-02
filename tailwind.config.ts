@@ -77,6 +77,7 @@ const config: Config = {
       transitionTimingFunction: {
         "apple-out": "var(--ease-apple-out)",
         "apple-snappy": "var(--ease-apple-snappy)",
+        "apple-sheet": "var(--ease-apple-sheet)",
       },
       keyframes: {
         // prompt-kit Loader `wave` variant

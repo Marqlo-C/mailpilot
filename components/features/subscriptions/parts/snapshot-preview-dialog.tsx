@@ -64,7 +64,7 @@ export function SnapshotPreviewDialog({
             : firstName,
           logo: (
             <DialogIdentityLogoStack
-              size="jobCard"
+              size="lg"
               items={emails.map((email) => ({
                 key: email,
                 src: senderLogoSrc(email),

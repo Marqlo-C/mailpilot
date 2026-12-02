@@ -5,6 +5,60 @@ import { normalizeSalaryDisplay, extractSalaryFromText } from "@/lib/ai/classifi
 import { standardizeLocation, extractLocationFromText } from "@/lib/utils/location";
 import type { PlatformExtractor } from "./types";
 
+function extractGlassdoorEasyApply(
+  html: string,
+  activeJlid: string | null
+): boolean | undefined {
+  const headerIdx = html.search(/data-test=["']?job-details-header["']?/i);
+  const descIdx = html.search(/JobDetails_jobDescription/i);
+  const detailScope =
+    headerIdx !== -1
+      ? html.slice(
+          headerIdx,
+          descIdx > headerIdx ? descIdx : headerIdx + 4000
+        )
+      : html;
+
+  const hasExternalButton =
+    /<(?:button|a)[^>]*>[\s\S]{0,160}?\bApply\s+on\s+(?:employer|company|external)\s+site\b[\s\S]{0,160}?<\/(?:button|a)>/i.test(
+      detailScope
+    ) ||
+    /aria-label=["'][^"']*\bApply\s+on\s+(?:employer|company|external)\s+site\b[^"']*["']/i.test(
+      detailScope
+    );
+
+  const hasEasyApplyButton =
+    /<(?:button|a)[^>]*>[\s\S]{0,160}?\bEasy\s+Apply\b[\s\S]{0,160}?<\/(?:button|a)>/i.test(
+      detailScope
+    ) ||
+    /data-test=["']?easy-apply(?:-button)?["']?/i.test(detailScope) ||
+    /aria-label=["'][^"']*\bEasy\s+Apply\b[^"']*["']/i.test(detailScope);
+
+  if (hasEasyApplyButton && !hasExternalButton) return true;
+  if (hasExternalButton && !hasEasyApplyButton) return false;
+
+  if (activeJlid) {
+    const jlidWindow = html.match(
+      new RegExp(
+        `"(?:jobListingId|jlid)"\\s*:\\s*"?${activeJlid}"?[\\s\\S]{0,500}?"(?:isEasyApply|easyApply)"\\s*:\\s*(true|false)`,
+        "i"
+      )
+    );
+    if (jlidWindow) {
+      return jlidWindow[1].toLowerCase() === "true";
+    }
+  } else {
+    const jsonMatches = [
+      ...html.matchAll(/"(?:isEasyApply|easyApply)"\s*:\s*(true|false)\b/gi),
+    ];
+    if (jsonMatches.length === 1) {
+      return jsonMatches[0][1].toLowerCase() === "true";
+    }
+  }
+
+  return undefined;
+}
+
 export function extractGlassdoorSemanticDom(
   html: string,
   url: string = ""
@@ -158,6 +212,8 @@ export function extractGlassdoorSemanticDom(
     }
   }
 
+  const isEasyApply = extractGlassdoorEasyApply(html, activeJlid);
+
   return {
     title: resolvedTitle,
     company: resolvedCompany,
@@ -169,6 +225,7 @@ export function extractGlassdoorSemanticDom(
     logoUrl,
     sections: structured.sections,
     applyUrl,
+    ...(isEasyApply !== undefined ? { isEasyApply } : {}),
   };
 }
 

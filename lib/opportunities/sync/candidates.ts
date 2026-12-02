@@ -185,7 +185,7 @@ export async function gatherSyncCandidates(
     "skipping delta ids": deltaIdSet.size,
   });
 
-  // ── Step 2a: PENDING_AI drain (after delta so freshly parked rows qualify) ─
+  // Step 2a: PENDING_AI drain, excluding IDs already attempted in Step 1 delta
   const pendingRows =
     pendingAiDrainLimit > 0
       ? await prisma.emailMessage.findMany({
@@ -198,7 +198,9 @@ export async function gatherSyncCandidates(
           take: pendingAiDrainLimit,
         })
       : [];
-  const pendingIds = pendingRows.map((r) => r.messageId);
+  const pendingIds = pendingRows
+    .map((r) => r.messageId)
+    .filter((id) => !deltaIdSet.has(id));
   const pendingSet = new Set(pendingIds);
 
   // ── Step 2b: Job search; skip ids already digested in delta ─────────────

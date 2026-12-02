@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SURFACE_CARD_INTERACTIVE_CLASSNAME } from "@/components/ui/styles/surface-card";
 import type { ConsoleMetricItem, MetricTone } from "./metrics";
 
 const METRIC_ICONS: Record<ConsoleMetricItem["id"], LucideIcon> = {
@@ -80,25 +81,16 @@ export function ConsoleMetricsGrid({
           <Link
             key={metric.id || metric.label}
             href={metric.href}
-            className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div
               className={cn(
-                "relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-card/70 p-4 shadow-xs backdrop-blur-xs transition-all duration-200 ease-out",
-                "mp-specular-depth mp-top-lit-border",
-                "hover:-translate-y-1 hover:border-primary/45 hover:bg-card/95 hover:shadow-md",
-                "active:translate-y-0 active:scale-[0.98]"
+                SURFACE_CARD_INTERACTIVE_CLASSNAME,
+                "relative flex h-full flex-col justify-between overflow-hidden p-4",
+                // Tap feedback stays — it's interaction, not decoration.
+                "active:scale-[0.98]"
               )}
             >
-              {/* Subtle ambient gradient highlight in card corner */}
-              <div
-                className={cn(
-                  "pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-gradient-to-br to-transparent opacity-60 blur-xl transition-opacity group-hover:opacity-100",
-                  toneStyle.accentGlow
-                )}
-                aria-hidden="true"
-              />
-
               {/* Card Header: Label and Icon */}
               <div className="relative flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors group-hover:text-foreground">
@@ -106,7 +98,7 @@ export function ConsoleMetricsGrid({
                 </span>
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-lg border shadow-2xs transition-transform group-hover:scale-110",
+                    "flex size-7 shrink-0 items-center justify-center rounded-lg border shadow-2xs",
                     toneStyle.iconBox
                   )}
                 >

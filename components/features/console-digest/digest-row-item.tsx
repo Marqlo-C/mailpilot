@@ -58,7 +58,7 @@ export function DigestRowItem({
 
       {/* Leading logo & titles */}
       <div className="relative z-10 flex min-w-0 flex-1 items-center gap-3 pointer-events-none">
-        <CompanyLogo src={logoSrc} name={logoName} size="md" className="shrink-0" />
+        <CompanyLogo src={logoSrc} name={logoName} size="sm" className="shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">

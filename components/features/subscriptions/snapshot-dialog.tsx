@@ -186,7 +186,7 @@ export function SnapshotDialog({
         secondary: identitySecondary,
         logo: (
           <DialogIdentityLogoStack
-            size="jobCard"
+            size="lg"
             items={senders.map((sub) => ({
               key: sub.id,
               src: senderLogoSrc(sub.senderEmail),
@@ -206,7 +206,7 @@ export function SnapshotDialog({
               endDate: toYmd(range.to),
             });
           }}
-          className={cn(PRIMARY_ACTION_BTN_CLASSNAME)}
+          className={cn(PRIMARY_ACTION_BTN_CLASSNAME, "cursor-paper-plane")}
         >
           {pending ? (
             <Loader size="sm" />
@@ -232,7 +232,7 @@ export function SnapshotDialog({
                   <CompanyLogo
                     src={senderLogoSrc(sub.senderEmail)}
                     name={sub.senderName ?? sub.senderEmail}
-                    size="sm"
+                    size="xs"
                   />
                   <span className="min-w-0 truncate">
                     <span className="font-medium text-foreground">

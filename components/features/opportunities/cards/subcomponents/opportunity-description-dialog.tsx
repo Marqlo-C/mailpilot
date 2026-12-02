@@ -1,7 +1,8 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { CircleArrowOutUpRight } from "lucide-react";
 
+import { AppIcon } from "@/components/ui/app-icon";
 import { ActionDialogShell } from "@/components/ui/composites/action-dialog-shell";
 import { JobDescriptionDocument } from "./job-description-document";
 import { PRIMARY_ACTION_BTN_CLASSNAME } from "@/components/ui/styles/primary-action-btn";
@@ -50,7 +51,7 @@ export function OpportunityDescriptionDialog({
             rel="noopener noreferrer"
             className={cn(SECONDARY_ACTION_BTN_CLASSNAME, "gap-1.5")}
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <AppIcon icon={CircleArrowOutUpRight} size="sm" />
             Open posting
           </a>
         ) : null

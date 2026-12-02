@@ -316,7 +316,7 @@ export function ManualProfileEditor({
           title: "Edit Profile",
           primary: form.fullName.trim() || "Master Profile",
           inlinePrimary: true,
-          logo: <LogoFrameIcon icon={Pencil} size="jobCard" />,
+          logo: <LogoFrameIcon icon={Pencil} size="lg" />,
         }}
         showCancel
         cancelLabel={confirmMode === "discard" ? "Keep editing" : "Cancel"}

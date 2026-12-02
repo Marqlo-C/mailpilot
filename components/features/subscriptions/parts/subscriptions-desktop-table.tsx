@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { Subscription } from "@/lib/generated/prisma/client";
 import { CompanyLogo } from "@/components/ui/logo-frame";
 import { selectCheckboxClassName } from "@/components/ui/styles/select-checkbox";
+import { SURFACE_CARD_ELEVATION } from "@/components/ui/styles/surface-card";
 import {
   getSelectionGroupEdges,
   selectHighlightGroupClassName,
@@ -106,7 +107,7 @@ export function SubscriptionDesktopRow({
           aria-hidden
         />
       ) : null}
-      <div className="flex h-full min-w-0 flex-[1_1_45%] items-center gap-2.5 sm:gap-3 pl-3 pr-2 sm:pr-3">
+      <div className="flex h-full min-w-[200px] flex-[1_1_45%] items-center gap-2.5 sm:gap-3 pl-3 pr-2 sm:pr-3">
         <input
           type="checkbox"
           checked={selected}
@@ -170,7 +171,7 @@ export function SubscriptionDesktopRow({
         </div>
 
         <div
-          className="hidden min-[1120px]:flex h-full shrink-0 items-center justify-center self-stretch px-2 sm:px-3"
+          className="mp-sub-divider-slot h-full shrink-0 items-center justify-center self-stretch pl-3 pr-0"
           aria-hidden
         >
           <div className={SUBSCRIPTION_ROW_PERFORATED_DIVIDER_CLASS} />
@@ -178,7 +179,7 @@ export function SubscriptionDesktopRow({
 
         <div
           className={cn(
-            "flex h-full shrink-0 items-center justify-end self-stretch bg-muted/[0.12] py-0 pl-1.5 pr-2.5",
+            "flex h-full shrink-0 items-center justify-end self-stretch bg-muted/[0.12] py-0 pl-3 pr-2.5",
             METRICS_GAP_CLASS
           )}
         >
@@ -244,7 +245,10 @@ export function ActiveDesktopTable({
     <div
       data-dnd-list
       className={cn(
-        "relative hidden w-full overflow-hidden rounded-xl border-0 bg-card shadow-lg transition-[box-shadow] duration-200 hover:shadow-xl min-[744px]:block",
+        cn(
+          "mp-sub-table relative hidden w-full overflow-hidden rounded-2xl border-0 bg-card transition-[box-shadow] duration-200 hover:shadow-xl min-[744px]:block",
+          SURFACE_CARD_ELEVATION
+        ),
         selectionTouchesShell ? "ring-0" : "ring-1 ring-border/80",
         className
       )}

@@ -34,7 +34,7 @@ export function CreateSnapshotButton({
           ? SECONDARY_ACTION_BTN_MUTED_CLASSNAME
           : SECONDARY_ACTION_BTN_CLASSNAME,
         // Sparkles sit outside the 24×24 mail frame; keep label on one line
-        "overflow-visible whitespace-nowrap",
+        "cursor-paper-plane overflow-visible whitespace-nowrap",
         className
       )}
       {...props}

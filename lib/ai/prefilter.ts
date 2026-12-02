@@ -38,6 +38,7 @@ import {
   SOCIAL_ENGAGEMENT_INTENT_PATTERNS,
   SOCIAL_NOTIFICATION_SENDER_PATTERN,
   SOURCING_HOOK_PATTERN,
+  REJECTION_SIGNAL_PATTERN,
   matchesConfirmationSignal,
 } from "@/lib/constants/job-sources";
 
@@ -338,7 +339,15 @@ export function evaluateEmailTriage(input: {
     hasApplicationConfirmationSignal(subject, snippet || body) ||
     /\b(?:interview\s+invitation|schedule\s+(?:your\s+)?interview|phone\s+screen|assessment\s+invitation|offer\s+letter|offer\s+of\s+employment)\b/i.test(
       subject
-    )
+    ) ||
+    (REJECTION_SIGNAL_PATTERN.test(subject) &&
+      /\b(?:application|position|role|candidacy|candidate|opportunity|hiring|team|applying|applied)\b/i.test(
+        fullText
+      )) ||
+    (REJECTION_SIGNAL_PATTERN.test(snippet || body?.slice(0, 1500) || "") &&
+      /\b(?:application|position|role|candidacy|candidate|opportunity|hiring|team|applying|applied)\b/i.test(
+        fullText
+      ))
   ) {
     return {
       isJobCandidate: true,

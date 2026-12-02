@@ -13,6 +13,7 @@ import {
   BulkActionSeparator,
 } from "@/components/ui/composites/bulk-actions-flyout";
 import { BulkActionsWithClassifying } from "@/components/layout/bulk-actions-with-classifying";
+import { cn } from "@/lib/utils";
 
 export type SubscriptionBulkBarProps = {
   selectedIds: string[];
@@ -79,7 +80,7 @@ export function SubscriptionBulkBar({
           type="button"
           disabled={pending || briefingPending || deletePending}
           onClick={() => onOpenBriefing(selectedSubscriptions)}
-          className={BULK_ACTION_BTN_CLASSNAME}
+          className={cn(BULK_ACTION_BTN_CLASSNAME, "cursor-paper-plane")}
         >
           {briefingPending ? (
             <Loader size="sm" />

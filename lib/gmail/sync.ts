@@ -9,12 +9,13 @@ import {
 } from "@/lib/gmail/google";
 import { cleanEmailPayload } from "@/lib/ai/email-cleaner";
 import {
-  classifyJobEmail,
+  classifyJobEmailWithOutcome,
   extractMessageBody,
   extractMessageHtml,
   loadCandidateProfileSummary,
   sanitizeEmailBody,
   shouldClassifyEmail,
+  type ClassifyEmailOutcome,
   type JobClassification,
   type LlmProvider,
 } from "@/lib/ai";
@@ -59,8 +60,15 @@ import {
 } from "@/lib/validations/rules.schema";
 import {
   extractCleanSnippet,
+  resolveJobOpportunity,
   sanitizeJobDescription,
+  unwrapTrackingUrl,
 } from "@/lib/opportunities/context";
+import {
+  extractMatchCandidateLens,
+  resolveEffectiveScoringEngine,
+  resolveOpportunityMatch,
+} from "@/lib/matching";
 
 
 import {
@@ -341,6 +349,7 @@ async function processMessage(
     : new Date();
 
   let classification: JobClassification | null = null;
+  let classificationOutcome: ClassifyEmailOutcome | null = null;
 
   // Direct Deterministic Parser for JobLeads: bypass LLM completely to prevent aggregator hallucinations
   if (isJobLeads && rawHtml) {
@@ -352,7 +361,7 @@ async function processMessage(
 
   if (!classification) {
     try {
-      classification = await classifyJobEmail({
+      classificationOutcome = await classifyJobEmailWithOutcome({
         llmProvider,
         localOllamaUrl: settings?.localOllamaUrl,
         ollamaModel: settings?.ollamaModel,
@@ -365,7 +374,14 @@ async function processMessage(
         accountRules,
         receivedAt: messageDate,
       });
-    } catch {
+      if (classificationOutcome.status === "ok") {
+        classification = classificationOutcome.classification;
+      }
+    } catch (err) {
+      classificationOutcome = {
+        status: "transient_failure",
+        reason: err instanceof Error ? err.message : String(err),
+      };
       classification = null;
     }
   }
@@ -375,6 +391,10 @@ async function processMessage(
     !classification.is_job_related ||
     classification.email_category === "IRRELEVANT"
   ) {
+    const emailDate = message.data.internalDate
+      ? new Date(Number(message.data.internalDate))
+      : new Date();
+
     if (classification) {
       await prisma.emailMessage.updateMany({
         where: { accountId: account.id, messageId },
@@ -383,6 +403,33 @@ async function processMessage(
           rawBody: fullRawBody.trim().length > 0 ? fullRawBody : null,
         },
       });
+    } else if (classificationOutcome?.status === "parse_failure") {
+      await prisma.emailMessage.upsert({
+        where: {
+          accountId_messageId: {
+            accountId: account.id,
+            messageId,
+          },
+        },
+        create: {
+          accountId: account.id,
+          messageId,
+          threadId,
+          subject,
+          fromEmail: sender?.email ?? null,
+          fromName: sender?.name ?? null,
+          emailCategory: "IRRELEVANT",
+          emailDate,
+          snippet: cleanedText.slice(0, 500),
+          rawBody: fullRawBody.trim().length > 0 ? fullRawBody : null,
+        },
+        update: {
+          emailCategory: "IRRELEVANT",
+          rawBody: fullRawBody.trim().length > 0 ? fullRawBody : null,
+        },
+      });
+    } else if (classificationOutcome?.status === "prefiltered") {
+      return;
     } else if (
       shouldClassifyEmail({
         subject,
@@ -391,10 +438,6 @@ async function processMessage(
         fromEmail: sender?.email ?? null,
       })
     ) {
-      const emailDate = message.data.internalDate
-        ? new Date(Number(message.data.internalDate))
-        : new Date();
-
       await prisma.emailMessage.upsert({
         where: {
           accountId_messageId: {
@@ -421,6 +464,66 @@ async function processMessage(
       });
     }
     return;
+  }
+
+  for (const job of classification.jobs) {
+    if (job.applyUrl) {
+      const unwrapped = unwrapTrackingUrl(job.applyUrl);
+      job.applyUrl = unwrapped && /^https?:\/\//i.test(unwrapped) ? unwrapped : null;
+    }
+    job.applicationType = resolveApplicationType({
+      applyUrl: job.applyUrl,
+      recipientEmail: job.recipientEmail,
+      isEasyApply: job.isEasyApply,
+    });
+  }
+
+  if (candidateProfile && classification.jobs.length > 0) {
+    const candidateLens = extractMatchCandidateLens(
+      candidateProfile,
+      candidateProfile.persona
+    );
+    const effectiveEngine = resolveEffectiveScoringEngine(accountRules);
+    const forceReevaluate =
+      effectiveEngine === "embedded" || effectiveEngine === "hybrid";
+
+    for (const job of classification.jobs) {
+      if (
+        forceReevaluate ||
+        !job.matchScore ||
+        job.matchScore === 0 ||
+        /company are not directly related/i.test(job.matchReason || "") ||
+        /digest recommendation/i.test(job.matchReason || "")
+      ) {
+        const normalized = resolveJobOpportunity({
+          company: job.company,
+          title: job.title,
+          description: job.description,
+          location: job.location,
+          salary: job.salary,
+          postedAt: job.postedAt,
+          applyUrl: job.applyUrl,
+        });
+        const evaluated = await resolveOpportunityMatch({
+          opportunity: normalized,
+          candidate: candidateLens,
+          rules: accountRules,
+          profile: candidateProfile,
+          accountId: account.id,
+        });
+        job.matchScore = evaluated.score;
+        job.heuristicScore = evaluated.heuristicResult.score;
+        job.matchReason = evaluated.reason;
+        job.scoringEngineUsed = evaluated.scoringEngineUsed;
+        job.scoringDetails = evaluated.reason;
+        job.classificationMethod =
+          evaluated.scoringEngineUsed === "heuristic"
+            ? "HEURISTIC"
+            : evaluated.scoringEngineUsed === "hybrid"
+              ? "HYBRID"
+              : "AI";
+      }
+    }
   }
 
   const rules = accountRules;

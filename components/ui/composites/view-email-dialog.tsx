@@ -141,14 +141,14 @@ export function ViewEmailDialog({
         secondary: senderName,
         logoSrc: senderLogoSrc(logoEmail),
         logoName: senderName ?? senderEmail ?? "sender",
-        logoSize: "jobCard" as const,
+        logoSize: "lg" as const,
       }
     : {
         title: resolvedSubject,
         primary: resolvedFrom || "",
         logoSrc: senderLogoSrc(logoEmail),
         logoName: resolvedFrom || "Email",
-        logoSize: "jobCard" as const,
+        logoSize: "lg" as const,
       };
 
   return (

@@ -278,7 +278,7 @@ export function ResumeUploadDialog({
           logo: (
             <LogoFrameIcon
               icon={editMode ? FileText : CloudUpload}
-              size="jobCard"
+              size="lg"
             />
           ),
         }}

@@ -1,6 +1,10 @@
+"use client";
+
+import { useRef, useState } from "react";
 import type { Subscription } from "@/lib/generated/prisma/client";
 import { Eye, Mail, UserRoundMinus } from "lucide-react";
 import { CreateSnapshotButton } from "@/components/ui/composites/create-snapshot-button";
+import { SnapshotIcon } from "@/components/ui/icons/snapshot-icon";
 import { RowMenuTrigger } from "@/components/ui/composites/row-menu-trigger";
 import {
   AppMenuContent,
@@ -53,6 +57,9 @@ export function LastBriefingIconButton({
   );
 }
 
+/** Matches `@container (min-width: 760px)` on `.mp-sub-table` in globals.css. */
+const SUB_TABLE_COMPACT_BREAKPOINT_PX = 760;
+
 export function SubscriptionRowActions({
   sub,
   onBriefing,
@@ -66,14 +73,17 @@ export function SubscriptionRowActions({
   onViewLastEmail: (sub: Subscription) => void;
   disabled?: boolean;
 }) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [snapshotInMenu, setSnapshotInMenu] = useState(false);
+
   return (
     <>
       <CreateSnapshotButton
         disabled={disabled}
         onClick={() => onBriefing(sub)}
-        className="h-8 shrink-0"
+        className="mp-sub-inline-snapshot h-8 shrink-0"
       >
-        <span className="hidden min-[1180px]:inline">Send </span>Snapshot
+        <span className="mp-sub-snapshot-prefix">Send </span>Snapshot
       </CreateSnapshotButton>
       <button
         type="button"
@@ -89,9 +99,18 @@ export function SubscriptionRowActions({
         <UserRoundMinus className="h-3.5 w-3.5" />
         <span>Unsubscribe</span>
       </button>
-      <DropdownMenu>
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (!open) return;
+          const table = triggerRef.current?.closest(".mp-sub-table");
+          setSnapshotInMenu(
+            Boolean(table && table.clientWidth < SUB_TABLE_COMPACT_BREAKPOINT_PX)
+          );
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <RowMenuTrigger
+            ref={triggerRef}
             label="Subscription actions"
             disabled={disabled}
             className={
@@ -102,6 +121,20 @@ export function SubscriptionRowActions({
           />
         </DropdownMenuTrigger>
         <AppMenuContent align="end">
+          {snapshotInMenu ? (
+            <AppMenuItem
+              className="cursor-paper-plane gap-2"
+              disabled={disabled}
+              onClick={() => onBriefing(sub)}
+            >
+              <SnapshotIcon
+                width={15}
+                height={15}
+                className="shrink-0 overflow-visible text-muted-foreground"
+              />
+              <span>Send Snapshot</span>
+            </AppMenuItem>
+          ) : null}
           <AppMenuItem
             className="cursor-pointer gap-2"
             disabled={disabled}

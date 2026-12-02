@@ -62,7 +62,7 @@ export function DialogIdentityHeader({
   secondary,
   logoSrc = null,
   logoName,
-  logoSize = "jobCard",
+  logoSize = "lg",
   logo,
   emphasize = "secondary",
   meta,
@@ -151,7 +151,7 @@ export function DialogIdentityHeader({
 /** Overlapping CompanyLogo stack for multi-sender popups. */
 export function DialogIdentityLogoStack({
   items,
-  size = "jobCard",
+  size = "lg",
   max = 3,
 }: {
   items: { key: string; src: string | null; name: string }[];

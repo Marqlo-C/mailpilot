@@ -14,7 +14,6 @@ import {
 } from "@/components/layout/sidebar-nav";
 import { SidebarQuickActions } from "@/components/layout/sidebar-quick-actions";
 import { useSidebarCollapse } from "@/components/layout/sidebar-collapse-provider";
-import { CurvedCardDivider } from "@/components/ui/tactile/nested-settings-card";
 import { darkPlateClassName } from "@/components/ui/tactile/segmented-tabs";
 import { cn } from "@/lib/utils";
 import type { AccountSummary, SidebarTabCounts } from "@/lib/data";
@@ -96,7 +95,7 @@ export function TabletNavDrawer({
         )}
       >
         <div className="relative z-10 shrink-0">
-          <div className="flex w-full items-center justify-between px-3 py-2">
+          <div className="flex w-full items-center justify-between p-2.5">
             <Link
               href="/jobs"
               onClick={() => setTabletDrawerOpen(false)}
@@ -114,7 +113,6 @@ export function TabletNavDrawer({
               <X className="size-4" />
             </button>
           </div>
-          <CurvedCardDivider radius={16} className="mb-0 text-white/10" />
         </div>
 
         <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-smooth [-webkit-overflow-scrolling:touch]">
@@ -143,7 +141,7 @@ export function TabletNavDrawer({
           <div className="min-h-2 flex-1" />
         </div>
 
-        <div className="relative z-10 border-t border-white/[0.06] px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pt-2">
+        <div className="relative z-10 border-t border-white/[0.06] px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pt-2.5">
           <AccountSwitcher
             accounts={accounts}
             activeAccountId={activeAccountId}

@@ -209,7 +209,7 @@ export function SettingsView({
                 ) : (
                   <LogOut className="size-3.5 shrink-0" />
                 )}
-                {isLoggingOut ? "Logging out…" : "Log Out Session"}
+                {isLoggingOut ? "Logging out…" : "Log Out"}
               </button>
             </div>
           ) : null}

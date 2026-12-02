@@ -57,7 +57,7 @@ export function AccountSwitcher({
       : (nameParts[0] ?? "?").slice(0, 2).toUpperCase();
 
   const avatar = (
-    <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[22%]">
+    <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
       {active?.picture ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -210,7 +210,7 @@ export function AccountSwitcher({
           {cogButton}
           <button
             type="button"
-            className="overflow-hidden rounded-[22%] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            className="overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
             aria-label="User profile"
             title={accountEmail || displayName}
             disabled={pending}
@@ -230,7 +230,7 @@ export function AccountSwitcher({
 
     return (
       <div
-        className="relative flex w-full items-center justify-between gap-2.5 py-1.5"
+        className="relative flex w-full items-center justify-between gap-2.5"
         data-sidebar-quick-flyout=""
       >
         <div className="flex min-w-0 items-center gap-2.5">

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- White halo matching native macOS cursor angle (~5deg left edge, ~43deg right edge) with rounded points -->
+  <path
+    d="M4.2 3.1C3.9 2.1 4.9 1.4 5.7 2.0L18.4 12.0C19.3 12.7 18.9 14.1 17.8 14.2L12.0 14.7C11.4 14.8 10.8 15.1 10.4 15.6L7.0 19.9C6.3 20.8 4.9 20.4 4.8 19.2L4.2 3.1Z"
+    fill="#ffffff"
+    stroke="#ffffff"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <!-- Right/upper wing (MailPilot navy) -->
+  <path
+    d="M4.5 2.4C4.9 1.8 5.4 1.8 5.8 2.1L18.4 12.0C19.2 12.6 18.9 14.0 17.8 14.1L11.2 14.7L4.5 2.4Z"
+    fill="#181e26"
+  />
+  <!-- Left/lower folded wing (MailPilot teal) -->
+  <path
+    d="M4.5 2.4L11.2 14.7L7.0 19.9C6.3 20.7 4.9 20.3 4.8 19.2L4.2 3.2C4.2 2.8 4.3 2.6 4.5 2.4Z"
+    fill="#14b8a6"
+  />
+  <!-- Soft center fold highlight -->
+  <path
+    d="M4.7 2.8L11.1 14.5"
+    stroke="#ffffff"
+    stroke-opacity="0.5"
+    stroke-width="0.8"
+    stroke-linecap="round"
+  />
+</svg>

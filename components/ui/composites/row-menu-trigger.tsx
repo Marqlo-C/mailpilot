@@ -45,7 +45,7 @@ export const RowMenuTrigger = React.forwardRef<
       className={cn(
         // Invert of primary CTA (Unsubscribe): mint fill, dark shell dots.
         // Touch target ergonomics: 44px min touch target on coarse pointers with hit area expansion via invisible pseudo-element.
-        "relative touch-manipulation h-8 w-4 min-w-4 shrink-0 rounded-lg border-0 bg-[#e4f7f3] p-0 text-[#181e26] shadow-none hover:bg-[#181e26] hover:text-[#e4f7f3] before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-[44px] before:w-full before:min-w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] [&_svg]:size-4",
+        "relative touch-manipulation h-8 w-4 min-w-4 shrink-0 rounded-lg border-0 bg-muted/70 p-0 text-[hsl(var(--sidebar))] shadow-none hover:bg-[hsl(var(--sidebar))] hover:text-[hsl(var(--sidebar-foreground))] before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-[44px] before:w-full before:min-w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] [&_svg]:size-4",
         className
       )}
       {...props}

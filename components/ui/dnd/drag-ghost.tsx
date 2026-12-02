@@ -112,7 +112,7 @@ function StackPreviewFace({
           compact ? "flex-1" : "min-w-0 max-w-[10.5rem] shrink"
         )}
       >
-        <CompanyLogo src={item.logoSrc} name={item.name} size="sm" />
+        <CompanyLogo src={item.logoSrc} name={item.name} size="xs" />
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-foreground">
             {item.name}
@@ -438,7 +438,7 @@ export function DragGhost({
               <CompanyLogo
                 src={front.logoSrc}
                 name={front.name}
-                size="sm"
+                size="xs"
               />
             ) : null}
             <div className="min-w-0">

@@ -209,7 +209,7 @@ export function DraftReviewDialog({
         inlinePrimary: true,
         logoSrc: getCompanyLogoUrl(companyName),
         logoName: companyName,
-        logoSize: "jobCard",
+        logoSize: "lg",
       }}
       onCancel={() => onOpenChange(false)}
       secondaryAction={null}

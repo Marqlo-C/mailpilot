@@ -17,8 +17,8 @@ import {
   FLYOUT_LABEL_CLASS,
   FlyoutSelect,
 } from "@/components/layout/sidebar-flyout-chrome";
-import { LoadSkeletonStack } from "@/components/ui/composites/load-skeleton-stack";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FieldTrailingButton } from "@/components/ui/tactile/text-field";
 import { Loader } from "@/components/ui/loader";
 import {
@@ -244,8 +244,33 @@ export function ApiKeysFlyout({ accountId }: { accountId: string }) {
 
   if (loading && !status) {
     return (
-      <div className="w-72 px-2.5 py-4">
-        <LoadSkeletonStack message="Loading keys…" tone="sidebar" />
+      <div
+        className="flex w-72 flex-col gap-3 p-2"
+        data-dnd-ignore=""
+        aria-busy="true"
+      >
+        <div className="space-y-1 px-0.5">
+          <p className="text-[13px] font-semibold text-[#e4f7f3]">API Keys</p>
+          <p className="text-[11px] leading-snug text-[#e4f7f3]/55">
+            Encrypted for this account. Paste a key, then save.
+          </p>
+        </div>
+
+        <section className="space-y-1.5">
+          <Skeleton
+            className="h-2.5 w-20 bg-white/10"
+            shimmerClassName="via-white/25"
+          />
+          <Skeleton
+            className="h-8 w-full rounded-lg bg-white/10"
+            shimmerClassName="via-white/25"
+          />
+          <KeyRowSkeleton labelWidth="w-14" />
+        </section>
+
+        <KeyRowSkeleton labelWidth="w-16" />
+        <KeyRowSkeleton labelWidth="w-14" />
+        <span className="sr-only">Loading API keys…</span>
       </div>
     );
   }
@@ -353,6 +378,25 @@ export function ApiKeysFlyout({ accountId }: { accountId: string }) {
             "HasData API key cleared"
           )
         }
+      />
+    </div>
+  );
+}
+
+function KeyRowSkeleton({ labelWidth }: { labelWidth: string }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1.5">
+      <Skeleton
+        className={cn("mx-0.5 h-2.5 bg-white/10", labelWidth)}
+        shimmerClassName="via-white/25"
+      />
+      <Skeleton
+        className="h-2.5 w-12 bg-white/10"
+        shimmerClassName="via-white/25"
+      />
+      <Skeleton
+        className="col-span-2 h-8 w-full rounded-lg bg-white/10"
+        shimmerClassName="via-white/25"
       />
     </div>
   );

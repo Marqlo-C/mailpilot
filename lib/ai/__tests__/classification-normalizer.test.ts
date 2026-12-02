@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  coerceClassificationPayload,
   normalizeClassification,
   isValidEmployerName,
   isValidRoleTitle,
@@ -9,6 +10,9 @@ import {
   buildProfileAwareClassifierSystemPrompt,
   sanitizeCompanyName,
 } from "@/lib/ai/classifier";
+import { resolveApplicationType } from "@/lib/opportunities/application-method";
+import { extractGlassdoorSemanticDom } from "@/lib/opportunities/context/extractors/glassdoor";
+import { extractIndeedSemanticDom } from "@/lib/opportunities/context/extractors/indeed";
 
 describe("Classification Normalizer De-biasing & Location Fallback", () => {
   it("resolves the real hiring employer when the model assigned an aggregator company", () => {
@@ -929,6 +933,273 @@ Coordinate enterprise workflows at Beta Systems.
       });
 
       expect(normalized.jobs[0].location).toBe("Roseville, CA");
+    });
+  });
+
+  describe("Easy Apply & Channel Classification", () => {
+    it("resolves Glassdoor URL without Easy Apply text to EXTERNAL_LINK instead of QUICK_APPLY", () => {
+      expect(
+        resolveApplicationType({
+          applyUrl: "https://www.glassdoor.com/job-listing/staff-accountant-jl-123456.htm",
+          recipientEmail: null,
+        })
+      ).toBe("EXTERNAL_LINK");
+
+      const raw = {
+        is_job_related: true,
+        email_category: "JOB_BOARD_DIGEST" as const,
+        classificationMethod: "AI" as const,
+        company_name: null,
+        role_title: null,
+        status: "LEAD" as const,
+        action_required: false,
+        action_summary: null,
+        action_url: null,
+        deadline_iso: null,
+        jobs: [
+          {
+            company: "Northstar Logistics",
+            companyDomain: "northstarlogistics.com",
+            title: "Operations Coordinator",
+            location: "Portland, OR",
+            salary: "$65K - $75K",
+            postedAt: "1d",
+            description: "Manage regional freight dispatch and carrier scheduling.",
+            applyUrl: "https://www.glassdoor.com/job-listing/operations-coordinator-jl-987654.htm",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+          },
+        ],
+      };
+
+      const normalized = normalizeClassification(raw, {
+        subject: "Glassdoor Job Alert",
+        emailBody:
+          "Operations Coordinator\nNorthstar Logistics - Portland, OR\n[Apply on employer site](https://www.glassdoor.com/job-listing/operations-coordinator-jl-987654.htm)",
+        fromEmail: "noreply@glassdoor.com",
+      });
+
+      expect(normalized.jobs[0].isEasyApply).toBe(false);
+      expect(normalized.jobs[0].applicationType).toBe("EXTERNAL_LINK");
+    });
+
+    it("resolves LinkedIn /comm/jobs/view and Indeed Easy Apply listings to QUICK_APPLY even after Easy Apply chrome is stripped", () => {
+      const linkedInRaw = {
+        is_job_related: true,
+        email_category: "JOB_BOARD_DIGEST" as const,
+        classificationMethod: "AI" as const,
+        company_name: null,
+        role_title: null,
+        status: "LEAD" as const,
+        action_required: false,
+        action_summary: null,
+        action_url: null,
+        deadline_iso: null,
+        jobs: [
+          {
+            company: "Harbor Health",
+            companyDomain: "harborhealth.org",
+            title: "Clinical Data Analyst",
+            location: "Seattle, WA",
+            salary: "$95K - $115K",
+            postedAt: "Today",
+            description:
+              "Easy Apply. Analyze patient outcomes and quality metrics across outpatient clinics.",
+            applyUrl: "https://www.linkedin.com/comm/jobs/view/4012345678",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+          },
+        ],
+      };
+
+      const linkedInNormalized = normalizeClassification(linkedInRaw, {
+        subject: "LinkedIn Job Alert",
+        emailBody:
+          "Clinical Data Analyst\nHarbor Health · Seattle, WA\nEasy Apply\n[View job](https://www.linkedin.com/comm/jobs/view/4012345678)",
+        fromEmail: "jobs-noreply@linkedin.com",
+      });
+
+      expect(linkedInNormalized.jobs[0].description).not.toMatch(/easy apply/i);
+      expect(linkedInNormalized.jobs[0].isEasyApply).toBe(true);
+      expect(linkedInNormalized.jobs[0].applicationType).toBe("QUICK_APPLY");
+
+      const indeedRaw = {
+        is_job_related: true,
+        email_category: "JOB_BOARD_DIGEST" as const,
+        classificationMethod: "AI" as const,
+        company_name: null,
+        role_title: null,
+        status: "LEAD" as const,
+        action_required: false,
+        action_summary: null,
+        action_url: null,
+        deadline_iso: null,
+        jobs: [
+          {
+            company: "Summit Financial",
+            companyDomain: "summitfinancial.com",
+            title: "Portfolio Associate",
+            location: "Denver, CO",
+            salary: "$80K - $95K",
+            postedAt: "2d",
+            description: "Support client onboarding and portfolio reporting.",
+            applyUrl: "https://www.indeed.com/viewjob?jk=abc123def456",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+          },
+        ],
+      };
+
+      const indeedNormalized = normalizeClassification(indeedRaw, {
+        subject: "Indeed Job Alert",
+        emailBody:
+          "Portfolio Associate\nSummit Financial - Denver, CO\nEasily apply\n[Apply now](https://www.indeed.com/viewjob?jk=abc123def456)",
+        fromEmail: "alert@indeed.com",
+      });
+
+      expect(indeedNormalized.jobs[0].isEasyApply).toBe(true);
+      expect(indeedNormalized.jobs[0].applicationType).toBe("QUICK_APPLY");
+    });
+
+    it("does not bleed QUICK_APPLY across sibling cards in a multi-job digest", () => {
+      const raw = {
+        is_job_related: true,
+        email_category: "JOB_BOARD_DIGEST" as const,
+        classificationMethod: "AI" as const,
+        company_name: null,
+        role_title: null,
+        status: "LEAD" as const,
+        action_required: false,
+        action_summary: null,
+        action_url: null,
+        deadline_iso: null,
+        jobs: [
+          {
+            company: "Alpha Studio",
+            companyDomain: "alphastudio.com",
+            title: "Brand Designer",
+            location: "Austin, TX",
+            salary: null,
+            postedAt: "1d",
+            description: "Lead visual identity systems for campaign launches.",
+            applyUrl: "https://www.linkedin.com/comm/jobs/view/1111111111",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+          },
+          {
+            company: "Beta Manufacturing",
+            companyDomain: "betamfg.com",
+            title: "Supply Chain Planner",
+            location: "Columbus, OH",
+            salary: null,
+            postedAt: "2d",
+            description: "Coordinate supplier schedules and inventory forecasting.",
+            applyUrl: "https://www.linkedin.com/comm/jobs/view/2222222222",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+          },
+        ],
+      };
+
+      const digestEmailBody = `
+Your Daily Job Digest
+
+---
+
+### Brand Designer
+Alpha Studio - Austin, TX
+Easy Apply
+[Apply now](https://www.linkedin.com/comm/jobs/view/1111111111)
+
+---
+
+### Supply Chain Planner
+Beta Manufacturing - Columbus, OH
+[Apply on company website](https://www.linkedin.com/comm/jobs/view/2222222222)
+
+---
+[Unsubscribe](https://www.linkedin.com/comm/unsubscribe)
+`;
+
+      const normalized = normalizeClassification(raw, {
+        subject: "2 new jobs for you",
+        emailBody: digestEmailBody,
+        fromEmail: "jobs-noreply@linkedin.com",
+      });
+
+      expect(normalized.jobs[0].isEasyApply).toBe(true);
+      expect(normalized.jobs[0].applicationType).toBe("QUICK_APPLY");
+      expect(normalized.jobs[1].isEasyApply).toBe(false);
+      expect(normalized.jobs[1].applicationType).toBe("EXTERNAL_LINK");
+    });
+
+    it("coerces string booleans for isEasyApply and includes isEasyApply in the classifier prompt", () => {
+      const coerced = coerceClassificationPayload({
+        is_job_related: true,
+        jobs: [
+          { company: "Acme", title: "Analyst", isEasyApply: "true" },
+          { company: "Beta", title: "Planner", isEasyApply: "false" },
+        ],
+      });
+
+      const jobs = coerced.jobs as Array<Record<string, unknown>>;
+      expect(jobs[0].isEasyApply).toBe(true);
+      expect(jobs[1].isEasyApply).toBe(false);
+
+      const prompt = buildProfileAwareClassifierSystemPrompt(null);
+      expect(prompt).toContain('"isEasyApply": boolean');
+    });
+
+    it("extracts explicit isEasyApply flags from Glassdoor and Indeed HTML while leaving ambiguous pages undefined", () => {
+      const sharedDescription =
+        "<div class=\"JobDetails_jobDescription__test\">" +
+        "<p>Lead cross-functional initiatives, analyze operational workflows, coordinate stakeholder reviews, and deliver measurable outcomes across teams.</p>" +
+        "<ul><li>3+ years of relevant domain experience</li><li>Strong written and verbal communication</li></ul>" +
+        "</div>Show more";
+
+      const gdEasy = extractGlassdoorSemanticDom(
+        `<div data-test="job-details-header"><h1>Operations Specialist</h1><h4>Acme Logistics</h4><div data-test="location">Chicago, IL</div><button data-test="easy-apply-button">Easy Apply</button></div>${sharedDescription}`,
+        "https://www.glassdoor.com/job-listing/?jl=1234567890"
+      );
+      expect(gdEasy?.isEasyApply).toBe(true);
+
+      const gdExternal = extractGlassdoorSemanticDom(
+        `<div data-test="job-details-header"><h1>Operations Specialist</h1><h4>Acme Logistics</h4><div data-test="location">Chicago, IL</div><a href="https://acmelogistics.com/apply">Apply on employer site</a></div>${sharedDescription}`,
+        "https://www.glassdoor.com/job-listing/?jl=1234567890"
+      );
+      expect(gdExternal?.isEasyApply).toBe(false);
+
+      const gdAmbiguous = extractGlassdoorSemanticDom(
+        `<div data-test="job-details-header"><h1>Operations Specialist</h1><h4>Acme Logistics</h4><div data-test="location">Chicago, IL</div></div>${sharedDescription}`,
+        "https://www.glassdoor.com/job-listing/?jl=1234567890"
+      );
+      expect(gdAmbiguous?.isEasyApply).toBeUndefined();
+
+      const indeedDesc =
+        '<div id="jobDescriptionText"><p>Coordinate regional schedules, oversee vendor deliverables, and maintain accurate reporting documentation.</p></div>';
+
+      const indEasy = extractIndeedSemanticDom(
+        `<div id="jobsearch-ViewjobPaneWrapper"><h2 data-testid="vj-job-title">Program Coordinator</h2><div data-testid="inlineHeader-companyName">Harbor Health</div><button data-testid="indeedApplyButton">Apply now</button>${indeedDesc}</div>`,
+        "https://www.indeed.com/viewjob?jk=123456"
+      );
+      expect(indEasy?.isEasyApply).toBe(true);
+
+      const indExternal = extractIndeedSemanticDom(
+        `<div id="jobsearch-ViewjobPaneWrapper"><h2 data-testid="vj-job-title">Program Coordinator</h2><div data-testid="inlineHeader-companyName">Harbor Health</div><a href="https://harborhealth.org/careers/1">Apply on company site</a>${indeedDesc}</div>`,
+        "https://www.indeed.com/viewjob?jk=123456"
+      );
+      expect(indExternal?.isEasyApply).toBe(false);
+
+      const indAmbiguous = extractIndeedSemanticDom(
+        `<div id="jobsearch-ViewjobPaneWrapper"><h2 data-testid="vj-job-title">Program Coordinator</h2><div data-testid="inlineHeader-companyName">Harbor Health</div>${indeedDesc}</div>`,
+        "https://www.indeed.com/viewjob?jk=123456"
+      );
+      expect(indAmbiguous?.isEasyApply).toBeUndefined();
     });
   });
 });

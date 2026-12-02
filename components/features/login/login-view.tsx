@@ -24,7 +24,10 @@ export function LoginView({ devLoginEnabled = false }: LoginViewProps) {
   }, []);
 
   return (
-    <main id="mailpilot-login-root" className={LOGIN_READY_SHELL_CLASSNAME}>
+    <main
+      id="mailpilot-login-root"
+      className={`${LOGIN_READY_SHELL_CLASSNAME} cursor-paper-plane-default`}
+    >
       <LoginBackgroundVideo />
 
       <div className="relative z-10 w-full max-w-sm animate-in fade-in zoom-in-95 duration-700 ease-out">

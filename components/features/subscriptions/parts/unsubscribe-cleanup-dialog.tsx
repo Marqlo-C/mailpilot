@@ -73,7 +73,7 @@ export function UnsubscribeCleanupDialog({
         secondary: batchConfirmOpen ? null : (selected?.senderName ?? null),
         logo: batchConfirmOpen ? (
           <DialogIdentityLogoStack
-            size="jobCard"
+            size="lg"
             items={selectedSubscriptions.map((sub) => ({
               key: sub.id,
               src: senderLogoSrc(sub.senderEmail),
@@ -84,7 +84,7 @@ export function UnsubscribeCleanupDialog({
           <CompanyLogo
             src={senderLogoSrc(selected.senderEmail)}
             name={selected.senderName ?? selected.senderEmail}
-            size="jobCard"
+            size="lg"
           />
         ) : undefined,
       }}

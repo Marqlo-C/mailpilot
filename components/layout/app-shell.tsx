@@ -10,6 +10,7 @@ import { useEffect } from "react";
 
 import { Logo, NavLogo } from "@/components/brand/logo";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
+import { AuroraBackground } from "@/components/layout/aurora-background";
 import { GlobalSyncTracker } from "@/components/layout/global-sync-tracker";
 import { SidebarNav, SIDEBAR_PRIMARY_NAV, SIDEBAR_SETTINGS_NAV } from "@/components/layout/sidebar-nav";
 import {
@@ -21,7 +22,6 @@ import { SidebarQuickActions } from "@/components/layout/sidebar-quick-actions";
 import { TabletNavDrawer } from "@/components/layout/tablet-nav-drawer";
 import { SyncStatusProvider } from "@/components/layout/sync-status-provider";
 import { BulkActionsOpenProvider } from "@/components/ui/composites/bulk-actions-flyout";
-import { CurvedCardDivider } from "@/components/ui/tactile/nested-settings-card";
 import { TabRailProvider, darkPlateClassName } from "@/components/ui/tactile/segmented-tabs";
 import { RailActionProvider } from "@/components/ui/rail-action";
 import { ToolbarThemeProvider } from "@/components/ui/toolbar-theme";
@@ -36,10 +36,9 @@ const SHELL_TOP_BAND_CLASS =
   "flex h-14 [@media(max-height:520px)]:h-11 shrink-0 items-center";
 
 /**
- * Brand row above the curved divider. `py-2` keeps the mark optically
- * balanced while lifting Navigation and everything under it.
+ * Brand row at the top of the sidebar (`p-2.5` = 10px inset with `size-8` logo frame).
  */
-const SHELL_BRAND_ROW_CLASS = "flex items-center px-3 py-2";
+const SHELL_BRAND_ROW_CLASS = "flex items-center p-2.5";
 
 const SHELL_HAIRLINE_CLASS = "mx-3 border-b border-white/[0.06]";
 
@@ -47,9 +46,9 @@ const SHELL_HAIRLINE_CLASS = "mx-3 border-b border-white/[0.06]";
  * Desktop top padding is canceled by the command deck. The deck then
  * drops the tab rail 4px under the sidebar's top.
  */
-/** Wider than listing `max-w-6xl` so tab rail, Sync, and filter toolbar share one outer column. */
+/** Wider than listing `max-w-[76rem]` so tab rail, Sync, and filter toolbar share one outer column. */
 const SHELL_MAIN_CLASS =
-  "mx-auto w-full max-w-[79.2rem] flex-1 px-4 pt-4 pb-6 min-[744px]:px-6 min-[744px]:pb-8 lg:pt-[9px]";
+  "mp-shell-main mx-auto w-full max-w-[83.2rem] flex-1 px-4 pt-4 pb-6 min-[744px]:px-6 min-[744px]:pb-8 lg:pt-[9px]";
 
 import {
   parkExtensionNodesOutsideBodyBeforeHydration,
@@ -106,8 +105,8 @@ function AppShellInner({
 }: AppShellProps) {
   const { collapsed, setCollapsed, toggleSidebar, setTabletDrawerOpen } =
     useSidebarCollapse();
-  /** Desktop sidebar widths: expanded w-64 (256px), collapsed w-[64px]. */
-  const sidebarWidthPx = collapsed ? 64 : 256;
+  /** Desktop sidebar widths: expanded w-64 (256px), collapsed w-[52px]. */
+  const sidebarWidthPx = collapsed ? 52 : 256;
   /** Left float inset (ml equivalent). Content centering starts after this gap. */
   const sidebarOffsetPx = sidebarWidthPx + 6;
 
@@ -152,8 +151,9 @@ function AppShellInner({
     <SidebarFlyoutProvider>
     <div
       id={APP_SHELL_ROOT_ID}
-      className="min-h-screen min-[744px]:flex min-[744px]:h-dvh min-[744px]:min-h-0 min-[744px]:overflow-hidden lg:p-1.5"
+      className="flex h-dvh min-h-0 flex-col overflow-hidden min-[744px]:flex-row lg:p-1.5"
     >
+      <AuroraBackground />
       <GlobalSyncTracker />
       <AppToaster />
 
@@ -169,9 +169,9 @@ function AppShellInner({
       {/* Desktop persistent sidebar (docked in landscape / desktop mode >=1024px) */}
       <aside
         className={cn(
-          "sticky top-1.5 z-40 hidden h-[calc(100dvh-0.75rem)] shrink-0 cursor-pointer flex-col rounded-2xl text-[hsl(var(--sidebar-foreground))] transition-[width] duration-200 ease-apple-out lg:flex",
+          "sticky top-1.5 z-40 hidden h-[calc(100dvh-0.75rem)] shrink-0 cursor-pointer flex-col rounded-2xl text-[hsl(var(--sidebar-foreground))] transition-[width] duration-[420ms] ease-apple-sheet will-change-[width] lg:flex",
           darkPlateClassName,
-          collapsed ? "w-[64px]" : "w-64"
+          collapsed ? "w-[52px]" : "w-64"
         )}
         onClick={(event) => {
           const target = event.target;
@@ -186,13 +186,13 @@ function AppShellInner({
           toggleSidebar();
         }}
       >
-        <div className="relative z-10 shrink-0">
-          {collapsed ? (
-            <div className={cn(SHELL_BRAND_ROW_CLASS, "w-full justify-center")}>
+        <div className="relative z-10 shrink-0 overflow-hidden">
+          <div className={cn(SHELL_BRAND_ROW_CLASS, "w-full justify-between gap-2")}>
+            {collapsed ? (
               <button
                 type="button"
                 onClick={() => setCollapsed(false)}
-                className="group relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[22%] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="cursor-paper-plane group relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
               >
@@ -204,36 +204,36 @@ function AppShellInner({
                   height={32}
                   className="h-full w-full scale-125 object-contain transition-opacity duration-150 group-hover:opacity-0"
                 />
-                <span className="absolute inset-0 flex items-center justify-center rounded-[22%] bg-white/[0.10] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/[0.10] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                   <PanelLeftOpen className="size-4 text-white" />
                 </span>
               </button>
-            </div>
-          ) : (
-            <div className={cn(SHELL_BRAND_ROW_CLASS, "w-full justify-between")}>
+            ) : (
               <Link
                 href="/jobs"
-                className="inline-flex min-w-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="cursor-paper-plane inline-flex min-w-0 shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <NavLogo collapsed={false} />
               </Link>
-              <button
-                type="button"
-                onClick={() => setCollapsed(true)}
-                className="group relative inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/[0.08] hover:text-white"
-                title="Collapse sidebar"
-                aria-label="Collapse sidebar"
-              >
-                <PanelLeft className="size-4 transition-opacity group-hover:opacity-0" />
-                <PanelLeftClose className="absolute size-4 opacity-0 transition-opacity group-hover:opacity-100" />
-              </button>
-            </div>
-          )}
-          {/* Full-bleed so arcs meet the sidebar’s rounded-2xl side walls. */}
-          <CurvedCardDivider
-            radius={16}
-            className="mb-0 text-white/10"
-          />
+            )}
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              tabIndex={collapsed ? -1 : 0}
+              aria-hidden={collapsed}
+              className={cn(
+                "group relative inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-white/55 transition-[opacity,transform,background-color,color] duration-300 ease-apple-sheet hover:bg-white/[0.08] hover:text-white",
+                collapsed
+                  ? "pointer-events-none -translate-x-2 opacity-0"
+                  : "translate-x-0 opacity-100"
+              )}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <PanelLeft className="size-4 transition-opacity group-hover:opacity-0" />
+              <PanelLeftClose className="absolute size-4 opacity-0 transition-opacity group-hover:opacity-100" />
+            </button>
+          </div>
         </div>
 
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
@@ -262,7 +262,7 @@ function AppShellInner({
           <div className="min-h-2 flex-1" />
         </div>
 
-        <div className="relative z-10 border-t border-white/[0.06] px-3 pb-2.5 pt-2">
+        <div className="relative z-10 border-t border-white/[0.06] p-2.5">
           <AccountSwitcher
             accounts={accounts}
             activeAccountId={activeAccountId}
@@ -273,8 +273,8 @@ function AppShellInner({
         </div>
       </aside>
 
-      <div className="relative flex min-w-0 flex-1 flex-col min-[744px]:min-h-0 lg:h-[calc(100dvh-0.75rem)]">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[744px]:overflow-y-auto min-[744px]:overscroll-y-contain min-[744px]:scroll-smooth">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:h-[calc(100dvh-0.75rem)]">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain scroll-smooth">
           {/* Top bar for mobile and portrait tablet. In desktop mode (>=1024px), sidebar is docked so top bar is hidden. Compacts on short viewports (<520px). */}
           <header
             className={cn(

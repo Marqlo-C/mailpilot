@@ -53,6 +53,8 @@
     --foreground: 210 24% 12%;
     --card: 0 0% 100%;
     --card-foreground: 210 24% 12%;
+    --card-inset: 0 0% 97%;
+    --card-inset-hover: 0 0% 94%;
     --popover: 0 0% 100%;
     --popover-foreground: 210 24% 12%;
     --primary: 174 62% 28%;
@@ -93,6 +95,7 @@
     /* Apple HIG Motion & Deceleration curves */
     --ease-apple-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-apple-snappy: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-apple-sheet: cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
@@ -293,6 +296,46 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
   );
 }
 
+/*
+ * Command-deck pages: the deck stays put and only the listing scrolls.
+ * Every wrapper between <main> and the deck (Tabs roots, page divs) becomes a
+ * height-passing flex column, so pages don't each have to opt in.
+ */
+.mp-shell-main:has([data-command-deck]),
+.mp-shell-main :has([data-command-deck]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+/*
+ * Listing scroller under the command deck. A real mask fades cards into
+ * whatever is actually behind them (gradient, aurora, dark mode) instead of
+ * painting a copy of the page background. Padding keeps resting cards clear
+ * of both fades.
+ */
+.mp-deck-scroll {
+  --mp-fade-top: 0.75rem;
+  --mp-fade-bottom: 1.5rem;
+  padding-top: var(--mp-fade-top);
+  padding-bottom: calc(var(--mp-fade-bottom) + 0.5rem);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--mp-fade-top),
+    #000 calc(100% - var(--mp-fade-bottom)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--mp-fade-top),
+    #000 calc(100% - var(--mp-fade-bottom)),
+    transparent 100%
+  );
+}
+
 @layer utilities {
   .bg-global-radial {
     background-image:
@@ -300,6 +343,63 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
       radial-gradient(ellipse 70% 45% at 100% 0%, rgb(120 72 108 / 0.08), transparent);
   }
 
+  /*
+   * Ambient aurora — slow-drifting blurred blobs behind the whole app.
+   * Teal (brand) + warm orange, very low opacity, over the fixed body gradient.
+   * Each blob drifts on its own cadence so the field never visibly loops.
+   */
+  .mp-aurora-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(80px);
+    will-change: transform;
+    animation: var(--mp-aurora-anim) var(--mp-aurora-dur) var(--ease-apple-snappy)
+      infinite alternate;
+    animation-delay: var(--mp-aurora-delay, 0s);
+  }
+}
+
+@keyframes mp-aurora-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(9%, 7%, 0) scale(1.18);
+  }
+}
+
+@keyframes mp-aurora-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-11%, -8%, 0) scale(0.92);
+  }
+}
+
+@keyframes mp-aurora-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  to {
+    transform: translate3d(7%, -10%, 0) scale(1.12);
+  }
+}
+
+@keyframes mp-radar-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-aurora-blob,
+  .mp-radar-sweep {
+    animation: none !important;
+  }
+}
+
+@layer utilities {
   /* Physical depth & specular rim lighting tokens */
   .mp-border-top-lit,
   .mp-top-lit-border {
@@ -672,5 +772,41 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--foreground) / 0.22) transparent;
   }
+}
+
+/* Container-aware progressive disclosure for subscription desktop tables (reacts to both viewport resizes and sidebar collapse). */
+.mp-sub-table {
+  container-type: inline-size;
+}
+
+.mp-sub-divider-slot,
+.mp-sub-table .mp-sub-inline-snapshot,
+.mp-sub-table .mp-sub-snapshot-prefix {
+  display: none;
+}
+
+@container (min-width: 760px) {
+  .mp-sub-divider-slot {
+    display: flex;
+  }
+
+  .mp-sub-table .mp-sub-inline-snapshot {
+    display: inline-flex;
+  }
+}
+
+@container (min-width: 920px) {
+  .mp-sub-table .mp-sub-snapshot-prefix {
+    display: inline;
+  }
+}
+
+/* Branded paper-plane cursor for targeted dispatch and brand moments (hotspot at nose: 4 2). */
+.cursor-paper-plane {
+  cursor: url("/cursors/paper-plane.svg") 4 2, pointer;
+}
+
+.cursor-paper-plane-default {
+  cursor: url("/cursors/paper-plane.svg") 4 2, default;
 }
 

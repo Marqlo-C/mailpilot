@@ -22,28 +22,37 @@ import { cn } from "@/lib/utils";
 
 /** Shared segmented tab rail used on Job Radar and Subscriptions. */
 
-/** Full shell column — matches filter toolbar; listing/meta stay on `max-w-6xl`. */
+/** Full shell column — matches filter toolbar; listing/meta stay on `max-w-[76rem]`. */
 export const tabRailRowClassName =
   "mb-4 flex w-full flex-wrap items-center justify-between gap-3";
 
 /**
- * Sticky command deck. On tablet portrait (and mobile) it sticks under the
- * h-14 (3.5rem) top bar at `top-14` (or `top-11` on short landscape viewports). On desktop (`lg:`)
- * the top bar is hidden and the command deck sticks at `top-0`.
+ * Command deck (tab rail + toolbar + meta). It sits above the listing's own
+ * scroller instead of being sticky over it, so it never needs to paint a copy
+ * of the page background to hide cards — the real background (gradient,
+ * aurora) shows through everywhere.
  */
 export const commandDeckClassName =
-  "scroll-edge-out sticky flow-root top-14 [@media(max-height:520px)]:top-11 z-30 -mx-4 -mt-4 rounded-b-2xl bg-canvas-fixed px-4 pt-4 min-[744px]:-mx-6 min-[744px]:px-6 lg:top-0 lg:-mt-[9px] lg:pt-1";
+  "relative z-30 flow-root shrink-0 -mx-4 -mt-4 px-4 pt-4 min-[744px]:-mx-6 min-[744px]:px-6 lg:-mt-[9px] lg:pt-1";
+
+/**
+ * The listing scroller under the deck. `.mp-deck-scroll` (globals.css) adds
+ * the top/bottom mask fades; negative margins bleed it to <main>'s edges and
+ * down through <main>'s bottom padding so cards fade out at the window edge.
+ */
+export const commandDeckScrollClassName =
+  "mp-deck-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain -mx-4 px-4 -mb-6 min-[744px]:-mx-6 min-[744px]:px-6 min-[744px]:-mb-8";
 
 /** Rail, Sync, toolbar, and full-deck bodies share this outer column. */
 export const commandDeckColumnClassName =
   "mx-auto w-[calc(100%-16px)] sm:w-[calc(100%-24px)] md:w-[calc(100%-32px)]";
 
 /**
- * Listing under the sticky deck. Stays below `.scroll-edge-out`’s fade
- * padding so cards aren’t masked at rest. Strictly inset vs the wider rail/toolbar column across all viewports.
+ * Listing under the deck. Strictly inset vs the wider rail/toolbar column
+ * across all viewports.
  */
 export const commandDeckBodyClassName =
-  "relative z-0 mx-auto w-[calc(100%-36px)] sm:w-[calc(100%-48px)] md:w-[calc(100%-56px)] max-w-6xl";
+  "relative z-0 mx-auto w-[calc(100%-36px)] sm:w-[calc(100%-48px)] md:w-[calc(100%-56px)] max-w-[76rem]";
 
 /** Body aligned to the rail + action / toolbar column (Settings). */
 export const commandDeckWideBodyClassName = cn(
@@ -64,14 +73,14 @@ export function CommandDeckFrame({
   /** Filter toolbar rendered with the rail so it is in the first paint. */
   toolbar?: ReactNode;
   /**
-   * `listing` — max-w-6xl (Job Radar / Subscriptions cards).
+   * `listing` — max-w-[76rem] (Job Radar / Subscriptions cards).
    * `deck` — same width as the tab rail + top actions column (Settings).
    */
   bodyWidth?: "listing" | "deck";
   children: ReactNode;
 }) {
   return (
-    <>
+    <div data-command-deck="" className="flex min-h-0 flex-1 flex-col">
       <header className={commandDeckClassName}>
         <div
           className={cn(commandDeckColumnClassName, COMMAND_DECK_STACK_GAP)}
@@ -80,82 +89,17 @@ export function CommandDeckFrame({
           {toolbar}
         </div>
       </header>
-      <div
-        className={
-          bodyWidth === "deck"
-            ? commandDeckWideBodyClassName
-            : commandDeckBodyClassName
-        }
-      >
-        {children}
-      </div>
-      <CommandDeckBottomCutoff bodyWidth={bodyWidth} />
-    </>
-  );
-}
-
-/**
- * Bottom scroll cutoff that lifts the card stream entry threshold off the
- * bottom of the screen and curves upward at the edges mirroring the
- * rounded-2xl (16px) corners of the cards, without drawing a hard visible
- * container or solid box around the area.
- */
-export function CommandDeckBottomCutoff({
-  bodyWidth = "listing",
-}: {
-  bodyWidth?: "listing" | "deck";
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none sticky bottom-0 z-20 -mx-4 -mb-6 flex flex-col select-none min-[744px]:-mx-6 min-[744px]:-mb-8"
-    >
-      {/* 16px corner row: curves up at the outer edges of the card column */}
-      <div className="flex w-full items-end h-4">
-        {/* Left canvas wing outside card column */}
-        <div className="flex-1 h-full bg-canvas-fixed" />
-
-        {/* Center column aligned exactly to the cards */}
+      <div data-command-deck-scroll="" className={commandDeckScrollClassName}>
         <div
-          className={cn(
-            "relative flex items-end h-full shrink-0",
+          className={
             bodyWidth === "deck"
-              ? "w-[calc(100%-16px)] sm:w-[calc(100%-24px)] md:w-[calc(100%-32px)]"
-              : "w-[calc(100%-36px)] sm:w-[calc(100%-48px)] md:w-[calc(100%-56px)] max-w-6xl"
-          )}
+              ? commandDeckWideBodyClassName
+              : commandDeckBodyClassName
+          }
         >
-          {/* Bottom-left curve: curves UP into the card column mirroring card corner */}
-          <div
-            className="size-4 shrink-0 bg-canvas-fixed"
-            style={{
-              maskImage:
-                "radial-gradient(circle 16px at 16px 0, transparent 0, transparent 15.5px, black 16.5px)",
-              WebkitMaskImage:
-                "radial-gradient(circle 16px at 16px 0, transparent 0, transparent 15.5px, black 16.5px)",
-            }}
-          />
-
-          {/* Open center where cards show through */}
-          <div className="flex-1 h-full" />
-
-          {/* Bottom-right curve: curves UP into the card column mirroring card corner */}
-          <div
-            className="size-4 shrink-0 bg-canvas-fixed"
-            style={{
-              maskImage:
-                "radial-gradient(circle 16px at 0 0, transparent 0, transparent 15.5px, black 16.5px)",
-              WebkitMaskImage:
-                "radial-gradient(circle 16px at 0 0, transparent 0, transparent 15.5px, black 16.5px)",
-            }}
-          />
+          {children}
         </div>
-
-        {/* Right canvas wing outside card column */}
-        <div className="flex-1 h-full bg-canvas-fixed" />
       </div>
-
-      {/* Base cutoff band lifting the scroll area 8px off the bottom of the viewport */}
-      <div className="h-2 w-full bg-canvas-fixed" />
     </div>
   );
 }

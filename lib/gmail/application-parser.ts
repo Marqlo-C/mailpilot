@@ -1,3 +1,8 @@
+import {
+  NON_CONFIRMATION_LIFECYCLE_PATTERN,
+  REJECTION_SIGNAL_PATTERN,
+} from "@/lib/constants/job-sources";
+
 export type ExtractedApplication = {
   company: string;
   title: string;
@@ -61,6 +66,13 @@ export function parseApplicationEmail(
 ): ExtractedApplication | null {
   const cleanSubject = subject.trim();
   const cleanBody = body.replace(/\r\n/g, "\n").replace(/\u00a0/g, " ");
+
+  if (
+    NON_CONFIRMATION_LIFECYCLE_PATTERN.test(cleanSubject) ||
+    REJECTION_SIGNAL_PATTERN.test(cleanBody.slice(0, 1500))
+  ) {
+    return null;
+  }
 
   // --- A. LinkedIn Confirmations ---
   const linkedInMatch = cleanSubject.match(

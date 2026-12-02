@@ -66,7 +66,7 @@ export function ConfirmActionDialog({
         logoSrc,
         logoName: logoName ?? primary,
         logo,
-        logoSize: "jobCard",
+        logoSize: "lg",
       }}
       cancelLabel={cancelLabel}
       primaryAction={

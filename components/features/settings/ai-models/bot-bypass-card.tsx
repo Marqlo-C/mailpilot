@@ -298,7 +298,7 @@ export function BotBypassCard({
                 <CompanyLogo
                   src="/icons/ScrapingAnt Lucide Icon 2.png"
                   name="ScrapingAnt"
-                  size="lg"
+                  size="md"
                   imageClassName="object-contain p-1 scale-[1.10] opacity-70 dark:invert"
                 />
               }
@@ -436,7 +436,7 @@ export function BotBypassCard({
                 <CompanyLogo
                   src="/icons/HasData Lucide Icon 3.png"
                   name="HasData"
-                  size="lg"
+                  size="md"
                   imageClassName="object-contain p-1 scale-[1.05] opacity-70 dark:invert"
                 />
               }

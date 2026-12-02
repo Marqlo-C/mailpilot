@@ -129,7 +129,7 @@ export function NavLogo({
   className?: string;
 }) {
   const planeTile = (
-    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[22%]">
+    <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={SRC.inverted}
@@ -163,11 +163,11 @@ export function NavLogo({
       {/* Mobile / narrow: icon only */}
       <span className="lg:hidden">{planeTile}</span>
 
-      {/* Desktop: plane + Duplet wordmark — gap is 25% tighter than gap-2.5 (10px → 7.5px) */}
-      <span className="hidden items-center gap-[7.5px] lg:inline-flex">
+      {/* Desktop: plane + Duplet wordmark — gap-2.5 aligns with bottom account name */}
+      <span className="hidden items-center gap-2.5 lg:inline-flex">
         {planeTile}
 
-        <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-wordmark text-[1.35rem] font-bold leading-none tracking-tight text-white">
+        <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-wordmark text-[1.35rem] font-bold leading-none tracking-[0.01em] text-white [word-spacing:-0.06em]">
           Mail Pilot
         </span>
       </span>

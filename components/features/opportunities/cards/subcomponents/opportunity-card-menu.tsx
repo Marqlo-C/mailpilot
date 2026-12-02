@@ -4,7 +4,7 @@ import type { JobOpportunity } from "@/lib/generated/prisma/client";
 import {
   Archive,
   Ban,
-  ExternalLink,
+  CircleArrowOutUpRight,
   Eye,
   FilePenLine,
   Mail,
@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { AppIcon } from "@/components/ui/app-icon";
 import {
   AppMenuContent,
   AppMenuItem,
@@ -99,7 +100,7 @@ export function OpportunityCardMenu({
               onClick={onDescriptionOpen}
               className={menuItemClass}
             >
-              <Eye className="h-4 w-4 shrink-0" />
+              <AppIcon icon={Eye} size="md" />
               <span>Quick Look</span>
             </AppMenuItem>
           ) : null}
@@ -111,15 +112,15 @@ export function OpportunityCardMenu({
                 onClick={onReviewDraft}
                 className={menuItemClass}
               >
-                <FilePenLine className="h-4 w-4 shrink-0" />
+                <AppIcon icon={FilePenLine} size="md" />
                 <span>Edit Draft</span>
               </AppMenuItem>
               <AppMenuItem
                 disabled={actionsLocked}
                 onClick={onSendNow}
-                className={menuItemClass}
+                className={cn(menuItemClass, "cursor-paper-plane")}
               >
-                <Send className="h-4 w-4 shrink-0" />
+                <AppIcon icon={Send} size="md" />
                 <span>Send Now</span>
               </AppMenuItem>
               <AppMenuSeparator />
@@ -131,7 +132,7 @@ export function OpportunityCardMenu({
               onClick={onViewOriginalEmail}
               className={menuItemClass}
             >
-              <Mail className="h-4 w-4 shrink-0" />
+              <AppIcon icon={Mail} size="md" />
               <span>Show Original Email</span>
             </AppMenuItem>
           ) : null}
@@ -142,7 +143,7 @@ export function OpportunityCardMenu({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ExternalLink className="h-4 w-4 shrink-0" />
+                <AppIcon icon={CircleArrowOutUpRight} size="md" />
                 <span>Open Link</span>
               </a>
             </AppMenuItem>
@@ -153,7 +154,7 @@ export function OpportunityCardMenu({
               onClick={onArchive}
               className={menuItemClass}
             >
-              <Archive className="h-4 w-4 shrink-0" />
+              <AppIcon icon={Archive} size="md" />
               <span>Archive</span>
             </AppMenuItem>
           )}
@@ -162,7 +163,7 @@ export function OpportunityCardMenu({
             onClick={onDismiss}
             className={menuItemClass}
           >
-            <Trash2 className="h-4 w-4 shrink-0" />
+            <AppIcon icon={Trash2} size="md" />
             <span>Move to Trash</span>
           </AppMenuItem>
           {onLessLikeThis ? (
@@ -176,7 +177,7 @@ export function OpportunityCardMenu({
                   "text-amber-600 focus:bg-amber-50 focus:text-amber-600 dark:text-amber-400 dark:focus:bg-amber-950/50 dark:focus:text-amber-400"
                 )}
               >
-                <Ban className="h-4 w-4 shrink-0" />
+                <AppIcon icon={Ban} size="md" />
                 <span>Block Role Title</span>
               </AppMenuItem>
             </>
@@ -195,7 +196,7 @@ export function OpportunityCardMenu({
                 {isReprocessing ? (
                   <Loader size="sm" className="shrink-0 text-cyan-600 dark:text-cyan-400" />
                 ) : (
-                  <RotateCw className="h-4 w-4 shrink-0" />
+                  <AppIcon icon={RotateCw} size="md" />
                 )}
                 <span>Re-analyze Email (Dev)</span>
               </AppMenuItem>
@@ -226,7 +227,7 @@ export function OpportunityCardMenu({
             onClick={onDescriptionOpen}
             className={menuItemClass}
           >
-            <Eye className="h-4 w-4 shrink-0" />
+            <AppIcon icon={Eye} size="md" />
             <span>Quick Look</span>
           </AppMenuItem>
         ) : null}
@@ -239,7 +240,7 @@ export function OpportunityCardMenu({
             onClick={onDismiss}
             className={menuItemClass}
           >
-            <Trash2 className="h-4 w-4 shrink-0" />
+            <AppIcon icon={Trash2} size="md" />
             <span>Move to Trash</span>
           </AppMenuItem>
         ) : null}
@@ -252,7 +253,7 @@ export function OpportunityCardMenu({
               "text-destructive focus:bg-destructive/10 focus:text-destructive"
             )}
           >
-            <Trash2 className="h-4 w-4 shrink-0" />
+            <AppIcon icon={Trash2} size="md" />
             <span>Delete Immediately</span>
           </AppMenuItem>
         ) : null}
@@ -270,7 +271,7 @@ export function OpportunityCardMenu({
               {isReprocessing ? (
                 <Loader size="sm" className="shrink-0 text-cyan-600 dark:text-cyan-400" />
               ) : (
-                <RotateCw className="h-4 w-4 shrink-0" />
+                <AppIcon icon={RotateCw} size="md" />
               )}
               <span>Re-analyze Email (Dev)</span>
             </AppMenuItem>

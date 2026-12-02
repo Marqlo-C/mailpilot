@@ -10,12 +10,14 @@ export type EmailCategory =
   | "IRRELEVANT";
 
 /**
- * Classifies how a candidate should apply based on URL / recruiter contact.
- * Never returns DIRECT_EMAIL unless a real recruiter email is present.
+ * Classifies how a candidate should apply based on URL, explicit Easy Apply
+ * signals, or recruiter contact. Returns DIRECT_EMAIL only when a valid
+ * recruiter email or mailto target is present.
  */
 export function resolveApplicationType(input: {
   applyUrl?: string | null;
   recipientEmail?: string | null;
+  isEasyApply?: boolean | null;
 }): ApplicationType {
   const email = (input.recipientEmail ?? "").trim();
   if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -23,8 +25,6 @@ export function resolveApplicationType(input: {
   }
 
   const url = (input.applyUrl ?? "").trim().toLowerCase();
-  if (!url) return "EXTERNAL_LINK";
-
   if (url.startsWith("mailto:")) {
     const mailto = url.replace(/^mailto:/i, "").split("?")[0] ?? "";
     if (mailto.includes("@")) return "DIRECT_EMAIL";
@@ -32,10 +32,9 @@ export function resolveApplicationType(input: {
   }
 
   if (
-    url.includes("linkedin.com/jobs") ||
+    input.isEasyApply === true ||
     url.includes("easyapply") ||
-    url.includes("glassdoor.com") ||
-    url.includes("indeed.com")
+    url.includes("easy-apply")
   ) {
     return "QUICK_APPLY";
   }

@@ -14,7 +14,7 @@ import {
   FlyoutSelect,
 } from "@/components/layout/sidebar-flyout-chrome";
 import { DEV_OLLAMA_MODEL_STORAGE_KEY } from "@/components/features/settings/ai-models";
-import { LoadSkeletonStack } from "@/components/ui/composites/load-skeleton-stack";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   StatusDot,
   type StatusDotTone,
@@ -378,8 +378,54 @@ export function OllamaFlyout({ accountId }: { accountId: string }) {
 
   if (loading && !status) {
     return (
-      <div className="w-64 px-2.5 py-4">
-        <LoadSkeletonStack message="Loading Ollama…" tone="sidebar" />
+      <div
+        className="flex w-64 flex-col gap-3 p-2"
+        data-dnd-ignore=""
+        aria-busy="true"
+      >
+        <div className="space-y-1 px-0.5">
+          <p className="text-[13px] font-semibold text-[#e4f7f3]">Local Ollama</p>
+          <div className="flex items-center gap-2">
+            <Loader size="sm" className="shrink-0 text-[#e4f7f3]" aria-hidden />
+            <TextShimmer
+              as="p"
+              surface="dark"
+              className="min-w-0 flex-1 truncate text-[11px] font-normal"
+            >
+              Loading Ollama…
+            </TextShimmer>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Skeleton
+            className="h-2.5 w-20 bg-white/10"
+            shimmerClassName="via-white/25"
+          />
+          <div className="flex items-center gap-1.5">
+            <Skeleton
+              className="h-8 flex-1 rounded-lg bg-white/10"
+              shimmerClassName="via-white/25"
+            />
+            <Skeleton
+              className="size-8 shrink-0 rounded-full bg-white/10"
+              shimmerClassName="via-white/25"
+            />
+          </div>
+        </div>
+
+        {isDev ? (
+          <div className="flex items-center gap-1.5 rounded-xl outline outline-1 outline-dashed outline-white/20 [outline-offset:6px]">
+            <Skeleton
+              className="h-8 flex-1 rounded-lg bg-white/10"
+              shimmerClassName="via-white/25"
+            />
+            <Skeleton
+              className="size-8 shrink-0 rounded-full bg-white/10"
+              shimmerClassName="via-white/25"
+            />
+          </div>
+        ) : null}
       </div>
     );
   }

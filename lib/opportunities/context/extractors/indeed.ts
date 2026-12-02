@@ -7,6 +7,59 @@ import { normalizeSalaryDisplay, extractSalaryFromText } from "@/lib/ai/classifi
 import { standardizeLocation } from "@/lib/utils/location";
 import type { PlatformExtractor } from "./types";
 
+function extractIndeedEasyApply(html: string): boolean | undefined {
+  const paneIdx = html.search(/id=["']?jobsearch-ViewjobPaneWrapper["']?/i);
+  const descIdx = html.search(
+    /id=["']?jobDescriptionText["']?|data-testid=["']?jobDetailDescription["']?/i
+  );
+  const scope =
+    paneIdx !== -1
+      ? html.slice(paneIdx, descIdx > paneIdx ? descIdx : paneIdx + 8000)
+      : descIdx !== -1
+        ? html.slice(0, descIdx)
+        : html;
+
+  const hasExternalApply =
+    /<(?:button|a)[^>]*>[\s\S]{0,160}?\bApply\s+on\s+company\s+site\b[\s\S]{0,160}?<\/(?:button|a)>/i.test(
+      scope
+    ) ||
+    /data-testid=["']?apply-button-external["']?/i.test(scope) ||
+    /aria-label=["'][^"']*\bApply\s+on\s+company\s+site\b[^"']*["']/i.test(
+      scope
+    ) ||
+    /<a\b[^>]*href=["']https?:\/\/(?!(?:[^"'/]*\.)?indeed\.com\b)[^"']+["'][^>]*>[\s\S]{0,120}?\bApply\s+now\b[\s\S]{0,120}?<\/a>/i.test(
+      scope
+    );
+
+  const hasIndeedApply =
+    /data-testid=["']?indeedApplyButton["']?/i.test(scope) ||
+    /id=["']?indeed-apply-widget["']?/i.test(scope) ||
+    /class=["'][^"']*indeed-apply-button[^"']*["']/i.test(scope) ||
+    /<(?:button|a)[^>]*>[\s\S]{0,160}?\bIndeed\s+Apply\b[\s\S]{0,160}?<\/(?:button|a)>/i.test(
+      scope
+    ) ||
+    /<button[^>]*>[\s\S]{0,160}?\bApply\s+now\b[\s\S]{0,160}?<\/button>/i.test(
+      scope
+    ) ||
+    /<a\b(?![^>]*href=["']https?:\/\/(?!(?:[^"'/]*\.)?indeed\.com\b))[^>]*>[\s\S]{0,120}?\bApply\s+now\b[\s\S]{0,120}?<\/a>/i.test(
+      scope
+    );
+
+  if (hasIndeedApply && !hasExternalApply) return true;
+  if (hasExternalApply && !hasIndeedApply) return false;
+
+  const jsonMatches = [
+    ...html.matchAll(
+      /"(?:isIndeedApply|indeedApplyable)"\s*:\s*(true|false)\b/gi
+    ),
+  ];
+  if (jsonMatches.length === 1) {
+    return jsonMatches[0][1].toLowerCase() === "true";
+  }
+
+  return undefined;
+}
+
 /**
  * Dedicated semantic DOM extractor for Indeed postings
  * (single-pane /viewjob, dual-pane SERP #jobsearch-ViewjobPaneWrapper, and company /cmp/ layouts).
@@ -287,6 +340,8 @@ export function extractIndeedSemanticDom(
     }
   }
 
+  const isEasyApply = extractIndeedEasyApply(html);
+
   return {
     title: title || "Job Opportunity",
     company: company || "Company",
@@ -295,6 +350,7 @@ export function extractIndeedSemanticDom(
     description: finalDescription,
     applyUrl,
     logoUrl,
+    ...(isEasyApply !== undefined ? { isEasyApply } : {}),
   };
 }
 

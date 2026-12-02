@@ -22,6 +22,7 @@ import { PipelineToolbar } from "@/components/features/opportunities/toolbar/pip
 import { PipelinePaginationFooter } from "@/components/ui/composites/pipeline-pagination";
 import { OpportunitiesBulkBar } from "@/components/features/opportunities/views/subcomponents/opportunities-bulk-bar";
 import { OpportunitiesGrid } from "@/components/features/opportunities/views/subcomponents/opportunities-grid";
+import { RadarSweep } from "@/components/features/opportunities/views/subcomponents/radar-sweep";
 import { useLastClickedId } from "@/hooks/use-last-clicked-id";
 import { useCardListGestures } from "@/hooks/use-card-list-gestures";
 import { JOBS_PAGE_SIZE_OPTIONS, usePagination } from "@/hooks/use-pagination";
@@ -87,6 +88,8 @@ export type OpportunitiesViewProps = {
   onSendNow?: (opp: JobOpportunity) => void;
   onMarkApplied?: (opp: JobOpportunity) => void;
   onUnmarkApplied?: (opp: JobOpportunity) => void;
+  onDismiss?: (opp: JobOpportunity) => void;
+  onRestore?: (opp: JobOpportunity) => void;
   onLessLikeThis?: (opp: JobOpportunity) => void;
   onViewOriginalEmail?: (opp: JobOpportunity) => void;
   /**
@@ -127,6 +130,8 @@ export function OpportunitiesView({
   onSendNow,
   onMarkApplied,
   onUnmarkApplied,
+  onDismiss,
+  onRestore,
   onLessLikeThis,
   onViewOriginalEmail,
   children,
@@ -510,7 +515,8 @@ export function OpportunitiesView({
   );
 
   const body = (
-    <div className="mt-0" onPointerDown={onBackgroundPointerDown}>
+    <div className="relative isolate mt-0" onPointerDown={onBackgroundPointerDown}>
+      <RadarSweep />
       <DragGhost
         active={Boolean(drag?.active)}
         pointerX={drag?.pointerX ?? 0}
@@ -551,6 +557,8 @@ export function OpportunitiesView({
         onSendNow={onSendNow}
         onMarkApplied={onMarkApplied}
         onUnmarkApplied={onUnmarkApplied}
+        onDismiss={onDismiss}
+        onRestore={onRestore}
         onViewOriginalEmail={onViewOriginalEmail}
         onLessLikeThis={handleLessLikeThis}
       />

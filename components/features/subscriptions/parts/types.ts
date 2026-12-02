@@ -1,5 +1,9 @@
 import type { Subscription } from "@/lib/generated/prisma/client";
 import { ACTION_CTA_CLUSTER_GAP_CLASSNAME } from "@/components/ui/styles/action-button-styles";
+import {
+  SURFACE_CARD_CLASSNAME,
+  SURFACE_CARD_INTERACTIVE_CLASSNAME,
+} from "@/components/ui/styles/surface-card";
 import { faviconUrlForDomain, getCleanDomain } from "@/lib/utils/domain";
 import {
   effectiveSubscriptionClutterScore,
@@ -38,12 +42,10 @@ export const SUBSCRIPTION_ROW_HEIGHT_CLASS = "h-[66px]";
  * Mobile card shell — 1px border matches Job Radar / settings / selection
  * highlight so multiselect only recolors the edge (no size jump).
  */
-export const SUBSCRIPTION_CARD_SHELL_CLASS =
-  "rounded-xl border bg-card p-4 shadow-md";
+export const SUBSCRIPTION_CARD_SHELL_CLASS = `${SURFACE_CARD_CLASSNAME} p-4`;
 
 /** Job Radar card hover — border lift + shadow (mobile cards). */
-export const SUBSCRIPTION_CARD_SURFACE_CLASS =
-  "rounded-xl border bg-card p-4 shadow-md border-border/80 transition-[border-color,box-shadow] duration-200 hover:border-border hover:shadow-lg";
+export const SUBSCRIPTION_CARD_SURFACE_CLASS = `${SURFACE_CARD_INTERACTIVE_CLASSNAME} p-4`;
 
 /** Desktop table row hover + subtle press — tint instead of container shadow. */
 export const SUBSCRIPTION_ROW_HOVER_CLASS =

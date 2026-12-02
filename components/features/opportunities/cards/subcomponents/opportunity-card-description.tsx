@@ -4,7 +4,6 @@ import {
   formatOpportunityCardTeaser,
   formatOpportunityModalBody,
 } from "@/lib/opportunities/context/card-description";
-import { LIGHT_RAIL_SURFACE_BG_CLASSNAME } from "@/components/ui/styles/rail-surface";
 import { OpportunityDescriptionDialog } from "./opportunity-description-dialog";
 import { cn } from "@/lib/utils";
 
@@ -64,11 +63,9 @@ export function OpportunityCardDescription({
           }}
           disabled={!isInteractive}
           className={cn(
-            "group/desc w-full rounded-xl border border-border/50 px-3.5 py-2.5 text-left transition-colors",
-            LIGHT_RAIL_SURFACE_BG_CLASSNAME,
-            "dark:bg-muted/30",
+            "group/desc w-full rounded-xl bg-[hsl(var(--card-inset))] px-3.5 py-2.5 text-left transition-colors dark:bg-white/[0.04]",
             isInteractive
-              ? "cursor-pointer hover:border-border/80 hover:bg-[hsl(var(--tab-rail-light-highlight))]/55 dark:hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              ? "cursor-pointer hover:bg-[hsl(var(--card-inset-hover))] dark:hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               : "cursor-default select-none pointer-events-none"
           )}
           aria-label={isInteractive ? "View full job description" : undefined}

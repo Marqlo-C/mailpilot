@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isPromotionalOrMarketingEmail,
   shouldClassifyEmail,
+  evaluateEmailTriage,
 } from "../prefilter";
 
 describe("Promotional & Marketing Email Pre-filter", () => {
@@ -330,6 +331,29 @@ describe("cleanEmailPayload Anchor Pre-filtering", () => {
           `Expected ${d.discipline} outreach to pass through to LLM`
         ).toBe(true);
       }
+    });
+
+    it("passes polite and sparse rejection emails as lifecycle confirmed", () => {
+      const rejectionEmail = {
+        subject: "Update from Acme",
+        body: "Unfortunately we have decided not to move forward with your application at this time.",
+      };
+      const triage = evaluateEmailTriage(rejectionEmail);
+      expect(triage.isJobCandidate).toBe(true);
+      expect(triage.reason).toBe("LIFECYCLE_CONFIRMED");
+      expect(shouldClassifyEmail(rejectionEmail)).toBe(true);
+    });
+
+    it("filters out non-job rejection or cancellation emails as noise", () => {
+      const nonJobRejection = {
+        subject: "Order update: your package is out for delivery",
+        body: "Unfortunately your package delivery was delayed. Track your package with your tracking number.",
+        fromEmail: "orders@shop.example.com",
+      };
+      const triage = evaluateEmailTriage(nonJobRejection);
+      expect(triage.isJobCandidate).toBe(false);
+      expect(triage.reason).toBe("LOGISTICS_NOISE");
+      expect(shouldClassifyEmail(nonJobRejection)).toBe(false);
     });
   });
 });

@@ -155,7 +155,9 @@ export async function persistClassifiedEmail(input: {
     if (parsedApp) {
       classification.company_name = parsedApp.company;
       classification.role_title = parsedApp.title;
-      mappedStatus = "APPLIED";
+      if (mappedStatus === "APPLIED" || mappedStatus === "LEAD") {
+        mappedStatus = "APPLIED";
+      }
       if (classification.jobs.length > 0) {
         const job0 = classification.jobs[0];
         job0.company = parsedApp.company;
@@ -165,7 +167,9 @@ export async function persistClassifiedEmail(input: {
         if (parsedApp.location) {
           job0.location = parsedApp.location;
         }
-        job0.isAlreadyApplied = true;
+        if (mappedStatus === "APPLIED") {
+          job0.isAlreadyApplied = true;
+        }
       }
     }
 
@@ -187,9 +191,7 @@ export async function persistClassifiedEmail(input: {
           salary: null,
           salaryMax: null,
           postedAt: null,
-          description:
-            classification.action_summary ??
-            "Application confirmation detected via inbox",
+          description: classification.action_summary ?? null,
           applyUrl: classification.action_url,
           applicationType: "EXTERNAL_LINK",
           recipientEmail: null,
@@ -241,7 +243,13 @@ export async function persistClassifiedEmail(input: {
       updatedCount += appResult.updatedCount;
       lastAction = appResult.lastAction;
 
-      if (classification.jobs.length === 0) {
+      if (
+        mappedStatus === "REJECTION" ||
+        mappedStatus === "INTERVIEW" ||
+        mappedStatus === "OA" ||
+        mappedStatus === "OFFER" ||
+        classification.jobs.length === 0
+      ) {
         return {
           opportunitiesUpserted: 0,
           applicationTouched: true,
@@ -250,6 +258,7 @@ export async function persistClassifiedEmail(input: {
           lastAction:
             lastAction ||
             `JobApplication: Recorded application status (${mappedStatus})`,
+          emailMessageId: emailMessage.id,
         };
       }
     }
@@ -343,21 +352,21 @@ export async function persistClassifiedEmail(input: {
 
     const resolvedRecipientName = job.recipientName ?? sender?.name ?? null;
 
-    const applicationType = isDirectEmail
-      ? "DIRECT_EMAIL"
-      : (job.applicationType ??
-        resolveApplicationType({
-          applyUrl: job.applyUrl,
-          recipientEmail: resolvedRecipientEmail,
-        }));
-
-    const recipientEmail =
-      applicationType === "DIRECT_EMAIL" ? resolvedRecipientEmail : null;
-
     const validApplyUrl =
       job.applyUrl && /^https?:\/\//i.test(job.applyUrl.trim())
         ? job.applyUrl.trim()
         : null;
+
+    const applicationType = isDirectEmail
+      ? "DIRECT_EMAIL"
+      : resolveApplicationType({
+          applyUrl: validApplyUrl,
+          recipientEmail: resolvedRecipientEmail,
+          isEasyApply: job.isEasyApply,
+        });
+
+    const recipientEmail =
+      applicationType === "DIRECT_EMAIL" ? resolvedRecipientEmail : null;
 
     const isAggregatorRef = (val?: string | null): boolean => {
       if (!val) return false;
@@ -441,16 +450,24 @@ export async function persistClassifiedEmail(input: {
           ? existing.applyUrl.trim()
           : null;
 
-      const resolvedDescription =
-        job.description ??
-        (existing.description
-          ? sanitizeJobDescription(existing.description, 4000, {
-              roleTitle: cleanTitle,
-              company: cleanCompany,
-              location: job.location ?? existing.location,
-              salary: job.salary ?? existing.salary,
-            })
-          : null);
+      const sanitizedExistingDescription = existing.description
+        ? sanitizeJobDescription(existing.description, 4000, {
+            roleTitle: cleanTitle,
+            company: cleanCompany,
+            location: job.location ?? existing.location,
+            salary: job.salary ?? existing.salary,
+          })
+        : null;
+
+      const preferExistingDescription =
+        Boolean(existing.description) &&
+        (!job.description ||
+          (isAlreadyApplied &&
+            existing.description!.length > job.description.length));
+
+      const resolvedDescription = preferExistingDescription
+        ? sanitizedExistingDescription ?? existing.description
+        : job.description ?? sanitizedExistingDescription;
 
       const existingHasAggregatorDomain = isAggregatorRef(existing.companyDomain);
       const existingHasAggregatorLogo = isAggregatorRef(existing.logoUrl);

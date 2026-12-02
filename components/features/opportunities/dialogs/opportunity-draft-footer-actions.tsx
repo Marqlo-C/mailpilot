@@ -53,6 +53,7 @@ export function OpportunityDraftFooterActions({
         disabled={isSendDisabled}
         disabledReason={sendDisabledReason}
         onClick={onSend}
+        className="cursor-paper-plane"
       >
         Send
       </ActionButton>

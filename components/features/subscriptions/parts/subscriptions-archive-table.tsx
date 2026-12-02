@@ -125,7 +125,7 @@ export function ArchiveDesktopRow({
           aria-hidden
         />
       ) : null}
-      <div className="flex h-full min-w-0 flex-[1_1_45%] items-center gap-2.5 sm:gap-3 pl-3 pr-2 sm:pr-3">
+      <div className="flex h-full min-w-[200px] flex-[1_1_45%] items-center gap-2.5 sm:gap-3 pl-3 pr-2 sm:pr-3">
         <CompanyLogo
           src={senderLogoSrc(entry.senderEmail)}
           name={entry.senderName ?? entry.senderEmail}
@@ -158,7 +158,7 @@ export function ArchiveDesktopRow({
         </div>
 
         <div
-          className="hidden min-[1120px]:flex h-full shrink-0 items-center justify-center self-stretch px-2 sm:px-3"
+          className="mp-sub-divider-slot h-full shrink-0 items-center justify-center self-stretch pl-3 pr-0"
           aria-hidden
         >
           <div className={SUBSCRIPTION_ROW_PERFORATED_DIVIDER_CLASS} />
@@ -166,7 +166,7 @@ export function ArchiveDesktopRow({
 
         <div
           className={cn(
-            "flex h-full shrink-0 items-center justify-end self-stretch bg-muted/[0.12] py-0 pl-1.5 pr-2.5",
+            "flex h-full shrink-0 items-center justify-end self-stretch bg-muted/[0.12] py-0 pl-3 pr-2.5",
             METRICS_GAP_CLASS
           )}
         >
@@ -208,7 +208,7 @@ export function ArchiveDesktopTable({
   return (
     <div
       className={cn(
-        "hidden w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-md min-[744px]:block",
+        "mp-sub-table hidden w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-md min-[744px]:block",
         className
       )}
     >

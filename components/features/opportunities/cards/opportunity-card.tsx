@@ -316,12 +316,38 @@ export function OpportunityCard({
         className={cn(
           statusPillClass,
           "font-bold uppercase",
-          opportunity.isArchived && !dismissed
-            ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            : "border-border bg-muted text-muted-foreground"
+          opportunity.status === "REJECTION"
+            ? "border-destructive/30 bg-destructive/10 text-destructive"
+            : (opportunity.isArchived && !dismissed) ||
+                opportunity.status === "ARCHIVED"
+              ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              : "border-border bg-muted text-muted-foreground"
         )}
       >
-        {opportunity.isArchived && !dismissed ? "Archived" : "Dismissed"}
+        {opportunity.status === "REJECTION"
+          ? "Rejected"
+          : (opportunity.isArchived && !dismissed) ||
+              opportunity.status === "ARCHIVED"
+            ? "Archived"
+            : "Dismissed"}
+      </span>
+    ) : opportunity.status === "OA" ||
+      opportunity.status === "INTERVIEW" ||
+      opportunity.status === "OFFER" ? (
+      <span
+        className={cn(
+          statusPillClass,
+          "font-bold uppercase",
+          opportunity.status === "OFFER"
+            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            : "border-primary/30 bg-primary/10 text-primary"
+        )}
+      >
+        {opportunity.status === "OA"
+          ? "Assessment"
+          : opportunity.status === "INTERVIEW"
+            ? "Interview"
+            : "Offer"}
       </span>
     ) : opportunity.status === "REVIEW_READY" ? (
       <span
@@ -395,7 +421,7 @@ export function OpportunityCard({
       {...itemRest}
       style={itemStyle}
       className={cn(
-        "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card transition-all duration-200 ease-apple-snappy select-none motion-safe:active:scale-[0.99]",
+        "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card transition-[transform,box-shadow,border-color,background-color] duration-200 ease-apple-snappy select-none motion-safe:active:scale-[0.99]",
         belowThreshold && !userArchived && "opacity-90",
         isSelected
           ? cn(SELECT_HIGHLIGHT_CLASSNAME, SELECT_HIGHLIGHT_FILL_CLASSNAME)
@@ -415,7 +441,7 @@ export function OpportunityCard({
           <CompanyLogo
             src={companyLogoSrc}
             name={opportunity.company}
-            size="jobCard"
+            size="lg"
           />
           <div
             className={cn(
@@ -641,6 +667,14 @@ export function OpportunityCard({
                 actionsLocked={actionsLocked}
                 canEmail={canEmail}
                 validApplyUrl={validApplyUrl}
+                actionLinkLabel={
+                  opportunity.status === "OA"
+                    ? "Take Assessment"
+                    : opportunity.status === "INTERVIEW" ||
+                        opportunity.status === "OFFER"
+                      ? "Open Link"
+                      : "Apply"
+                }
                 restoreLabel={restoreLabel}
                 primaryBtnClass={primaryBtnClass}
                 secondaryBtnClass={secondaryBtnClass}

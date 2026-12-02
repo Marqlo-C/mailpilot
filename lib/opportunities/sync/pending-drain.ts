@@ -182,16 +182,23 @@ export async function runPendingAiQueueDrain(
 
       const currentState = await prisma.account.findUnique({
         where: { id: accountId },
-        select: { isSyncing: true },
+        select: { isSyncing: true, syncError: true },
       });
       if (!currentState?.isSyncing) {
-        logStory(
-          syncLog,
-          "Ace queue drain cancelled early.",
-          { "reviewed so far": `${i} / ${targetIds.length}` },
-          "warn"
-        );
-        break;
+        if (currentState?.syncError?.includes("Auto-reset")) {
+          await prisma.account.update({
+            where: { id: accountId },
+            data: { isSyncing: true, syncError: null, syncHeartbeatAt: new Date() },
+          });
+        } else {
+          logStory(
+            syncLog,
+            "Ace queue drain cancelled early.",
+            { "reviewed so far": `${i} / ${targetIds.length}` },
+            "warn"
+          );
+          break;
+        }
       }
 
       try {

@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 
 import { LabelTooltip } from "@/components/ui/tooltip";
-import { LIGHT_RAIL_SURFACE_BG_CLASSNAME } from "@/components/ui/styles/rail-surface";
 import { SCORE_PERCENT_CLASSNAME } from "@/components/ui/styles/score-percent";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +23,8 @@ const META_CHIP_ICON_RAIL_CLASSNAME = {
 
 const META_CHIP_TONE_SHELL_CLASSNAME = {
   default: "",
-  success: cn(
-    "border-border/40 text-emerald-700 dark:border-border/40 dark:text-emerald-400",
-    LIGHT_RAIL_SURFACE_BG_CLASSNAME
-  ),
+  success:
+    "border-border/40 bg-[hsl(var(--card-inset))] text-emerald-700 dark:border-border/40 dark:bg-white/[0.04] dark:text-emerald-400",
 } as const;
 
 export type MetaChipIconSize = keyof typeof META_CHIP_ICON_CLASSNAME;
@@ -123,7 +120,7 @@ export function MetaChip({
           !success &&
           (selected
             ? "bg-muted/50 text-muted-foreground"
-            : cn(LIGHT_RAIL_SURFACE_BG_CLASSNAME, "text-muted-foreground")),
+            : "bg-[hsl(var(--card-inset))] text-muted-foreground dark:bg-white/[0.04]"),
         success && META_CHIP_TONE_SHELL_CLASSNAME.success,
         // Fixed `ch` widths must win over flex `min-width: auto` so subscription
         // metrics stay aligned to their column size.
