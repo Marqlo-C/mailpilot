@@ -12,9 +12,27 @@ import {
 import { bridgeBodySchema } from "@/lib/validations/settings.schema";
 import { decryptToken, encryptToken } from "@/lib/core/crypto";
 
-/** Strictly validate Cloudflare Quick Tunnel hostnames (SSRF guard). */
+/** Strictly validate Cloudflare Quick Tunnel hostnames (SSRF guard for production). */
 const CLOUDFLARE_TUNNEL_REGEX =
   /^https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com\/?$/;
+
+/** Private LAN / localhost hostnames permitted only when running in local development mode. */
+const DEV_LOCAL_HOST_REGEX =
+  /^(localhost|127\.0\.0\.1|[a-zA-Z0-9-]+\.local|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})$/;
+
+function isAllowedBridgeUrl(rawUrl: string): boolean {
+  if (CLOUDFLARE_TUNNEL_REGEX.test(rawUrl)) return true;
+  if (process.env.NODE_ENV !== "development") return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      DEV_LOCAL_HOST_REGEX.test(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
 
 export const dynamic = "force-dynamic";
 
@@ -160,12 +178,14 @@ export async function POST(request: Request) {
       });
     }
 
-    if (!ollamaUrl || !CLOUDFLARE_TUNNEL_REGEX.test(ollamaUrl)) {
+    if (!ollamaUrl || !isAllowedBridgeUrl(ollamaUrl)) {
       return NextResponse.json(
         {
           success: false,
           error:
-            "Invalid tunnel URL. Only *.trycloudflare.com domains are allowed.",
+            process.env.NODE_ENV === "development"
+              ? "Invalid bridge URL. Use a *.trycloudflare.com tunnel or a local/LAN address."
+              : "Invalid tunnel URL. Only *.trycloudflare.com domains are allowed.",
         },
         { status: 400 }
       );
