@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useState, type ReactNode } from "react";
-import { CloudDownload, CloudUpload, Cpu, KeyRound, type LucideIcon } from "lucide-react";
+import { CircleArrowDown, CircleArrowUp, Cpu, KeyRound, type LucideIcon } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 
 import {
@@ -233,7 +233,7 @@ export function SidebarQuickActions({
         <QuickActionButton
           collapsed={collapsed}
           label="Upload Resume"
-          icon={CloudUpload}
+          icon={CircleArrowUp}
           disabled={!accountId}
           active={resumeOpen}
           onClick={() => {
@@ -252,8 +252,8 @@ export function SidebarQuickActions({
       <div onPointerEnter={onNonFlyoutEnter}>
         <QuickActionButton
           collapsed={collapsed}
-          label="Export Profile"
-          icon={CloudDownload}
+          label="Download Profile"
+          icon={CircleArrowDown}
           disabled={!accountId}
           pending={exporting}
           onClick={() => void exportProfile()}

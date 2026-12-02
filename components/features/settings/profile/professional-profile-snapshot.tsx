@@ -118,7 +118,7 @@ export function ProfessionalProfileSnapshot({
           />
           <ResumeUploadDialog
             accountId={accountId}
-            triggerLabel="Re-parse Resume"
+            triggerLabel="Upload Resume"
           />
         </div>
       </CardHeader>

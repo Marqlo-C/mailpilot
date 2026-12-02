@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from "react";
 import { useRouter } from "next/navigation";
-import { CloudUpload, FileText, FolderGit2, X } from "lucide-react";
+import { CircleArrowUp, FileText, FolderGit2, X } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { TextShimmer } from "@/components/ui/text-shimmer";
 import { toast } from "sonner";
@@ -65,7 +65,7 @@ type ResumeUploadDialogProps = {
 
 export function ResumeUploadDialog({
   accountId,
-  triggerLabel = "Upload / Re-parse Resume",
+  triggerLabel = "Upload Resume",
   initialProfile = null,
   triggerVariant = "outline",
   triggerClassName,
@@ -180,28 +180,28 @@ export function ResumeUploadDialog({
 
     toast.promise(uploadPromise, {
       loading: forceReinfer
-        ? "Evaluating resume…"
+        ? "Running fresh import…"
         : overwriteAll
-          ? "Replacing master profile…"
+          ? "Updating your profile…"
           : trimmedGithub
-            ? "Importing profile & GitHub…"
-            : "Parsing resume…",
-      success: "Master profile updated",
-      error: (err) => formatToastError(err, "Failed to process profile"),
+            ? "Updating your profile and GitHub…"
+            : "Reading your resume…",
+      success: "Profile updated",
+      error: (err) => formatToastError(err, "Couldn't update profile"),
     });
   }
 
   function onSyncGitHub() {
     const handle = githubInput.trim();
     if (!handle) {
-      toast.error("Enter GitHub username or URL");
+      toast.error("Enter a GitHub username or link");
       return;
     }
 
     const devModel = getDevOllamaModelOverride();
 
     startTransition(async () => {
-      const toastId = toast.loading("Syncing GitHub…");
+      const toastId = toast.loading("Importing from GitHub…");
       const result = await importGitHubProjects(
         accountId,
         handle,
@@ -212,8 +212,9 @@ export function ResumeUploadDialog({
         toast.error(formatToastError(result.error), { id: toastId });
         return;
       }
+      const count = result.data?.imported ?? 0;
       toast.success(
-        `Imported ${result.data?.imported ?? 0} repos`,
+        count === 1 ? "Imported 1 project" : `Imported ${count} projects`,
         { id: toastId }
       );
       router.refresh();
@@ -223,13 +224,13 @@ export function ResumeUploadDialog({
   function onSave() {
     if (!draft) return;
     startTransition(async () => {
-      const toastId = toast.loading("Saving master profile…");
+      const toastId = toast.loading("Saving profile…");
       const result = await saveMasterProfile(accountId, draft);
       if (!result.ok) {
         toast.error(formatToastError(result.error), { id: toastId });
         return;
       }
-      toast.success("Master profile saved", { id: toastId });
+      toast.success("Profile saved", { id: toastId });
       setOpen(false);
       setDraft(null);
       router.refresh();
@@ -258,7 +259,7 @@ export function ResumeUploadDialog({
       data-mp-rail-action={railAction ? "" : undefined}
       onClick={() => handleOpenChange(true)}
     >
-      {editMode ? null : <CloudUpload className="size-3.5 shrink-0" />}
+      {editMode ? null : <CircleArrowUp className="size-3.5 shrink-0" />}
       {triggerLabel}
     </Button>
   );
@@ -272,12 +273,12 @@ export function ResumeUploadDialog({
         pending={pending}
         size="md"
         identity={{
-          title: editMode ? "Edit Profile" : "Import Resume",
-          primary: "Master Profile",
+          title: editMode ? "Edit Profile" : "Upload Resume",
+          primary: "Career Profile",
           emphasize: "primary",
           logo: (
             <LogoFrameIcon
-              icon={editMode ? FileText : CloudUpload}
+              icon={editMode ? FileText : CircleArrowUp}
               size="lg"
             />
           ),
@@ -290,7 +291,7 @@ export function ResumeUploadDialog({
               disabled={!draft}
               onClick={onSave}
             >
-              Save Master Profile
+              Save Profile
             </ActionButton>
           ) : (
             <ActionButton
@@ -300,10 +301,12 @@ export function ResumeUploadDialog({
               onClick={handleSubmit}
             >
               {pending
-                ? "Processing…"
+                ? "Updating…"
                 : forceReinfer
-                  ? "Test Run Ingestion"
-                  : "Parse & Ingest Profile"}
+                  ? "Run Test Import"
+                  : overwriteAll
+                    ? "Replace Profile"
+                    : "Update Profile"}
             </ActionButton>
           )
         }
@@ -314,26 +317,34 @@ export function ResumeUploadDialog({
               disabled={pending}
               onClick={handleSubmit}
             >
-              {forceReinfer ? "Test Run Ingestion" : "Parse & Ingest"}
+              {forceReinfer
+                ? "Run Test Import"
+                : overwriteAll
+                  ? "Replace Profile"
+                  : "Update from Resume"}
             </ActionButton>
           ) : undefined
         }
       >
         <div className="space-y-4">
-          <p className="text-xs leading-normal text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {editMode
-              ? "Review the structured profile for accuracy, then save or re-upload a source file."
-              : "Stage a resume and optional GitHub handle, then ingest in the background — you can keep navigating."}
+              ? "Review your profile details below, or upload a new resume to update them."
+              : "Add your latest resume to update your profile. Processing runs in the background so you can keep working."}
           </p>
           {!selectedFile && !useCachedResume ? (
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border px-6 py-10 text-center transition hover:bg-muted/50">
-              <FileText className="mb-1 h-8 w-8 text-muted-foreground" />
-              <span className="text-sm font-medium">
-                Choose a Resume (PDF, DOCX, or ZIP)
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/20 px-6 py-8 text-center transition-colors hover:border-border hover:bg-muted/40">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground">
+                <FileText className="size-5" />
               </span>
-              <span className="text-xs text-muted-foreground">
-                Click to browse — file is staged until you submit
-              </span>
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-foreground">
+                  Choose a resume
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  PDF, Word, plain text, or ZIP
+                </p>
+              </div>
               <input
                 type="file"
                 accept=".pdf,.docx,.txt,.zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,application/x-zip-compressed,text/plain"
@@ -343,20 +354,21 @@ export function ResumeUploadDialog({
               />
             </label>
           ) : selectedFile ? (
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
+            <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 p-3">
               <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
                 <FileText className="h-5 w-5 shrink-0 text-primary" />
                 <span className="truncate text-sm font-medium">
                   {selectedFile.name}
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  ({(selectedFile.size / 1024).toFixed(1)} KB)
+                  {(selectedFile.size / 1024).toFixed(1)} KB
                 </span>
               </div>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
+                aria-label="Remove file"
                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
                 onClick={() => setSelectedFile(null)}
                 disabled={pending}
@@ -365,14 +377,14 @@ export function ResumeUploadDialog({
               </Button>
             </div>
           ) : useCachedResume && cachedResume ? (
-            <div className="flex items-center justify-between rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+            <div className="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
               <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
                 <FileText className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span className="truncate text-sm font-medium">
                   {cachedResume.fileName}
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  ({(cachedResume.fileSize / 1024).toFixed(1)} KB · Dev Cached)
+                  {(cachedResume.fileSize / 1024).toFixed(1)} KB · Dev Cached
                 </span>
               </div>
               <Button
@@ -385,7 +397,7 @@ export function ResumeUploadDialog({
                   setForceReinfer(false);
                 }}
                 disabled={pending}
-                title="Clear cached file"
+                title="Remove cached file"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -397,15 +409,15 @@ export function ResumeUploadDialog({
               htmlFor="github-handle"
               className="flex items-center gap-1.5 text-xs font-medium"
             >
-              <FolderGit2 className="h-3.5 w-3.5" />
-              GitHub Username or Profile URL (Optional)
+              <FolderGit2 className="h-3.5 w-3.5 text-muted-foreground" />
+              GitHub profile (optional)
             </Label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <Input
                 id="github-handle"
                 type="text"
                 name="githubUsername"
-                placeholder="e.g. octocat or https://github.com/octocat"
+                placeholder="Username or profile link"
                 value={githubInput}
                 disabled={pending}
                 onChange={(e) => setGithubInput(e.target.value)}
@@ -429,25 +441,23 @@ export function ResumeUploadDialog({
                 ) : (
                   <FolderGit2 className="h-4 w-4" />
                 )}
-                Sync only
+                Import Projects
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              A GitHub URL printed in the resume is used when this field is
-              empty. Replacing the profile syncs GitHub only when that URL is
-              in the new document.
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              If a GitHub link is already on your resume, we&apos;ll pick it up
+              automatically.
             </p>
           </div>
 
-          <div className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2">
-            <div className="space-y-1">
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-card/60 px-3.5 py-3">
+            <div className="space-y-0.5">
               <Label htmlFor="replace-profile" className="text-sm font-medium">
-                Replace entire profile with this resume
+                Start fresh from this resume
               </Label>
-              <p className="text-[11px] text-muted-foreground">
-                Overwrites current experience, skills, and contact details
-                instead of merging additively. A revision backup will be saved
-                in History.
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Replaces your current profile instead of merging. A backup is
+                saved in History.
               </p>
             </div>
             <WaveToggle
@@ -461,20 +471,21 @@ export function ResumeUploadDialog({
           {isDev ? (
             <div className="space-y-2.5 rounded-xl border border-dashed border-amber-500/50 bg-amber-500/5 p-3.5 dark:border-amber-500/30 dark:bg-amber-500/10">
               <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     <Label
                       htmlFor="force-reinfer-toggle"
                       className="text-sm font-medium"
                     >
-                      Test-run uploaded resume
+                      Fresh test run
                     </Label>
                     <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                       DEV
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Forces fresh LLM inference across all repos and resume parsing, bypassing all caches to evaluate performance over multiple runs whether prompt or GitHub changed or not.
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    Bypasses caches to re-read your resume and repos from
+                    scratch.
                   </p>
                   {cachedResume ? (
                     <p className="flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CloudDownload } from "lucide-react";
+import { CircleArrowDown } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { toast } from "sonner";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
@@ -56,7 +56,7 @@ export function ExportMasterProfileButton({
   variant = "outline",
   size = "sm",
   className,
-  label = "Export Master Profile",
+  label = "Download Profile",
   railAction = false,
 }: ExportMasterProfileButtonProps) {
   const [isExporting, setIsExporting] = useState(false);
@@ -86,7 +86,7 @@ export function ExportMasterProfileButton({
       {isExporting ? (
         <Loader size="sm" className="shrink-0" />
       ) : (
-        <CloudDownload className="size-3.5 shrink-0" />
+        <CircleArrowDown className="size-3.5 shrink-0" />
       )}
       {label}
     </Button>

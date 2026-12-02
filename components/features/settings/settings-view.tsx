@@ -180,7 +180,7 @@ export function SettingsView({
               ) : null}
               <ResumeUploadDialog
                 accountId={activeAccountId}
-                triggerLabel="Import Resume"
+                triggerLabel="Upload Resume"
                 triggerClassName={railActionClass}
                 railAction
                 isDev={isDev}
