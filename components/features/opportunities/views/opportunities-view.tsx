@@ -291,7 +291,7 @@ export function OpportunitiesView({
   } = usePagination({
     storageKey: JOBS_PAGE_SIZE_KEY,
     totalItems: visibleCount,
-    defaultPageSize: 20,
+    defaultPageSize: 30,
     pageSizeOptions: JOBS_PAGE_SIZE_OPTIONS,
     resetDeps: [
       activeTab,

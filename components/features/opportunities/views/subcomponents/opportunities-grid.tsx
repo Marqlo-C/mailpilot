@@ -72,7 +72,7 @@ export function OpportunitiesGrid({
 
   return (
     <div
-      className="relative z-0 grid min-w-0 gap-3 min-[880px]:grid-cols-2"
+      className="relative z-0 grid min-w-0 gap-3.5 min-[780px]:grid-cols-2 min-[1360px]:grid-cols-3"
       data-dnd-list
       data-dnd-previewing={previewFullIds ? "true" : undefined}
     >

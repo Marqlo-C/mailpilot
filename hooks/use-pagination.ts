@@ -4,8 +4,8 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
-/** Job Radar shows two cards per row, so page sizes stay on even rows. */
-export const JOBS_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+/** Job Radar uses a 3-column desktop grid; multiples of 15 keep rows even and clean. */
+export const JOBS_PAGE_SIZE_OPTIONS = [15, 30, 60, 90] as const;
 
 export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number];
 

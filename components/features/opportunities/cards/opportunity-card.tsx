@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import type { JobOpportunity } from "@/lib/generated/prisma/client";
 import {
   AppWindow,
+  Calendar,
   Clock,
   Mail,
   Sparkle,
@@ -24,12 +25,15 @@ import {
 } from "@/app/actions/opportunities";
 import { toast } from "sonner";
 import { formatToastError } from "@/lib/utils/ui/toast-format";
+import { AppIcon } from "@/components/ui/app-icon";
 import { AppMenuContent } from "@/components/ui/app-menu";
 import { AceNotesButton } from "@/components/ui/composites/ace-notes-button";
+import { ReceivedMeta } from "@/components/ui/composites/received-meta";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LabelTooltip } from "@/components/ui/tooltip";
 import {
   variantToJobsTabKey,
   type JobCardAction,
@@ -435,40 +439,29 @@ export function OpportunityCard({
         />
       ) : null}
 
-      {/*
-        Header grid — one DOM, two arrangements:
-        • ≥744px: [logo][title / company][score]  (logo spans both text rows)
-        • phones: [logo][company · status][score] on top, then the title on
-          its own full-width row so it isn't squeezed to ~10 characters.
-      */}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 px-4 pb-0 pt-4 max-[743px]:gap-y-2.5">
-        <CompanyLogo
-          src={companyLogoSrc}
-          name={opportunity.company}
-          size="lg"
-          className="row-span-2 self-center max-[743px]:row-span-1"
-        />
-        <h3
-          className={cn(
-            "col-start-2 row-start-1 min-w-0 truncate text-lg font-semibold leading-snug",
-            "max-[743px]:col-span-3 max-[743px]:col-start-1 max-[743px]:row-start-2 max-[743px]:line-clamp-2 max-[743px]:whitespace-normal",
-            isSelected ? "text-muted-foreground" : "text-foreground"
-          )}
-          title={opportunity.title}
-        >
-          {opportunity.title}
-        </h3>
-        <div className="col-start-2 row-start-2 mt-1 flex h-4 min-w-0 items-center gap-1.5 max-[743px]:row-start-1 max-[743px]:mt-0 max-[743px]:h-auto max-[743px]:self-center">
-          <h4 className="truncate text-xs font-medium capitalize leading-none text-muted-foreground max-[743px]:text-[13px] max-[743px]:leading-tight">
-            {opportunity.company}
-          </h4>
-          {statusTag}
+      {/* 1. Header: [40px Logo + Company / Status] on left, [Ace + Score] on right */}
+      <div className="flex items-center justify-between gap-2.5 px-4 pt-4 pb-0">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <CompanyLogo
+            src={companyLogoSrc}
+            name={opportunity.company}
+            size="md"
+            className="shrink-0"
+          />
+          <div className="flex min-w-0 flex-col justify-center gap-1">
+            <h4 className="truncate text-[13px] font-medium capitalize leading-tight text-foreground/80">
+              {opportunity.company}
+            </h4>
+            {statusTag ? (
+              <div className="flex min-w-0 items-center">{statusTag}</div>
+            ) : null}
+          </div>
         </div>
 
         {/* Utility cluster: Ace Why-it-fits + Channel icon + Score MetaChip */}
         <div
           className={cn(
-            "col-start-3 row-start-1 flex shrink-0 items-center gap-2 select-none pt-0.5 max-[743px]:self-center max-[743px]:pt-0",
+            "flex shrink-0 items-center gap-1.5 select-none",
             isSelected && "opacity-55"
           )}
         >
@@ -547,13 +540,13 @@ export function OpportunityCard({
           <MetaChip
             className={isApplied || isSelected ? undefined : scoreTone(score)}
             divider="rail"
-            iconSize="md"
+            iconSize="sm"
             iconPosition="end"
             icon={
               isQuickApply ? (
                 <Zap
                   className={cn(
-                    "h-3.5 w-3.5 fill-current/20 transition-colors",
+                    "h-3 w-3 fill-current/20 transition-colors",
                     isSelected
                       ? "text-muted-foreground"
                       : scoreIconColor(score, isApplied)
@@ -562,7 +555,7 @@ export function OpportunityCard({
               ) : isDirectEmail ? (
                 <Mail
                   className={cn(
-                    "h-3.5 w-3.5 transition-colors",
+                    "h-3 w-3 transition-colors",
                     isSelected
                       ? "text-muted-foreground"
                       : scoreIconColor(score, isApplied)
@@ -571,7 +564,7 @@ export function OpportunityCard({
               ) : (
                 <AppWindow
                   className={cn(
-                    "h-3.5 w-3.5 transition-colors",
+                    "h-3 w-3 transition-colors",
                     isSelected
                       ? "text-muted-foreground"
                       : scoreIconColor(score, isApplied)
@@ -601,61 +594,104 @@ export function OpportunityCard({
         </div>
       </div>
 
-      {/* Content body — p-4 inset matching dialog body rhythm */}
+      {/* 2. Content body: Role + Decision Chips (tight), Context teaser, then bottom-pinned timestamps */}
       <div
         className={cn(
-          "flex flex-1 flex-col justify-start gap-3 p-4",
+          "flex flex-1 flex-col justify-start px-4 pt-3 pb-0",
           isSelected && "opacity-55"
         )}
       >
-        <OpportunityCardBadges
-          locationRaw={locationRaw}
-          locationLabel={locationLabel}
-          salaryRaw={salaryRaw}
-          salaryLabel={salaryLabel}
-          postedRaw={postedRaw}
-          receivedAt={opportunity.receivedAt}
-          isSelected={isSelected}
-        />
+        <div className="space-y-2">
+          <h3
+            className={cn(
+              "min-w-0 line-clamp-2 text-[17px] font-semibold leading-snug tracking-[-0.015em]",
+              isSelected ? "text-muted-foreground" : "text-foreground"
+            )}
+            title={opportunity.title}
+          >
+            {opportunity.title}
+          </h3>
 
-        <OpportunityCardDescription
-          title={opportunity.title}
-          company={opportunity.company}
-          location={locationRaw || null}
-          salary={normalizedSalary || salaryRaw || null}
-          description={opportunity.description}
-          logoSrc={companyLogoSrc}
-          applyUrl={validApplyUrl}
-          open={descriptionOpen}
-          onOpenChange={setDescriptionOpen}
-          isMultiSelect={isMultiSelect}
-        />
+          <OpportunityCardBadges
+            locationRaw={locationRaw}
+            locationLabel={locationLabel}
+            salaryRaw={salaryRaw}
+            salaryLabel={salaryLabel}
+            isSelected={isSelected}
+          />
+        </div>
+
+        <div className="mt-3">
+          <OpportunityCardDescription
+            title={opportunity.title}
+            company={opportunity.company}
+            location={locationRaw || null}
+            salary={normalizedSalary || salaryRaw || null}
+            description={opportunity.description}
+            logoSrc={companyLogoSrc}
+            applyUrl={validApplyUrl}
+            open={descriptionOpen}
+            onOpenChange={setDescriptionOpen}
+            isMultiSelect={isMultiSelect}
+          />
+        </div>
+
+        <div className="mt-auto flex min-w-0 items-center gap-1.5 px-0.5 pt-2.5 text-[11px] whitespace-nowrap select-none">
+          {postedRaw ? (
+            <>
+              <LabelTooltip label={`Posted: ${postedRaw}`} side="top">
+                <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground/55">
+                  <AppIcon
+                    icon={Calendar}
+                    size="sm"
+                    className="text-muted-foreground/55"
+                  />
+                  <span className="whitespace-nowrap">{postedRaw}</span>
+                </span>
+              </LabelTooltip>
+              <span className="text-muted-foreground/50" aria-hidden>
+                ·
+              </span>
+            </>
+          ) : null}
+          <ReceivedMeta
+            date={opportunity.receivedAt}
+            className="text-muted-foreground/65 text-[11px] whitespace-nowrap"
+            iconClassName="text-muted-foreground/65"
+          />
+          {variant === "history" && dismissed ? (
+            <>
+              <span className="text-muted-foreground/50" aria-hidden>
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                {daysLeft}d left
+              </span>
+            </>
+          ) : null}
+        </div>
       </div>
 
-      {/* 5. Pinned bottom action bar — divider-less footer matching ActionDialogShell rhythm */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-0">
-            <div className="flex min-w-0 items-center gap-2">
-              {onToggleSelect ? (
-                <label
-                  className="relative m-0 inline-flex cursor-pointer items-center justify-center p-0 touch-manipulation before:absolute before:-inset-3 before:content-['']"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Checkbox
-                    checked={isSelected}
-                    onChange={() => onToggleSelect(opportunity.id)}
-                    className={isLastClicked ? "mp-select-checkbox-last-clicked" : undefined}
-                    aria-label={`Select ${opportunity.title}`}
-                  />
-                </label>
-              ) : null}
-
-              {variant === "history" && dismissed ? (
-                <span className="inline-flex items-center gap-1 px-1 text-[11px] text-muted-foreground">
-                  <Clock className="h-3 w-3" />
-                  {daysLeft}d left
-                </span>
-              ) : null}
-            </div>
+      {/* 3. Pinned divider-less bottom action bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2.5 pb-4">
+        <div className="flex min-w-0 items-center">
+          {onToggleSelect ? (
+            <label
+              className="relative m-0 inline-flex cursor-pointer items-center justify-center p-0 touch-manipulation before:absolute before:-inset-3 before:content-['']"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Checkbox
+                checked={isSelected}
+                onChange={() => onToggleSelect(opportunity.id)}
+                className={
+                  isLastClicked ? "mp-select-checkbox-last-clicked" : undefined
+                }
+                aria-label={`Select ${opportunity.title}`}
+              />
+            </label>
+          ) : null}
+        </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
               <OpportunityCardActions

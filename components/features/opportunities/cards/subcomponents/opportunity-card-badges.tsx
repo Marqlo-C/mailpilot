@@ -1,9 +1,7 @@
 "use client";
 
-import { Calendar, MapPin, Banknote } from "lucide-react";
+import { MapPin, Banknote } from "lucide-react";
 import { AppIcon } from "@/components/ui/app-icon";
-import { LabelTooltip } from "@/components/ui/tooltip";
-import { ReceivedMeta } from "@/components/ui/composites/received-meta";
 import { MetaChip } from "@/components/ui/tactile/meta-chip";
 import { cn } from "@/lib/utils";
 
@@ -12,8 +10,6 @@ export type OpportunityCardBadgesProps = {
   locationLabel: string;
   salaryRaw?: string | null;
   salaryLabel: string;
-  postedRaw?: string | null;
-  receivedAt: Date | string;
   isSelected?: boolean;
 };
 
@@ -22,8 +18,6 @@ export function OpportunityCardBadges({
   locationLabel,
   salaryRaw,
   salaryLabel,
-  postedRaw,
-  receivedAt,
   isSelected,
 }: OpportunityCardBadgesProps) {
   const hasSalary = Boolean(salaryRaw && !/^\$?\s*tbd\b/i.test(salaryRaw));
@@ -31,55 +25,32 @@ export function OpportunityCardBadges({
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 items-center justify-between gap-2 text-[11px] select-none",
+        "flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] select-none",
         isSelected && "opacity-55"
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <MetaChip
-          title={`Location: ${locationRaw || "Not specified"}`}
-          icon={<AppIcon icon={MapPin} size="sm" />}
-          iconSize="md"
-          value={locationLabel}
-          divider="rail"
-          truncateValue
-          selected={isSelected}
-          className="max-w-[200px] shrink sm:max-w-[240px]"
-          valueClassName="font-medium text-foreground/80"
-        />
-        <MetaChip
-          title={`Salary: ${salaryRaw || "Not specified"}`}
-          icon={<AppIcon icon={Banknote} size="sm" />}
-          iconSize="md"
-          value={salaryLabel}
-          divider="rail"
-          selected={isSelected}
-          tone={hasSalary ? "success" : "default"}
-          className="shrink-0"
-          valueClassName="font-semibold"
-        />
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap ml-auto">
-        {postedRaw ? (
-          <>
-            <LabelTooltip label={`Posted: ${postedRaw}`} side="top">
-              <span className="inline-flex items-center gap-1 text-muted-foreground/50">
-                <AppIcon icon={Calendar} size="sm" className="text-muted-foreground/50" />
-                <span className="whitespace-nowrap">{postedRaw}</span>
-              </span>
-            </LabelTooltip>
-            <span className="text-muted-foreground/60" aria-hidden>
-              ·
-            </span>
-          </>
-        ) : null}
-        <ReceivedMeta
-          date={receivedAt}
-          className="text-muted-foreground/70 text-[11px] whitespace-nowrap"
-          iconClassName="text-muted-foreground/70"
-        />
-      </div>
+      <MetaChip
+        title={`Location: ${locationRaw || "Not specified"}`}
+        icon={<AppIcon icon={MapPin} size="sm" />}
+        iconSize="sm"
+        value={locationLabel}
+        divider="rail"
+        truncateValue
+        selected={isSelected}
+        className="max-w-[180px] shrink sm:max-w-[200px]"
+        valueClassName="font-medium text-foreground/80"
+      />
+      <MetaChip
+        title={`Salary: ${salaryRaw || "Not specified"}`}
+        icon={<AppIcon icon={Banknote} size="sm" />}
+        iconSize="sm"
+        value={salaryLabel}
+        divider="rail"
+        selected={isSelected}
+        tone={hasSalary ? "success" : "default"}
+        className="shrink-0"
+        valueClassName="font-semibold"
+      />
     </div>
   );
 }
