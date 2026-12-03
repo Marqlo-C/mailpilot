@@ -110,26 +110,42 @@ export function clearBotWalledDomainsForTesting(): void {
 }
 
 /**
- * Global mutex for ScrapingAnt BYOK proxy requests.
+ * Global mutex for ScrapingAnt BYOK proxy requests (stored on globalThis so
+ * Next.js/Turbopack HMR or route-chunk splits never create duplicate mutexes).
  * ScrapingAnt enforces a strict concurrency limit of 1 on standard tiers;
  * serializing requests ensures parallel hydration workers never collide with HTTP 409.
  */
-let scrapingAntCooldownMs = 500;
-let scrapingAntMutex: Promise<unknown> = Promise.resolve();
+const globalForScrapingAnt = globalThis as unknown as {
+  __mailpilotScrapingAntState?: {
+    cooldownMs: number;
+    mutex: Promise<unknown>;
+  };
+};
+
+function getScrapingAntState(): { cooldownMs: number; mutex: Promise<unknown> } {
+  if (!globalForScrapingAnt.__mailpilotScrapingAntState) {
+    globalForScrapingAnt.__mailpilotScrapingAntState = {
+      cooldownMs: 500,
+      mutex: Promise.resolve(),
+    };
+  }
+  return globalForScrapingAnt.__mailpilotScrapingAntState;
+}
 
 async function withScrapingAntLock<T>(fn: () => Promise<T>): Promise<T> {
+  const state = getScrapingAntState();
   let release: () => void = () => {};
   const nextLock = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const currentLock = scrapingAntMutex;
-  scrapingAntMutex = nextLock;
+  const currentLock = state.mutex;
+  state.mutex = nextLock;
 
   try {
     await currentLock.catch(() => {});
     return await fn();
   } finally {
-    await new Promise((r) => setTimeout(r, scrapingAntCooldownMs));
+    await new Promise((r) => setTimeout(r, state.cooldownMs));
     release();
   }
 }
@@ -141,24 +157,31 @@ async function withScrapingAntLock<T>(fn: () => Promise<T>): Promise<T> {
 export async function fetchViaScrapingAnt(
   url: string,
   apiKey: string,
-  timeoutMs: number = 5000
+  timeoutMs: number = 6000,
+  opts?: { escalateOn423?: boolean; forceBrowser?: boolean }
 ): Promise<ScrapingAntResult> {
   if (!apiKey || !url) return { data: null };
 
   return withScrapingAntLock(async () => {
+    const state = getScrapingAntState();
     const displayUrl = formatShortUrl(url, 38);
     const maxAttempts = 3;
     const retryDelays = [500, 1000, 1500];
+    let useBrowser = opts?.forceBrowser === true;
+    const allow423Escalation = opts?.escalateOn423 !== false;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
+        const effectiveTimeoutMs = useBrowser
+          ? Math.max(timeoutMs, 10_000)
+          : timeoutMs;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
         const endpoint = new URL("https://api.scrapingant.com/v2/general");
         endpoint.searchParams.set("url", url);
         endpoint.searchParams.set("x-api-key", apiKey);
-        endpoint.searchParams.set("browser", "false");
+        endpoint.searchParams.set("browser", useBrowser ? "true" : "false");
 
         let res: Response;
         try {
@@ -172,9 +195,24 @@ export async function fetchViaScrapingAnt(
           clearTimeout(timer);
         }
 
-        if ((res.status === 409 || res.status === 423) && attempt < maxAttempts) {
+        if (res.status === 423 && !useBrowser) {
+          if (!allow423Escalation) {
+            return { data: null, status: 423 };
+          }
+          // HTTP 423 on ScrapingAnt = target site bot-detection block on browser=false.
+          // Escalate once to headless browser=true (10 credits) instead of retrying browser=false.
+          useBrowser = true;
+          console.warn(
+            formatLogLine(
+              `[scrapingant] HTTP 423 bot wall for ${displayUrl} — escalating to browser=true...`
+            )
+          );
+          continue;
+        }
+
+        if (res.status === 409 && attempt < maxAttempts) {
           const delayMs = retryDelays[attempt - 1] ?? 1500;
-          scrapingAntCooldownMs = Math.min(1500, delayMs + 500);
+          state.cooldownMs = Math.min(1500, delayMs + 500);
           console.warn(
             formatLogLine(
               `[scrapingant] HTTP ${res.status} lock for ${displayUrl}, retry in ${(delayMs / 1000).toFixed(1)}s (${attempt}/${maxAttempts})...`
@@ -191,7 +229,7 @@ export async function fetchViaScrapingAnt(
           return { data: null, status: res.status };
         }
 
-        scrapingAntCooldownMs = 500;
+        state.cooldownMs = 500;
 
         const html = await res.text();
 
@@ -319,8 +357,13 @@ export async function fetchViaScrapingAnt(
             err !== null &&
             "name" in err &&
             (err as { name?: string }).name === "AbortError");
+        if (isTimeout) {
+          // Only after a client abort, let ScrapingAnt's server-side slot finish releasing
+          // so the next queued job doesn't immediately hit HTTP 409.
+          state.cooldownMs = 2000;
+        }
         const errorMsg = isTimeout
-          ? `Timeout > ${timeoutMs}ms`
+          ? `Timeout > ${useBrowser ? Math.max(timeoutMs, 10_000) : timeoutMs}ms`
           : (err as Error)?.message || "Network Error";
         console.warn(formatLogLine(`[scrapingant] Error for ${displayUrl}: ${errorMsg}`));
         return { data: null, errorMsg };

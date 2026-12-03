@@ -28,7 +28,16 @@ type HostQueueState = {
   consecutiveHighWhileLowWaiting: number;
 };
 
-const hostQueues = new Map<string, HostQueueState>();
+const globalForOllamaScheduler = globalThis as unknown as {
+  __mailpilotOllamaHostQueues?: Map<string, HostQueueState>;
+};
+
+const hostQueues: Map<string, HostQueueState> =
+  globalForOllamaScheduler.__mailpilotOllamaHostQueues ??
+  (globalForOllamaScheduler.__mailpilotOllamaHostQueues = new Map<
+    string,
+    HostQueueState
+  >());
 
 /**
  * Clamps a user-configured concurrency limit into the supported [1, 4] range.

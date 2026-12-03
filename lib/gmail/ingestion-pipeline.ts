@@ -12,6 +12,7 @@ import {
   sanitizeCompanyName,
   extractCleanSnippet,
   sanitizeJobDescription,
+  isSynthesizedJobOverviewEcho,
 } from "@/lib/opportunities/context";
 import {
   getCompanyLogoUrl,
@@ -536,18 +537,46 @@ export async function persistClassifiedEmail(input: {
             ? existing.applyUrl.trim()
             : null;
 
+        const existingFallbackContext = {
+          roleTitle: existing.title,
+          company: existing.company,
+          location: existing.location,
+          salary: existing.salary,
+        };
+        const incomingFallbackContext = {
+          roleTitle: job.title || cleanTitle,
+          company: job.company || cleanCompany,
+          location: job.location,
+          salary: job.salary,
+        };
+        const mergedFallbackContext = {
+          roleTitle: cleanTitle,
+          company: cleanCompany,
+          location: job.location ?? existing.location,
+          salary: job.salary ?? existing.salary,
+        };
+
         const sanitizedExistingDescription = existing.description
-          ? sanitizeJobDescription(existing.description, 4000, {
-              roleTitle: cleanTitle,
-              company: cleanCompany,
-              location: job.location ?? existing.location,
-              salary: job.salary ?? existing.salary,
-            })
+          ? sanitizeJobDescription(existing.description, 4000, mergedFallbackContext)
           : null;
 
+        const existingHasRealDescription =
+          Boolean(existing.description?.trim()) &&
+          !isSynthesizedJobOverviewEcho(existing.description, existingFallbackContext) &&
+          !isSynthesizedJobOverviewEcho(existing.description, mergedFallbackContext);
+
+        const incomingHasRealDescription =
+          Boolean(job.description?.trim()) &&
+          !isSynthesizedJobOverviewEcho(job.description, incomingFallbackContext) &&
+          !isSynthesizedJobOverviewEcho(job.description, mergedFallbackContext);
+
+        // Preserve an already-scraped/parsed description on dedupe unless the
+        // incoming email carries a real parsed description — never replace it
+        // with a synthesized "Opportunity for..." fallback.
         const preferExistingDescription =
           Boolean(existing.description) &&
           (!job.description ||
+            (existingHasRealDescription && !incomingHasRealDescription) ||
             (isAlreadyApplied &&
               existing.description!.length > job.description.length));
 

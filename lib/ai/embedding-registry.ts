@@ -124,13 +124,70 @@ function mapJinaTaskType(taskType?: EmbeddingTaskType): string {
   }
 }
 
+interface OllamaBatchEmbeddingResponse {
+  embeddings?: number[][];
+  embedding?: number[];
+}
+
+const globalForOllamaEmbed = globalThis as unknown as {
+  __mailpilotOllamaEmbedLocks?: Map<string, Promise<void>>;
+};
+
+function getOllamaEmbedLocks(): Map<string, Promise<void>> {
+  if (!globalForOllamaEmbed.__mailpilotOllamaEmbedLocks) {
+    globalForOllamaEmbed.__mailpilotOllamaEmbedLocks = new Map();
+  }
+  return globalForOllamaEmbed.__mailpilotOllamaEmbedLocks;
+}
+
 /**
- * Generates embeddings via Local Ollama /api/embeddings endpoint.
+ * Serializes embedding batches per Ollama host (1 in-flight batch at a time)
+ * so concurrent deterministic digests do not slam Ollama with simultaneous
+ * embedding bursts while chat lanes are active.
+ */
+async function withOllamaEmbedLock<T>(
+  baseUrl: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const key = baseUrl.trim().replace(/\/+$/, "").toLowerCase();
+  const locks = getOllamaEmbedLocks();
+  const prev = locks.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const next = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const chained = prev.then(() => next);
+  locks.set(key, chained);
+
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (locks.get(key) === chained) {
+      locks.delete(key);
+    }
+  }
+}
+
+function isEmbedTimeoutError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (
+    error.name === "AbortError" ||
+    error.name === "TimeoutError" ||
+    /timeout|aborted/i.test(error.message)
+  );
+}
+
+/**
+ * Generates embeddings via Local Ollama batched `/api/embed` endpoint
+ * (serialized per host so concurrent sync digests do not contend with chat lanes).
  */
 export async function callOllamaEmbedding(
   texts: string[],
   config: EmbeddingDriverConfig
 ): Promise<number[][] | null> {
+  if (texts.length === 0) return [];
   const baseUrl = resolveOllamaBaseUrl(config.baseUrl);
 
   if (isOllamaCircuitTripped(baseUrl)) {
@@ -138,13 +195,16 @@ export async function callOllamaEmbedding(
   }
 
   const model = config.model || "nomic-embed-text";
-  const results: number[][] = [];
+  const cleanAuthToken = config.authToken?.trim();
 
-  for (const text of texts) {
+  return withOllamaEmbedLock(baseUrl, async () => {
+    if (isOllamaCircuitTripped(baseUrl)) {
+      return null;
+    }
+
     const { signal, clear } = createSafeTimeoutSignal(config.timeoutMs);
-    const cleanAuthToken = config.authToken?.trim();
     try {
-      const response = await fetch(`${baseUrl}/api/embeddings`, {
+      const response = await fetch(`${baseUrl}/api/embed`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -152,7 +212,7 @@ export async function callOllamaEmbedding(
             ? { Authorization: `Bearer ${cleanAuthToken}` }
             : {}),
         },
-        body: JSON.stringify({ model, prompt: text }),
+        body: JSON.stringify({ model, input: texts }),
         signal,
         cache: "no-store",
       });
@@ -162,28 +222,41 @@ export async function callOllamaEmbedding(
           console.warn(
             `[Ollama Embeddings] Model '${model}' not found on ${baseUrl}. Run 'ollama pull ${model}' on the host machine.`
           );
+          tripOllamaCircuit(baseUrl, `HTTP ${response.status}`);
+        } else if (response.status >= 500) {
+          // Transient 5xx under GPU contention: fall back to heuristic scoring
+          // without tripping the shared chat circuit breaker.
+          return null;
+        } else {
+          tripOllamaCircuit(baseUrl, `HTTP ${response.status}`);
         }
-        tripOllamaCircuit(baseUrl, `HTTP ${response.status}`);
         return null;
       }
 
-      const data = (await response.json()) as OllamaEmbeddingResponse;
-      if (!data.embedding || !Array.isArray(data.embedding)) {
-        tripOllamaCircuit(baseUrl, "Malformed Ollama embedding response");
-        return null;
+      const data = (await response.json()) as OllamaBatchEmbeddingResponse;
+      if (
+        Array.isArray(data.embeddings) &&
+        data.embeddings.length === texts.length
+      ) {
+        return data.embeddings;
+      }
+      if (texts.length === 1 && Array.isArray(data.embedding)) {
+        return [data.embedding];
       }
 
-      results.push(data.embedding);
+      return null;
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      tripOllamaCircuit(baseUrl, detail);
+      // Do not trip the shared LLM chat circuit breaker on an embedding timeout:
+      // vector scoring already falls back cleanly to heuristic scoring.
+      if (!isEmbedTimeoutError(error)) {
+        const detail = error instanceof Error ? error.message : String(error);
+        tripOllamaCircuit(baseUrl, detail);
+      }
       return null;
     } finally {
       clear();
     }
-  }
-
-  return results;
+  });
 }
 
 /**

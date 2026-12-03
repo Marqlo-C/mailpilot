@@ -182,7 +182,8 @@ async function readHtmlWithEarlyExit(
 export async function scrapeJobPostingJsonLd(
   rawUrl: string,
   accountRulesOrTimeout?: Partial<AccountRules> | number | null,
-  timeoutOrApiKey?: number | string | null
+  timeoutOrApiKey?: number | string | null,
+  scrapingAntOptions?: { escalateOn423?: boolean; forceBrowser?: boolean }
 ): Promise<ScrapedJobPostingResult> {
   const url = unwrapTrackingUrl(rawUrl);
 
@@ -203,7 +204,7 @@ export async function scrapeJobPostingJsonLd(
   }
 
   let accountRules: Partial<AccountRules> | null = null;
-  let timeoutMs = 5000;
+  let timeoutMs = 6000;
 
   if (typeof accountRulesOrTimeout === "number") {
     timeoutMs = accountRulesOrTimeout;
@@ -253,7 +254,12 @@ export async function scrapeJobPostingJsonLd(
       console.log(
         `  ├─ LinkParser: Fast-path via ScrapingAnt (Known Bot Wall: ${domain})`
       );
-      const antResult = await fetchViaScrapingAnt(url, scrapingAntApiKey);
+      const antResult = await fetchViaScrapingAnt(
+        url,
+        scrapingAntApiKey,
+        timeoutMs,
+        scrapingAntOptions
+      );
       if (antResult.data?.description) {
         return {
           data: { ...antResult.data, applyUrl: antResult.data.applyUrl ?? url },
@@ -261,7 +267,7 @@ export async function scrapeJobPostingJsonLd(
         };
       }
 
-      if (antResult.status === 409 || antResult.status === 423) {
+      if (antResult.status === 409) {
         recordScraperFailure({
           url,
           status: antResult.status,
@@ -274,10 +280,23 @@ export async function scrapeJobPostingJsonLd(
         };
       }
 
+      if (antResult.status === 423) {
+        recordScraperFailure({
+          url,
+          status: 423,
+          reason: "ScrapingAnt Bot Wall Detected (HTTP 423)",
+          timestamp: new Date().toISOString(),
+        });
+        return {
+          data: null,
+          telemetry: "Skipped (ScrapingAnt: Bot wall HTTP 423)",
+        };
+      }
+
       const isTimeout = Boolean(antResult.errorMsg?.includes("Timeout"));
       let failureReason = "Skipped (ScrapingAnt timeout or bot wall)";
       if (isTimeout) {
-        failureReason = "Skipped (Timeout > 5s - Likely offline)";
+        failureReason = `Skipped (Timeout > ${Math.round(timeoutMs / 1000)}s - Likely offline)`;
       } else if (antResult.status === 200) {
         failureReason = "Skipped (ScrapingAnt: No job spec on page)";
       }
@@ -494,7 +513,12 @@ export async function scrapeJobPostingJsonLd(
         `  ├─ LinkParser: Fallback via ScrapingAnt (BYOK Key) [HTTP ${res.status} Bot Wall]`
       );
 
-      const antResult = await fetchViaScrapingAnt(url, scrapingAntApiKey);
+      const antResult = await fetchViaScrapingAnt(
+        url,
+        scrapingAntApiKey,
+        timeoutMs,
+        scrapingAntOptions
+      );
       if (antResult.data?.description) {
         return {
           data: { ...antResult.data, applyUrl: antResult.data.applyUrl ?? url },
@@ -502,7 +526,7 @@ export async function scrapeJobPostingJsonLd(
         };
       }
 
-      if (antResult.status === 409 || antResult.status === 423) {
+      if (antResult.status === 409) {
         recordScraperFailure({
           url,
           status: antResult.status,
@@ -515,10 +539,23 @@ export async function scrapeJobPostingJsonLd(
         };
       }
 
+      if (antResult.status === 423) {
+        recordScraperFailure({
+          url,
+          status: 423,
+          reason: "ScrapingAnt Bot Wall Detected (HTTP 423)",
+          timestamp: new Date().toISOString(),
+        });
+        return {
+          data: null,
+          telemetry: "Skipped (ScrapingAnt: Bot wall HTTP 423)",
+        };
+      }
+
       const isTimeout = Boolean(antResult.errorMsg?.includes("Timeout"));
       let failureReason = "Skipped (ScrapingAnt timeout or bot wall)";
       if (isTimeout) {
-        failureReason = "Skipped (Timeout > 5s - Likely offline)";
+        failureReason = `Skipped (Timeout > ${Math.round(timeoutMs / 1000)}s - Likely offline)`;
       } else if (antResult.status === 200) {
         failureReason = "Skipped (ScrapingAnt: No job spec on page)";
       }

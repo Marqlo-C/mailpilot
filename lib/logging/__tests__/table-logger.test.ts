@@ -467,6 +467,41 @@ describe("Compact 66-Col ASCII Terminal Telemetry", () => {
       expect(calls.some((c) => typeof c === "string" && c.includes("Avg Pace : 2.8s / opportunity (5.6s / message)"))).toBe(true);
     });
 
+    it("renders dedicated parser count in Providers line", () => {
+      process.env.LOG_ASCII_TABLES = "1";
+      const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+      logSyncSummaryBanner({
+        total: 20,
+        durationMs: 40000,
+        ollamaCount: 15,
+        cloudCount: 1,
+        parserCount: 4,
+        createdCount: 8,
+        updatedCount: 6,
+        skippedCount: 15,
+        watermark: "2026-12-03T03:36:27.431Z",
+      });
+
+      const calls = consoleSpy.mock.calls.map((c) => c[0]);
+      expect(
+        calls.some(
+          (c) =>
+            typeof c === "string" &&
+            c.includes("Providers: 15 Ollama │ 1 Cloud BYOK │ 4 Dedicated Parsers")
+        )
+      ).toBe(true);
+      const bannerLines = calls
+        .map((c) => (typeof c === "string" ? c.trim() : ""))
+        .filter(
+          (c) =>
+            c.startsWith("┌") || c.startsWith("│") || c.startsWith("└")
+        );
+      for (const line of bannerLines) {
+        expect(line.length).toBe(100);
+      }
+    });
+
     it("emits single-line JSON in production mode", () => {
       process.env.LOG_ASCII_TABLES = "0";
       const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});

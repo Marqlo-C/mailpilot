@@ -37,6 +37,7 @@ import {
   DEFAULT_SYNC_MAX_MESSAGES,
 } from "./limits";
 import { processSyncMessage } from "./processor";
+import { Deferred423Queue } from "./deferred-423-queue";
 import { refreshScrapingAntUsageAfterSync } from "@/lib/scraping/scrapingant";
 
 export * from "./candidates";
@@ -66,6 +67,7 @@ export type OpportunitySyncResult = {
   durationMs?: number;
   ollamaCount?: number;
   cloudCount?: number;
+  parserCount?: number;
   createdCount?: number;
   updatedCount?: number;
   parsedCount?: number;
@@ -275,6 +277,7 @@ export async function runOpportunitySync(
     let opportunitiesUpserted = 0;
     let ollamaCount = 0;
     let cloudCount = 0;
+    let parserCount = 0;
     let createdCount = 0;
     let updatedCount = 0;
     let skippedCount = 0;
@@ -375,6 +378,8 @@ export async function runOpportunitySync(
       await progressFlushInFlight;
     };
 
+    const deferred423Queue = new Deferred423Queue();
+
     // Bounded concurrency pool: 3 for Cloud LLM; user-configured (1–4, default 1)
     // for local Ollama so power users can utilize parallel slots while yielding to interactive drafts.
     const concurrencyLimit =
@@ -401,6 +406,7 @@ export async function runOpportunitySync(
             candidateProfile,
             ollamaDownForSync,
             syncStartedAt: runStartedAt.getTime(),
+            deferred423Queue,
           });
 
           opportunitiesUpserted += processResult.opportunitiesUpserted;
@@ -419,6 +425,8 @@ export async function runOpportunitySync(
             ollamaCount++;
           } else if (processResult.tier === "CLOUD") {
             cloudCount++;
+          } else if (processResult.tier === "PARSER") {
+            parserCount++;
           }
         } catch (error) {
           syncLog.error(
@@ -446,6 +454,7 @@ export async function runOpportunitySync(
               durationMs: Date.now() - batchStartTime,
               ollamaCount,
               cloudCount,
+              parserCount,
               createdCount,
               updatedCount,
               skippedCount: (combinedCandidateIds.length - targetIds.length) + skippedCount,
@@ -469,6 +478,9 @@ export async function runOpportunitySync(
       await Promise.all(workers);
     }
 
+    const deferredHydrated = await deferred423Queue.waitUntilIdle();
+    parsedCount += deferredHydrated;
+
     const stoppedEarly = isCancelled && processedCount < targetIds.length;
 
     if (stoppedEarly) {
@@ -486,6 +498,7 @@ export async function runOpportunitySync(
             durationMs: Date.now() - runStartedAt.getTime(),
             ollamaCount,
             cloudCount,
+            parserCount,
             createdCount,
             updatedCount,
             skippedCount: (combinedCandidateIds.length - targetIds.length) + skippedCount,
@@ -517,6 +530,7 @@ export async function runOpportunitySync(
         durationMs: Date.now() - runStartedAt.getTime(),
         ollamaCount,
         cloudCount,
+        parserCount,
         createdCount,
         updatedCount,
         parsedCount,
@@ -532,6 +546,7 @@ export async function runOpportunitySync(
           durationMs: Date.now() - runStartedAt.getTime(),
           ollamaCount,
           cloudCount,
+          parserCount,
           createdCount,
           updatedCount,
           skippedCount: (combinedCandidateIds.length - targetIds.length) + skippedCount,
@@ -618,6 +633,7 @@ export async function runOpportunitySync(
       durationMs: Date.now() - batchStartTime,
       ollamaCount,
       cloudCount,
+      parserCount,
       createdCount,
       updatedCount,
       parsedCount,

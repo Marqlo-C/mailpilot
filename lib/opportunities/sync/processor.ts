@@ -23,6 +23,19 @@ import {
   recoverJobLeadsCompany,
 } from "./jobleads";
 import {
+  isGlassdoorEmail,
+  parseGlassdoorDigest,
+} from "./glassdoor";
+import {
+  isLinkedInEmail,
+  parseLinkedInDigest,
+} from "./linkedin";
+import {
+  isIndeedEmail,
+  parseIndeedDigest,
+} from "./indeed";
+import type { Deferred423Queue } from "./deferred-423-queue";
+import {
   extractSalaryFromText,
   normalizeSalaryDisplay,
   parseSalaryMax,
@@ -39,6 +52,7 @@ import {
   buildSynthesizedJobOverview,
   extractCleanSnippet,
   isQualificationsOnlyDescription,
+  isSynthesizedJobOverviewEcho,
   isUnspecifiedPostedAt,
   normalizePostedAt,
   relativeTimeToIso,
@@ -109,6 +123,7 @@ export type ProcessSyncMessageInput = {
   candidateProfile: CandidateProfileSummary | null;
   ollamaDownForSync: boolean;
   syncStartedAt?: number;
+  deferred423Queue?: Deferred423Queue;
 };
 
 export type ProcessSyncMessageResult = {
@@ -116,7 +131,7 @@ export type ProcessSyncMessageResult = {
   updatedCount: number;
   skippedCount: number;
   opportunitiesUpserted: number;
-  tier: "OLLAMA" | "CLOUD" | "NONE";
+  tier: "OLLAMA" | "CLOUD" | "PARSER" | "NONE";
   ollamaDownForSync: boolean;
   usedScrapingAnt?: boolean;
   parsedCount?: number;
@@ -134,6 +149,7 @@ export async function processSyncMessage(
     rules,
     candidateProfile,
     syncStartedAt,
+    deferred423Queue,
   } = params;
 
   const effectiveSyncStartedAt = syncStartedAt ?? Date.now();
@@ -202,8 +218,12 @@ export async function processSyncMessage(
   const from = getHeader(headers, "From");
   const sender = from ? parseFromHeader(from) : null;
   const isJobLeads = isJobLeadsEmail(sender?.email, sender?.name, from);
-  const fullRawBody = extractMessageBody(message.payload, isJobLeads);
-  const rawHtml = isJobLeads ? extractMessageHtml(message.payload) : null;
+  const isGlassdoor = isGlassdoorEmail(sender?.email, sender?.name, from);
+  const isLinkedIn = isLinkedInEmail(sender?.email, sender?.name, from);
+  const isIndeed = isIndeedEmail(sender?.email, sender?.name, from);
+  const needsRawHtml = isJobLeads || isGlassdoor || isLinkedIn || isIndeed;
+  const fullRawBody = extractMessageBody(message.payload, needsRawHtml);
+  const rawHtml = needsRawHtml ? extractMessageHtml(message.payload) : null;
   const cleanedText = cleanEmailPayload(
     (rawHtml || fullRawBody).trim().length > 0
       ? (rawHtml || fullRawBody)
@@ -253,7 +273,8 @@ export async function processSyncMessage(
   let classification: JobClassification | null = null;
   let classificationOutcome: ClassifyEmailOutcome | null = null;
 
-  // Direct Deterministic Parser for JobLeads: bypass LLM completely to prevent aggregator hallucinations
+  // Direct Deterministic Parsers (JobLeads / Glassdoor / LinkedIn / Indeed): bypass LLM
+  // when the email matches a structured digest schema; return null to fall back to the LLM otherwise.
   if (isJobLeads && rawHtml) {
     const jobleadsResult = parseJobLeadsDigest(rawHtml, {
       subject,
@@ -263,6 +284,26 @@ export async function processSyncMessage(
     });
     if (jobleadsResult && jobleadsResult.jobs.length > 0) {
       classification = jobleadsResult;
+    }
+  } else if (isGlassdoor && rawHtml) {
+    const glassdoorResult = parseGlassdoorDigest(rawHtml, {
+      subject,
+      receivedAt: message.internalDate
+        ? new Date(Number(message.internalDate))
+        : new Date(),
+    });
+    if (glassdoorResult && glassdoorResult.jobs.length > 0) {
+      classification = glassdoorResult;
+    }
+  } else if (isLinkedIn && rawHtml) {
+    const linkedInResult = parseLinkedInDigest(rawHtml);
+    if (linkedInResult && linkedInResult.jobs.length > 0) {
+      classification = linkedInResult;
+    }
+  } else if (isIndeed && rawHtml) {
+    const indeedResult = parseIndeedDigest(rawHtml);
+    if (indeedResult && indeedResult.jobs.length > 0) {
+      classification = indeedResult;
     }
   }
 
@@ -336,13 +377,16 @@ export async function processSyncMessage(
             : "Tier 2: CLOUD_BYOK   -> DISABLED (allowCloudFallback=false)",
         ];
 
-  let tier: "OLLAMA" | "CLOUD" | "NONE" = "NONE";
+  let tier: "OLLAMA" | "CLOUD" | "PARSER" | "NONE" = "NONE";
   if (classification?.sourceTier === "TIER 1 (OLLAMA)") {
     tier = "OLLAMA";
   } else if (classification?.sourceTier === "TIER 2 (CLOUD)") {
     tier = "CLOUD";
-  } else if (classification?.classificationMethod === "HEURISTIC") {
-    tier = "NONE";
+  } else if (
+    classification?.classificationMethod === "HEURISTIC" ||
+    routingLines.some((r) => /Tier 3:\s*[A-Z0-9_]+_PARSER/i.test(r))
+  ) {
+    tier = "PARSER";
   } else if (classification) {
     tier = llmProvider === "LOCAL_OLLAMA" ? "OLLAMA" : "CLOUD";
   }
@@ -610,6 +654,7 @@ export async function processSyncMessage(
   );
 
   const enrichedUrls = new Set<string>();
+  const deferred423Jobs: typeof thinJobs = [];
   let usedScrapingAnt = false;
   let parsedCount = 0;
 
@@ -624,8 +669,13 @@ export async function processSyncMessage(
       uniqueThinJobs.push(job);
     }
 
+    const defer423ToTail = Boolean(deferred423Queue) || uniqueThinJobs.length > 1;
+
     // 2. Per-domain rate limit tracking: space requests to the exact same domain by 250ms
-    async function enrichJob(job: (typeof thinJobs)[number]) {
+    async function enrichJob(
+      job: (typeof thinJobs)[number],
+      scrapingAntOpts?: { escalateOn423?: boolean; forceBrowser?: boolean }
+    ) {
       let domain = "default";
       try {
         domain = new URL(job.applyUrl!).hostname.toLowerCase();
@@ -642,10 +692,24 @@ export async function processSyncMessage(
       try {
         const { data: enriched, telemetry } = await scrapeJobPostingJsonLd(
           job.applyUrl!,
-          rules
+          rules,
+          undefined,
+          scrapingAntOpts
         );
         if (telemetry.includes("ScrapingAnt")) {
           usedScrapingAnt = true;
+        }
+
+        // Pass 1: defer HTTP 423 bot-wall hits so all fast 1-credit jobs finish
+        // cleanly before any headless browser=true escalation runs at the tail.
+        if (
+          !enriched &&
+          scrapingAntOpts?.escalateOn423 === false &&
+          !scrapingAntOpts.forceBrowser &&
+          telemetry.includes("423")
+        ) {
+          deferred423Jobs.push(job);
+          return;
         }
 
         if (enriched) {
@@ -682,7 +746,14 @@ export async function processSyncMessage(
               salary: job.salary,
             };
             const scrubbed = sanitizeJobDescription(enriched.description, 4000, fallbackContext);
-            job.description = scrubbed || buildSynthesizedJobOverview(fallbackContext);
+            const scrubbedIsSynthesized =
+              !scrubbed || isSynthesizedJobOverviewEcho(scrubbed, fallbackContext);
+            const existingIsReal =
+              Boolean(job.description?.trim()) &&
+              !isSynthesizedJobOverviewEcho(job.description, fallbackContext);
+            if (!scrubbedIsSynthesized || !existingIsReal) {
+              job.description = scrubbed || buildSynthesizedJobOverview(fallbackContext);
+            }
           }
           if (enriched.applyUrl && /^https?:\/\//i.test(enriched.applyUrl)) {
             job.applyUrl = enriched.applyUrl;
@@ -803,7 +874,9 @@ export async function processSyncMessage(
         ).slice(0, 28);
 
         let outcome = telemetry;
-        if (outcome.includes("409") || outcome.includes("423") || outcome.includes("concurrency") || outcome.includes("Concurrency")) {
+        if (outcome.includes("423") || outcome.includes("Bot wall")) {
+          outcome = "Skipped (ScrapingAnt: Bot Wall Detected)";
+        } else if (outcome.includes("409") || outcome.includes("concurrency") || outcome.includes("Concurrency")) {
           outcome = "Skipped (ScrapingAnt: Concurrency Limit)";
         } else if (outcome.includes("ScrapingAnt (BYOK Key)")) {
           const chars = Math.min(enriched?.description?.length ?? 0, 4000);
@@ -848,10 +921,11 @@ export async function processSyncMessage(
       }
     }
 
-    // 3. Run bounded concurrency pool (up to 3 concurrent requests)
+    // 3. Pass 1: Run bounded concurrency pool (deferring 423 bot walls to tail on multi-job digests)
+    const pass1Opts = defer423ToTail ? { escalateOn423: false } : undefined;
     const executing = new Set<Promise<void>>();
     for (const job of uniqueThinJobs) {
-      const p: Promise<void> = enrichJob(job).finally(() => {
+      const p: Promise<void> = enrichJob(job, pass1Opts).finally(() => {
         executing.delete(p);
       });
       executing.add(p);
@@ -860,6 +934,14 @@ export async function processSyncMessage(
       }
     }
     await Promise.all(executing);
+
+    // 4. Pass 2: If no batch-level queue was provided (single-email reprocess),
+    // drain deferred 423 jobs sequentially right here at the tail of this email.
+    if (!deferred423Queue) {
+      for (const job of deferred423Jobs) {
+        await enrichJob(job, { forceBrowser: true, escalateOn423: false });
+      }
+    }
   }
 
   const dedupeResult = await persistSyncOpportunity({
@@ -881,6 +963,24 @@ export async function processSyncMessage(
     total,
     syncStartedAt: effectiveSyncStartedAt,
   });
+
+  // Hand off 423-deferred jobs to the cross-email background drainer AFTER rows are
+  // persisted so this worker immediately moves on to the next email while browser=true
+  // calls weave cleanly between remaining emails with adaptive spacing.
+  if (deferred423Queue && deferred423Jobs.length > 0) {
+    for (const job of deferred423Jobs) {
+      if (!job.applyUrl) continue;
+      deferred423Queue.enqueue({
+        accountId,
+        applyUrl: job.applyUrl,
+        company: job.company,
+        title: job.title,
+        location: job.location,
+        salary: job.salary,
+        rules,
+      });
+    }
+  }
 
   return {
     createdCount: dedupeResult.createdCount,

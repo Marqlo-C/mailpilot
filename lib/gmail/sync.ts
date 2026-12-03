@@ -20,6 +20,9 @@ import {
   type LlmProvider,
 } from "@/lib/ai";
 import { isJobLeadsEmail, parseJobLeadsDigest } from "@/lib/opportunities/sync/jobleads";
+import { isGlassdoorEmail, parseGlassdoorDigest } from "@/lib/opportunities/sync/glassdoor";
+import { isLinkedInEmail, parseLinkedInDigest } from "@/lib/opportunities/sync/linkedin";
+import { isIndeedEmail, parseIndeedDigest } from "@/lib/opportunities/sync/indeed";
 import {
   ensurePersistentProfileForAccount,
   mergeRulesWithPermanentSettings,
@@ -315,8 +318,12 @@ async function processMessage(
 
   const sender = from ? parseFromHeader(from) : null;
   const isJobLeads = isJobLeadsEmail(sender?.email, sender?.name, from);
-  const fullRawBody = extractMessageBody(message.data.payload, isJobLeads);
-  const rawHtml = isJobLeads ? extractMessageHtml(message.data.payload) : null;
+  const isGlassdoor = isGlassdoorEmail(sender?.email, sender?.name, from);
+  const isLinkedIn = isLinkedInEmail(sender?.email, sender?.name, from);
+  const isIndeed = isIndeedEmail(sender?.email, sender?.name, from);
+  const needsRawHtml = isJobLeads || isGlassdoor || isLinkedIn || isIndeed;
+  const fullRawBody = extractMessageBody(message.data.payload, needsRawHtml);
+  const rawHtml = needsRawHtml ? extractMessageHtml(message.data.payload) : null;
   const cleanedText = cleanEmailPayload(
     (rawHtml || fullRawBody).trim().length > 0
       ? (rawHtml || fullRawBody)
@@ -353,12 +360,22 @@ async function processMessage(
   let classification: JobClassification | null = null;
   let classificationOutcome: ClassifyEmailOutcome | null = null;
 
-  // Direct Deterministic Parser for JobLeads: bypass LLM completely to prevent aggregator hallucinations
+  // Direct Deterministic Parsers (JobLeads / Glassdoor / LinkedIn / Indeed): bypass LLM
+  // when the email matches a structured digest schema; return null to fall back to the LLM otherwise.
   if (isJobLeads && rawHtml) {
     classification = parseJobLeadsDigest(rawHtml, {
       subject,
       receivedAt: messageDate,
     });
+  } else if (isGlassdoor && rawHtml) {
+    classification = parseGlassdoorDigest(rawHtml, {
+      subject,
+      receivedAt: messageDate,
+    });
+  } else if (isLinkedIn && rawHtml) {
+    classification = parseLinkedInDigest(rawHtml);
+  } else if (isIndeed && rawHtml) {
+    classification = parseIndeedDigest(rawHtml);
   }
 
   if (!classification) {

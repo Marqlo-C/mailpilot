@@ -371,6 +371,7 @@ type ActiveBatchTracker = {
   seenIndices: Set<number>;
   ollamaCount: number;
   cloudCount: number;
+  parserCount: number;
   createdCount: number;
   updatedCount: number;
   skippedCount: number;
@@ -391,6 +392,7 @@ export function initSyncBatchTelemetry(options?: {
     seenIndices: new Set<number>(),
     ollamaCount: 0,
     cloudCount: 0,
+    parserCount: 0,
     createdCount: 0,
     updatedCount: 0,
     skippedCount: 0,
@@ -419,6 +421,7 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
       seenIndices: new Set<number>(),
       ollamaCount: 0,
       cloudCount: 0,
+      parserCount: 0,
       createdCount: 0,
       updatedCount: 0,
       skippedCount: 0,
@@ -437,6 +440,8 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
     tracker.cloudCount += 1;
   } else if (entry.routing.some((r) => r.includes("Tier 1: LOCAL_OLLAMA"))) {
     tracker.ollamaCount += 1;
+  } else if (entry.routing.some((r) => /Tier 3:\s*[A-Z0-9_]+_PARSER/i.test(r))) {
+    tracker.parserCount += 1;
   }
 
   if (!entry.isJob) {
@@ -480,6 +485,7 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
         durationMs,
         ollamaCount: tracker.ollamaCount,
         cloudCount: tracker.cloudCount,
+        parserCount: tracker.parserCount,
         createdCount: tracker.createdCount,
         updatedCount: tracker.updatedCount,
         skippedCount: tracker.skippedCount,
@@ -615,6 +621,7 @@ export type SyncSummaryStats = {
   durationMs: number;
   ollamaCount: number;
   cloudCount: number;
+  parserCount?: number;
   createdCount: number;
   updatedCount: number;
   skippedCount: number;
@@ -664,6 +671,9 @@ export function logSyncSummaryBanner(stats: SyncSummaryStats): void {
     return;
   }
 
+  const parserCount = stats.parserCount ?? 0;
+  const parserLabel = parserCount === 1 ? "Dedicated Parser" : "Dedicated Parsers";
+
   console.log(`\n┌${"─".repeat(98)}┐`);
   console.log(
     `│ ${`[SYNC COMPLETE] ${stats.total} Messages Processed in ${durationSec}s`.padEnd(96)} │`
@@ -675,7 +685,7 @@ export function logSyncSummaryBanner(stats: SyncSummaryStats): void {
     `│ ${`Avg Pace : ${avgPerOppSec}s / opportunity (${avgPerMsgSec}s / message)`.padEnd(96)} │`
   );
   console.log(
-    `│ ${`Providers: ${stats.ollamaCount} Ollama │ ${stats.cloudCount} Cloud BYOK`.padEnd(96)} │`
+    `│ ${`Providers: ${stats.ollamaCount} Ollama │ ${stats.cloudCount} Cloud BYOK │ ${parserCount} ${parserLabel}`.padEnd(96)} │`
   );
   console.log(
     `│ ${`Database : ${stats.createdCount} Created │ ${stats.updatedCount} Updated │ ${stats.skippedCount} Skipped`.padEnd(96)} │`

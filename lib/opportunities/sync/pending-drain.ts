@@ -27,6 +27,7 @@ import {
   DEFAULT_PENDING_AI_DRAIN,
 } from "./limits";
 import { processSyncMessage } from "./processor";
+import { Deferred423Queue } from "./deferred-423-queue";
 
 function normalizeProvider(value: string | null | undefined): LlmProvider {
   return value === "LOCAL_OLLAMA" ? "LOCAL_OLLAMA" : "OPENROUTER";
@@ -240,6 +241,8 @@ export async function runPendingAiQueueDrain(
       await progressFlushInFlight;
     };
 
+    const deferred423Queue = new Deferred423Queue();
+
     const concurrencyLimit =
       llmProvider === "LOCAL_OLLAMA"
         ? clampOllamaConcurrency(rules.ollamaConcurrency)
@@ -263,6 +266,7 @@ export async function runPendingAiQueueDrain(
             candidateProfile,
             ollamaDownForSync,
             syncStartedAt: drainStartedAt,
+            deferred423Queue,
           });
           opportunitiesUpserted += processResult.opportunitiesUpserted;
           createdCount += processResult.createdCount;
@@ -287,6 +291,7 @@ export async function runPendingAiQueueDrain(
     const activeAccount = account;
     const workerCount = Math.min(concurrencyLimit, targetIds.length);
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    await deferred423Queue.waitUntilIdle();
 
     await prisma.account.update({
       where: { id: accountId },

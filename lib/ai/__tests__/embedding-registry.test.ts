@@ -30,9 +30,9 @@ describe("Embedding Registry & Multi-Provider Drivers", () => {
   });
 
   describe("Ollama Driver", () => {
-    it("calls /api/embeddings for a single string", async () => {
+    it("calls batched /api/embed for a single string", async () => {
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-        new Response(JSON.stringify({ embedding: [0.1, 0.2, 0.3] }), {
+        new Response(JSON.stringify({ embeddings: [[0.1, 0.2, 0.3]] }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         })
@@ -47,28 +47,28 @@ describe("Embedding Registry & Multi-Provider Drivers", () => {
       expect(result).toEqual([[0.1, 0.2, 0.3]]);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       const [url, options] = fetchSpy.mock.calls[0];
-      expect(url).toBe("http://localhost:11434/api/embeddings");
+      expect(url).toBe("http://localhost:11434/api/embed");
       expect(JSON.parse(options?.body as string)).toEqual({
         model: "nomic-embed-text",
-        prompt: "test prompt",
+        input: ["test prompt"],
       });
     });
 
-    it("handles batch arrays by calling /api/embeddings for each item", async () => {
-      const fetchSpy = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValueOnce(
-          new Response(JSON.stringify({ embedding: [0.1, 0.2] }), {
+    it("batches multiple texts into a single /api/embed call", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            embeddings: [
+              [0.1, 0.2],
+              [0.3, 0.4],
+            ],
+          }),
+          {
             status: 200,
             headers: { "Content-Type": "application/json" },
-          })
+          }
         )
-        .mockResolvedValueOnce(
-          new Response(JSON.stringify({ embedding: [0.3, 0.4] }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          })
-        );
+      );
 
       const result = await callOllamaEmbedding(["first", "second"], {
         provider: "local_ollama",
@@ -80,7 +80,22 @@ describe("Embedding Registry & Multi-Provider Drivers", () => {
         [0.1, 0.2],
         [0.3, 0.4],
       ]);
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not trip the shared chat circuit breaker on an embedding timeout", async () => {
+      const abortErr = new Error("The operation was aborted");
+      abortErr.name = "AbortError";
+      vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(abortErr);
+
+      const result = await callOllamaEmbedding(["prompt"], {
+        provider: "local_ollama",
+        model: "nomic-embed-text",
+        baseUrl: "http://localhost:11434",
+      });
+
+      expect(result).toBeNull();
+      expect(isOllamaCircuitTripped("http://localhost:11434")).toBe(false);
     });
 
     it("trips circuit breaker and returns null on network failure", async () => {
