@@ -333,5 +333,59 @@ describe("Local Ollama Circuit Breaker & Offline Handling", () => {
       expect(attempt1Body.format).toBe("json");
       expect(attempt2Body.format).toBeUndefined();
     });
+
+    it("reuses the 20s /api/tags health cache across consecutive callOllamaJson calls", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        // 1. First call probes /api/tags
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ models: [{ name: "llama3.1:8b" }] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        )
+        // 2. First call /api/chat
+        .mockResolvedValueOnce(
+          new Response(
+            `${JSON.stringify({
+              message: { content: '{"is_job_related":false}' },
+              done: true,
+              done_reason: "stop",
+            })}\n`,
+            { status: 200, headers: { "Content-Type": "application/x-ndjson" } }
+          )
+        )
+        // 3. Second call skips /api/tags and hits /api/chat directly
+        .mockResolvedValueOnce(
+          new Response(
+            `${JSON.stringify({
+              message: { content: '{"is_job_related":false}' },
+              done: true,
+              done_reason: "stop",
+            })}\n`,
+            { status: 200, headers: { "Content-Type": "application/x-ndjson" } }
+          )
+        );
+
+      const first = await callOllamaJson(
+        "http://localhost:11434",
+        "Classify",
+        "Email 1",
+        "llama3.1:8b"
+      );
+      const second = await callOllamaJson(
+        "http://localhost:11434",
+        "Classify",
+        "Email 2",
+        "llama3.1:8b"
+      );
+
+      expect(first).toEqual({ is_job_related: false });
+      expect(second).toEqual({ is_job_related: false });
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      expect(fetchSpy.mock.calls[0]?.[0]).toBe("http://localhost:11434/api/tags");
+      expect(fetchSpy.mock.calls[1]?.[0]).toBe("http://localhost:11434/api/chat");
+      expect(fetchSpy.mock.calls[2]?.[0]).toBe("http://localhost:11434/api/chat");
+    });
   });
 });

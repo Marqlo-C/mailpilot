@@ -1,6 +1,5 @@
 import type { gmail_v1 } from "googleapis";
 
-import { prisma } from "@/lib/core/prisma";
 import { logCompactSyncCard } from "@/lib/logging";
 import {
   persistClassifiedEmail,
@@ -59,22 +58,6 @@ export async function persistSyncOpportunity(
   } = params;
 
   const firstJob = classification.jobs?.[0];
-  const isDirectEmail =
-    firstJob?.applicationType === "DIRECT_EMAIL" ||
-    classification.email_category === "DIRECT_RECRUITER" ||
-    Boolean(
-      firstJob?.recipientEmail &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(firstJob.recipientEmail)
-    );
-
-  const resolvedRecipientEmail =
-    firstJob?.recipientEmail ||
-    (classification.email_category === "DIRECT_RECRUITER" && sender?.email
-      ? sender.email
-      : null);
-
-  const resolvedRecipientName =
-    firstJob?.recipientName || sender?.name || null;
 
   const result = await persistClassifiedEmail({
     gmail,
@@ -90,37 +73,6 @@ export async function persistSyncOpportunity(
     rules,
     classificationMethod,
   });
-
-  const emailMessageId = result.emailMessageId;
-
-  const targetCompany =
-    firstJob?.company || classification.company_name || "";
-  const targetTitle =
-    firstJob?.title || classification.role_title || "";
-
-  if (isDirectEmail && targetCompany && targetCompany.toLowerCase() !== "unknown company") {
-    await prisma.jobOpportunity.updateMany({
-      where: {
-        accountId: account.id,
-        company: { equals: targetCompany, mode: "insensitive" },
-        ...(targetTitle
-          ? { title: { equals: targetTitle, mode: "insensitive" } }
-          : {}),
-      },
-      data: {
-        ...(emailMessageId
-          ? { emailMessageId }
-          : {}),
-        ...(resolvedRecipientEmail
-          ? {
-              recipientEmail: resolvedRecipientEmail,
-              recipientName: resolvedRecipientName,
-              applicationType: "DIRECT_EMAIL",
-            }
-          : {}),
-      },
-    });
-  }
 
   const opportunitiesUpserted =
     result.opportunitiesUpserted + (result.applicationTouched ? 1 : 0);

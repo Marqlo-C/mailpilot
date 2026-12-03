@@ -48,6 +48,7 @@ export async function runPendingAiQueueDrain(
   options?: { syncStartedAt?: number }
 ): Promise<PendingAiDrainResult> {
   const drainStartedAt = options?.syncStartedAt ?? Date.now();
+  let didFinalizeSyncState = false;
   initSyncBatchTelemetry({ startTime: drainStartedAt });
   try {
     const account = await prisma.account.findUnique({
@@ -106,6 +107,7 @@ export async function runPendingAiQueueDrain(
           lastSyncPendingProcessed: null,
         },
       });
+      didFinalizeSyncState = true;
 
       try {
         const settings = await prisma.accountSettings.findUnique({
@@ -181,6 +183,63 @@ export async function runPendingAiQueueDrain(
     let completedCount = 0;
     let isCancelled = false;
 
+    const PROGRESS_THROTTLE_MS = 1_500;
+    let lastProgressFlushAt = 0;
+    let progressFlushInFlight: Promise<void> | null = null;
+
+    const flushDrainProgress = async (force = false): Promise<void> => {
+      const now = Date.now();
+      if (!force && (progressFlushInFlight || now - lastProgressFlushAt < PROGRESS_THROTTLE_MS)) {
+        return;
+      }
+      if (progressFlushInFlight) {
+        await progressFlushInFlight;
+        if (!force && Date.now() - lastProgressFlushAt < PROGRESS_THROTTLE_MS) {
+          return;
+        }
+      }
+      const runFlush = async () => {
+        lastProgressFlushAt = Date.now();
+        try {
+          const updatedState = await prisma.account.update({
+            where: { id: accountId },
+            data: {
+              syncHeartbeatAt: new Date(),
+              lastSyncProcessed: completedCount,
+              lastSyncPendingProcessed: completedCount,
+            },
+            select: { isSyncing: true, syncError: true },
+          });
+          if (!updatedState.isSyncing) {
+            if (updatedState.syncError?.includes("Auto-reset")) {
+              await prisma.account.update({
+                where: { id: accountId },
+                data: {
+                  isSyncing: true,
+                  syncError: null,
+                  syncHeartbeatAt: new Date(),
+                },
+              });
+            } else {
+              isCancelled = true;
+              logStory(
+                syncLog,
+                "Ace queue drain cancelled early.",
+                { "reviewed so far": `${completedCount} / ${targetIds.length}` },
+                "warn"
+              );
+            }
+          }
+        } catch {
+          // Non-fatal progress update
+        } finally {
+          progressFlushInFlight = null;
+        }
+      };
+      progressFlushInFlight = runFlush();
+      await progressFlushInFlight;
+    };
+
     const concurrencyLimit =
       llmProvider === "LOCAL_OLLAMA"
         ? clampOllamaConcurrency(rules.ollamaConcurrency)
@@ -192,32 +251,6 @@ export async function runPendingAiQueueDrain(
         if (currentIndex >= targetIds.length) break;
 
         const messageId = targetIds[currentIndex];
-
-        const currentState = await prisma.account.findUnique({
-          where: { id: accountId },
-          select: { isSyncing: true, syncError: true },
-        });
-        if (!currentState?.isSyncing) {
-          if (currentState?.syncError?.includes("Auto-reset")) {
-            await prisma.account.update({
-              where: { id: accountId },
-              data: {
-                isSyncing: true,
-                syncError: null,
-                syncHeartbeatAt: new Date(),
-              },
-            });
-          } else {
-            isCancelled = true;
-            logStory(
-              syncLog,
-              "Ace queue drain cancelled early.",
-              { "reviewed so far": `${completedCount} / ${targetIds.length}` },
-              "warn"
-            );
-            break;
-          }
-        }
 
         try {
           const processResult = await processSyncMessage({
@@ -246,18 +279,8 @@ export async function runPendingAiQueueDrain(
         }
 
         completedCount++;
-        await prisma.account.update({
-          where: { id: accountId },
-          data: {
-            syncHeartbeatAt: new Date(),
-            lastSyncProcessed: completedCount,
-            lastSyncPendingProcessed: completedCount,
-          },
-        });
-
-        if (nextIndex < targetIds.length && !isCancelled) {
-          await sleep(350);
-        }
+        await flushDrainProgress(completedCount >= targetIds.length);
+        if (isCancelled) break;
       }
     }
 
@@ -277,6 +300,7 @@ export async function runPendingAiQueueDrain(
         lastSyncPendingProcessed: null,
       },
     });
+    didFinalizeSyncState = true;
 
     try {
       const settings = await prisma.accountSettings.findUnique({
@@ -322,19 +346,21 @@ export async function runPendingAiQueueDrain(
     }
     throw error;
   } finally {
-    try {
-      await prisma.account.update({
-        where: { id: accountId },
-        data: {
-          isSyncing: false,
-          syncKind: null,
-          syncTotal: null,
-          syncPendingTotal: null,
-          lastSyncPendingProcessed: null,
-        },
-      });
-    } catch {
-      // Non-fatal finalize
+    if (!didFinalizeSyncState) {
+      try {
+        await prisma.account.update({
+          where: { id: accountId },
+          data: {
+            isSyncing: false,
+            syncKind: null,
+            syncTotal: null,
+            syncPendingTotal: null,
+            lastSyncPendingProcessed: null,
+          },
+        });
+      } catch {
+        // Non-fatal finalize
+      }
     }
   }
 }

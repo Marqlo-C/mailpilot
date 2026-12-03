@@ -23,6 +23,7 @@ interface CircuitBreakerEntry {
 
 export const CIRCUIT_BREAKER_TTL_MS = 60_000;
 export const DEV_CIRCUIT_BREAKER_TTL_MS = 5_000;
+export const OLLAMA_HEALTH_CACHE_TTL_MS = 20_000;
 
 /**
  * Returns the effective circuit breaker TTL.
@@ -35,6 +36,7 @@ export function getCircuitBreakerTtlMs(): number {
 }
 
 const trippedCircuits = new Map<string, CircuitBreakerEntry>();
+const healthyHosts = new Map<string, number>();
 
 /**
  * Checks whether the circuit breaker is currently open for a given Ollama endpoint.
@@ -61,6 +63,7 @@ export function tripOllamaCircuit(
   customTtlMs?: number
 ): void {
   const key = normalizeOllamaBaseUrl(baseUrl);
+  healthyHosts.delete(key);
   trippedCircuits.set(key, {
     trippedAt: Date.now(),
     reason,
@@ -73,9 +76,12 @@ export function tripOllamaCircuit(
  */
 export function resetOllamaCircuit(baseUrl?: string): void {
   if (baseUrl) {
-    trippedCircuits.delete(normalizeOllamaBaseUrl(baseUrl));
+    const key = normalizeOllamaBaseUrl(baseUrl);
+    trippedCircuits.delete(key);
+    healthyHosts.delete(key);
   } else {
     trippedCircuits.clear();
+    healthyHosts.clear();
   }
 }
 
@@ -212,7 +218,11 @@ export function isSameRegisteredOllamaUrl(
 export async function probeOllamaTags(
   baseUrl: string,
   timeoutMs: number = 5000,
-  opts?: { skipCircuitBreaker?: boolean; authToken?: string | null }
+  opts?: {
+    skipCircuitBreaker?: boolean;
+    authToken?: string | null;
+    useHealthCache?: boolean;
+  }
 ): Promise<{ models: string[] }> {
   const base = normalizeOllamaBaseUrl(baseUrl);
 
@@ -221,6 +231,16 @@ export async function probeOllamaTags(
       base,
       "circuit breaker open (instance was recently detected offline)"
     );
+  }
+
+  if (opts?.useHealthCache) {
+    const lastHealthyAt = healthyHosts.get(base);
+    if (
+      lastHealthyAt !== undefined &&
+      Date.now() - lastHealthyAt < OLLAMA_HEALTH_CACHE_TTL_MS
+    ) {
+      return { models: [] };
+    }
   }
 
   const controller = new AbortController();
@@ -276,6 +296,7 @@ export async function probeOllamaTags(
   }
 
   resetOllamaCircuit(base);
+  healthyHosts.set(base, Date.now());
 
   const models = (data as { models: Array<{ name?: string }> }).models;
   const list = models
@@ -385,7 +406,12 @@ export async function callOllamaJson(
   const effectiveAuthToken = authToken ?? options?.authToken ?? null;
 
   // Strict probe: HTTP 200 alone is not enough — must look like Ollama /api/tags.
-  await probeOllamaTags(baseUrl, 5000, { authToken: effectiveAuthToken });
+  // Reuse recent healthy probes (20s TTL) so parallel sync + embed bursts do not
+  // false-trip the circuit breaker on redundant /api/tags pings.
+  await probeOllamaTags(baseUrl, 5000, {
+    authToken: effectiveAuthToken,
+    useHealthCache: true,
+  });
 
   const maxAttempts = 2;
   let lastError: unknown;
@@ -585,6 +611,7 @@ async function callOllamaGenerateOnce(
     }
 
     const durationMs = Date.now() - startTime;
+    healthyHosts.set(normalizeOllamaBaseUrl(baseUrl), Date.now());
     logEngineExecutionTable({
       engineType: "LOCAL_OLLAMA",
       provider: "LOCAL_OLLAMA",

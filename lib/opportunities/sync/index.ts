@@ -93,6 +93,7 @@ export async function runOpportunitySync(
   const runStartedAt = options.syncStartedAt
     ? new Date(options.syncStartedAt)
     : new Date();
+  let didFinalizeSyncState = false;
   initSyncBatchTelemetry({ startTime: runStartedAt.getTime() });
 
   try {
@@ -225,6 +226,7 @@ export async function runOpportunitySync(
           lastSyncPendingProcessed: null,
         },
       });
+      didFinalizeSyncState = true;
 
       try {
         const settings = await prisma.accountSettings.findUnique({
@@ -322,21 +324,56 @@ export async function runOpportunitySync(
     let isCancelled = false;
     let summaryBannerRendered = false;
 
-    // Check cancellation once before kicking off processing
-    const initialCheck = await prisma.account.findUnique({
-      where: { id: accountId },
-      select: { isSyncing: true, syncError: true },
-    });
-    if (!initialCheck?.isSyncing) {
-      if (initialCheck?.syncError?.includes("Auto-reset")) {
-        await prisma.account.update({
-          where: { id: accountId },
-          data: { isSyncing: true, syncError: null, syncHeartbeatAt: new Date() },
-        });
-      } else {
-        isCancelled = true;
+    // Coalesce concurrent worker progress updates to a single serialized updater
+    // (throttled to ~1.5s) so out-of-order network jitter never regresses progress.
+    const PROGRESS_THROTTLE_MS = 1_500;
+    let lastProgressFlushAt = 0;
+    let progressFlushInFlight: Promise<void> | null = null;
+
+    const flushProgressIfDue = async (force = false): Promise<void> => {
+      const now = Date.now();
+      if (!force && (progressFlushInFlight || now - lastProgressFlushAt < PROGRESS_THROTTLE_MS)) {
+        return;
       }
-    }
+      if (progressFlushInFlight) {
+        await progressFlushInFlight;
+        if (!force && Date.now() - lastProgressFlushAt < PROGRESS_THROTTLE_MS) {
+          return;
+        }
+      }
+      const runFlush = async () => {
+        lastProgressFlushAt = Date.now();
+        try {
+          const updatedState = await prisma.account.update({
+            where: { id: accountId },
+            data: {
+              syncHeartbeatAt: new Date(),
+              lastSyncProcessed: processedCount,
+              lastSyncPendingProcessed: pendingProcessed,
+            },
+            select: { isSyncing: true, syncError: true },
+          });
+
+          if (!updatedState.isSyncing) {
+            if (updatedState.syncError?.includes("Auto-reset")) {
+              // Stale heartbeat race from parallel poller — re-claim and continue processing
+              await prisma.account.update({
+                where: { id: accountId },
+                data: { isSyncing: true, syncError: null, syncHeartbeatAt: new Date() },
+              });
+            } else {
+              isCancelled = true;
+            }
+          }
+        } catch {
+          // If update blips, do not crash worker loop
+        } finally {
+          progressFlushInFlight = null;
+        }
+      };
+      progressFlushInFlight = runFlush();
+      await progressFlushInFlight;
+    };
 
     // Bounded concurrency pool: 3 for Cloud LLM; user-configured (1–4, default 1)
     // for local Ollama so power users can utilize parallel slots while yielding to interactive drafts.
@@ -398,11 +435,8 @@ export async function runOpportunitySync(
         }
         processedCount += 1;
 
-        // Emit summary banner immediately on final message completion in the active worker
-        // stack before committing the final progress count that triggers the poller / router.refresh
-        const isFinalMessage =
-          currentIndex + 1 >= targetIds.length ||
-          processedCount >= targetIds.length;
+        // Emit summary banner only once every message in the batch has completed.
+        const isFinalMessage = processedCount >= targetIds.length;
 
         if (isFinalMessage && !summaryBannerRendered) {
           summaryBannerRendered = true;
@@ -424,33 +458,8 @@ export async function runOpportunitySync(
           }
         }
 
-        // Atomic progress update + cancellation check in a single database round-trip
-        try {
-          const updatedState = await prisma.account.update({
-            where: { id: accountId },
-            data: {
-              syncHeartbeatAt: new Date(),
-              lastSyncProcessed: processedCount,
-              lastSyncPendingProcessed: pendingProcessed,
-            },
-            select: { isSyncing: true, syncError: true },
-          });
-
-          if (!updatedState.isSyncing) {
-            if (updatedState.syncError?.includes("Auto-reset")) {
-              // Stale heartbeat race from parallel poller — re-claim and continue processing
-              await prisma.account.update({
-                where: { id: accountId },
-                data: { isSyncing: true, syncError: null, syncHeartbeatAt: new Date() },
-              });
-            } else {
-              isCancelled = true;
-              break;
-            }
-          }
-        } catch {
-          // If update blips, do not crash worker loop
-        }
+        await flushProgressIfDue(isFinalMessage);
+        if (isCancelled) break;
       }
     }
 
@@ -582,6 +591,7 @@ export async function runOpportunitySync(
           lastSyncPendingProcessed: null,
         },
       });
+      didFinalizeSyncState = true;
     } catch (updateErr) {
       syncLog.warn(
         { err: updateErr },
@@ -622,19 +632,21 @@ export async function runOpportunitySync(
     throw error;
   } finally {
     // Guarantee isSyncing is never left stuck in the database if process errors or aborts
-    try {
-      await prisma.account.update({
-        where: { id: accountId },
-        data: {
-          isSyncing: false,
-          syncKind: null,
-          syncTotal: null,
-          syncPendingTotal: null,
-          lastSyncPendingProcessed: null,
-        },
-      });
-    } catch {
-      // Non-fatal finalize catch
+    if (!didFinalizeSyncState) {
+      try {
+        await prisma.account.update({
+          where: { id: accountId },
+          data: {
+            isSyncing: false,
+            syncKind: null,
+            syncTotal: null,
+            syncPendingTotal: null,
+            lastSyncPendingProcessed: null,
+          },
+        });
+      } catch {
+        // Non-fatal finalize catch
+      }
     }
   }
 }

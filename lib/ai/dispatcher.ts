@@ -233,7 +233,15 @@ export async function callLLMWithFallback(
     let fetchedRules: Partial<AccountRules> | null = null;
     let registeredOllamaUrl: string | null = null;
 
-    if (options.accountId?.trim()) {
+    const needsSettingsLookup =
+      Boolean(options.accountId?.trim()) &&
+      (!localOllamaUrl ||
+        !ollamaModel ||
+        !options.accountRules ||
+        (Boolean(options.accountRules.encryptedTunnelToken) &&
+          !options.accountRules.localOllamaUrl));
+
+    if (needsSettingsLookup && options.accountId?.trim()) {
       try {
         const settings = await prisma.accountSettings.findUnique({
           where: { accountId: options.accountId.trim() },

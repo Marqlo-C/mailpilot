@@ -455,16 +455,6 @@ export async function processSyncMessage(
       syncStartedAt: effectiveSyncStartedAt,
     });
 
-    // Keep heartbeat fresh so background sync lock never becomes stale during skips/parking
-    try {
-      await prisma.account.update({
-        where: { id: accountId },
-        data: { syncHeartbeatAt: new Date() },
-      });
-    } catch {
-      // Non-fatal heartbeat update
-    }
-
     return {
       createdCount: 0,
       updatedCount: 0,

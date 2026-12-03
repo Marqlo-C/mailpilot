@@ -255,4 +255,99 @@ describe("Ingestion Pipeline Shadow Mode Integration", () => {
     // Because it was awaited in dev mode, completedAsyncWork MUST be true immediately
     expect(completedAsyncWork).toBe(true);
   });
+
+  it("batches multi-job digest inserts into a single createManyAndReturn call", async () => {
+    vi.spyOn(shadowModule, "dispatchShadowEvaluation").mockResolvedValue(null);
+    vi.spyOn(prisma.emailMessage, "upsert").mockResolvedValue({
+      id: "email_msg_batch",
+      accountId: "acc_batch_1",
+      messageId: "msg_batch_1",
+      threadId: "th_batch_1",
+      subject: "New Roles Digest",
+      fromEmail: "alerts@indeed.com",
+      fromName: "Indeed",
+      emailCategory: "JOB_BOARD_DIGEST",
+      emailDate: new Date(),
+      snippet: "2 new roles",
+      rawBody: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    vi.spyOn(prisma.jobOpportunity, "findMany").mockResolvedValue([]);
+
+    const createSpy = vi.spyOn(prisma.jobOpportunity, "create");
+    const createManySpy = vi
+      .spyOn(prisma.jobOpportunity, "createManyAndReturn")
+      .mockResolvedValue([
+        { id: "opp_b1", company: "Northwind", title: "Role A", description: null, matchScore: 70 } as JobOpportunity,
+        { id: "opp_b2", company: "Contoso", title: "Role B", description: null, matchScore: 75 } as JobOpportunity,
+      ]);
+
+    const result = await persistClassifiedEmail({
+      gmail: {} as any,
+      account: {
+        id: "acc_batch_1",
+        email: "test@example.com",
+        persistentProfileId: null,
+        settings: null,
+      },
+      messageId: "msg_batch_1",
+      threadId: "th_batch_1",
+      subject: "New Roles Digest",
+      body: "2 new roles",
+      sender: { name: "Indeed", email: "alerts@indeed.com" },
+      emailDate: new Date(),
+      classification: {
+        is_job_related: true,
+        email_category: "JOB_BOARD_DIGEST",
+        company_name: "Northwind",
+        role_title: "Role A",
+        status: "LEAD",
+        action_required: false,
+        action_summary: null,
+        action_url: null,
+        deadline_iso: null,
+        classificationMethod: "AI",
+        jobs: [
+          {
+            company: "Northwind",
+            title: "Role A",
+            location: "Remote",
+            salary: null,
+            salaryMax: null,
+            postedAt: null,
+            description: "Role A desc",
+            applyUrl: "https://northwind.example/apply/1",
+            applicationType: "EXTERNAL_LINK",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+            matchScore: 70,
+            matchReason: "Match",
+          },
+          {
+            company: "Contoso",
+            title: "Role B",
+            location: "Remote",
+            salary: null,
+            salaryMax: null,
+            postedAt: null,
+            description: "Role B desc",
+            applyUrl: "https://contoso.example/apply/2",
+            applicationType: "EXTERNAL_LINK",
+            recipientEmail: null,
+            recipientName: null,
+            isAlreadyApplied: false,
+            matchScore: 75,
+            matchReason: "Match",
+          },
+        ],
+      },
+      rules: defaultRules,
+    });
+
+    expect(result.createdCount).toBe(2);
+    expect(createManySpy).toHaveBeenCalledTimes(1);
+    expect(createSpy).not.toHaveBeenCalled();
+  });
 });

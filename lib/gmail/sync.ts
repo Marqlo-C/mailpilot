@@ -184,23 +184,25 @@ export async function processInboxDelta(
         : `Delta found ${messageIds.length} new message(s) to digest — processing subscriptions + classification…`
     );
 
-    // Preload candidate profile and account rules once to eliminate N redundant queries across messages
-    const [candidateProfile, accountRules] = await Promise.all([
-      loadCandidateProfileSummary(account.id),
-      resolveIngestionRules(account.id, account.settings?.rules),
-    ]);
+    if (messageIds.length > 0) {
+      // Preload candidate profile and account rules once to eliminate N redundant queries across messages
+      const [candidateProfile, accountRules] = await Promise.all([
+        loadCandidateProfileSummary(account.id),
+        resolveIngestionRules(account.id, account.settings?.rules),
+      ]);
 
-    for (const messageId of messageIds) {
-      try {
-        await processMessage(gmail, account, messageId, {
-          candidateProfile,
-          accountRules,
-        });
-      } catch (error) {
-        syncLog.error(
-          { err: error, messageId, emailAddress },
-          "Failed to process message during delta"
-        );
+      for (const messageId of messageIds) {
+        try {
+          await processMessage(gmail, account, messageId, {
+            candidateProfile,
+            accountRules,
+          });
+        } catch (error) {
+          syncLog.error(
+            { err: error, messageId, emailAddress },
+            "Failed to process message during delta"
+          );
+        }
       }
     }
 
