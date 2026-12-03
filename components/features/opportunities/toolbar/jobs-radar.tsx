@@ -60,6 +60,7 @@ import {
   TAB_SORT_CONFIG,
   sortOpportunities,
   tabKeyFromValue,
+  type JobsTabKey,
 } from "@/lib/opportunities/sorting";
 import type { MasterProfileInput } from "@/lib/validations/profile.schema";
 import {
@@ -138,18 +139,24 @@ export function JobsRadar({
       }),
     () => fallbackTab
   );
-  const [sort, setSort] = useState(
-    () => TAB_SORT_CONFIG[tabKeyFromValue(fallbackTab)].defaultSort
+  const [sortByTab, setSortByTab] = useState<Record<JobsTabKey, string>>(() => ({
+    leads: TAB_SORT_CONFIG.leads.defaultSort,
+    applied: TAB_SORT_CONFIG.applied.defaultSort,
+    action_required: TAB_SORT_CONFIG.action_required.defaultSort,
+    history: TAB_SORT_CONFIG.history.defaultSort,
+  }));
+  const activeTabKey = tabKeyFromValue(activeTab);
+  const sort = sortByTab[activeTabKey];
+  const setSort = useCallback(
+    (nextSort: string) => {
+      setSortByTab((prev) =>
+        prev[activeTabKey] === nextSort
+          ? prev
+          : { ...prev, [activeTabKey]: nextSort }
+      );
+    },
+    [activeTabKey]
   );
-  const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
-  if (prevActiveTab !== activeTab) {
-    setPrevActiveTab(activeTab);
-    const nextConfig = TAB_SORT_CONFIG[tabKeyFromValue(activeTab)];
-    const allowed = nextConfig.options.map((o) => o.value);
-    if (!allowed.includes(sort)) {
-      setSort(nextConfig.defaultSort);
-    }
-  }
   const [dragDropZone, setDragDropZone] = useState<string | null>(null);
   const suppressTabChangeRef = useRef(false);
 
@@ -177,11 +184,6 @@ export function JobsRadar({
   function handleTabChange(nextTab: string) {
     if (suppressTabChangeRef.current) return;
     persistActivePageTab("/jobs", nextTab, accountId);
-    const nextConfig = TAB_SORT_CONFIG[tabKeyFromValue(nextTab)];
-    const allowed = nextConfig.options.map((o) => o.value);
-    if (!allowed.includes(sort)) {
-      setSort(nextConfig.defaultSort);
-    }
   }
 
   useEffect(() => {
@@ -279,20 +281,20 @@ export function JobsRadar({
   );
 
   const sortedOpportunityLeads = useMemo(
-    () => sortOpportunities(opportunityLeadsAll, sort),
-    [opportunityLeadsAll, sort]
+    () => sortOpportunities(opportunityLeadsAll, sortByTab.leads),
+    [opportunityLeadsAll, sortByTab.leads]
   );
   const sortedOpportunityApplied = useMemo(
-    () => sortOpportunities(opportunityApplied, sort),
-    [opportunityApplied, sort]
+    () => sortOpportunities(opportunityApplied, sortByTab.applied),
+    [opportunityApplied, sortByTab.applied]
   );
   const sortedOpportunityAction = useMemo(
-    () => sortOpportunities(opportunityAction, sort),
-    [opportunityAction, sort]
+    () => sortOpportunities(opportunityAction, sortByTab.action_required),
+    [opportunityAction, sortByTab.action_required]
   );
   const sortedOpportunityHistory = useMemo(
-    () => sortOpportunities(opportunityHistory, sort),
-    [opportunityHistory, sort]
+    () => sortOpportunities(opportunityHistory, sortByTab.history),
+    [opportunityHistory, sortByTab.history]
   );
   const archivedLeadCount = useMemo(
     () =>

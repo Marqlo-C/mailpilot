@@ -286,6 +286,7 @@ export async function processSyncMessage(
         allowCloudFallback: rules.allowCloudFallback,
         accountId: account.id,
         accountRules: rules,
+        priority: "low",
         receivedAt: message.internalDate
           ? new Date(Number(message.internalDate))
           : new Date(),

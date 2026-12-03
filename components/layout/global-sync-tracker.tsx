@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/composites/bulk-actions-flyout";
 import { CancelTaskButton } from "@/components/ui/composites/cancel-task-button";
 import { TactileToastStack } from "@/components/ui/composites/tactile-toast-stack";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useTactileToasts } from "@/hooks/use-tactile-toasts";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ import { cn } from "@/lib/utils";
  * On clear selection: multiselect leaves first, then this remounts.
  */
 export function GlobalSyncTracker() {
+  const hydrated = useHydrated();
   const bulkOpen = useBulkActionsOpen();
   const { selectionRequested, setSyncTrackerMounted } = useBulkActionsHandoff();
   const isSyncVisible = useClassifyingFlyoutVisible();
@@ -68,7 +70,7 @@ export function GlobalSyncTracker() {
     ? "Ace queue review status"
     : "Inbox sort status";
 
-  if (!mounted || typeof document === "undefined") return null;
+  if (!hydrated || !mounted) return null;
 
   return createPortal(
     <aside

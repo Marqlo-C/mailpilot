@@ -372,6 +372,7 @@ async function processMessage(
         allowCloudFallback: accountRules.allowCloudFallback,
         accountId: account.id,
         accountRules,
+        priority: "low",
         receivedAt: messageDate,
       });
       if (classificationOutcome.status === "ok") {

@@ -124,9 +124,103 @@ export function isAsciiTableLoggingEnabled(): boolean {
   return process.env.NODE_ENV === "development";
 }
 
+export const LOG_LINE_WIDTH = 100;
+
 export function truncate(str: string, maxLen: number): string {
   const clean = str.replace(/[\u200B-\u200F\uFEFF]/g, "").trim();
   return clean.length > maxLen ? `${clean.slice(0, maxLen - 3)}...` : clean;
+}
+
+/**
+ * Collapses embedded newlines/tabs and caps a single terminal log line to
+ * `maxLen` (default 100) while preserving any leading tree indentation.
+ */
+export function capLogLine(line: string, maxLen: number = LOG_LINE_WIDTH): string {
+  const indentMatch = line.match(/^\s*/);
+  const indent = indentMatch ? indentMatch[0] : "";
+  const body = line
+    .slice(indent.length)
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  const full = `${indent}${body}`;
+  return full.length > maxLen ? `${full.slice(0, maxLen - 3)}...` : full;
+}
+
+const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
+  OPENROUTER: "OpenRouter",
+  ANTHROPIC: "Anthropic",
+  OPENAI: "OpenAI",
+  GEMINI: "Gemini",
+};
+
+function formatPlainEngineError(errorDetail?: string): string {
+  const clean = (errorDetail || "Unknown error")
+    .replace(/\r?\n/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const authMatch = clean.match(/^([A-Z_]+)\s+HTTP\s+401(?::\s*(.+))?$/);
+  if (authMatch) {
+    const providerLabel =
+      PROVIDER_DISPLAY_NAMES[authMatch[1]] ?? authMatch[1];
+    const detail = authMatch[2]?.replace(/\.$/, "").trim();
+    return detail
+      ? `${providerLabel} rejected API key (HTTP 401: ${detail})`
+      : `${providerLabel} rejected API key (HTTP 401)`;
+  }
+  return clean;
+}
+
+/**
+ * Logs a plain-English, 100-column-capped diagnostic when local Ollama
+ * produces empty, truncated, or unparseable output.
+ */
+export function logOllamaParseFailure(params: {
+  useJsonFormat: boolean;
+  doneReason?: string;
+  rawOutput: string;
+}): void {
+  const cleanSample = params.rawOutput
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const reason = !cleanSample
+    ? "returned empty output"
+    : params.doneReason === "length"
+      ? "hit output limit (garbled/truncated)"
+      : "returned invalid JSON";
+  const nextAction = params.useJsonFormat
+    ? "retrying without strict JSON"
+    : "falling back";
+
+  if (cleanSample) {
+    console.warn(capLogLine(`  ├─ Ollama ${reason} — ${nextAction}`));
+    console.warn(capLogLine(`  └─ Sample: ${cleanSample}`));
+  } else {
+    console.warn(capLogLine(`  └─ Ollama ${reason} — ${nextAction}`));
+  }
+}
+
+/**
+ * Logs a plain-English, 100-column-capped single line when AI classification
+ * JSON fails Zod schema validation.
+ */
+export function logClassificationRejected(params: {
+  field?: string;
+  invalidValue?: unknown;
+  fallbackReason?: string;
+}): void {
+  let detail: string;
+  if (params.field) {
+    detail =
+      params.invalidValue !== undefined
+        ? `invalid ${params.field} (${JSON.stringify(params.invalidValue)})`
+        : `invalid ${params.field}`;
+  } else {
+    detail = params.fallbackReason || "malformed response";
+  }
+  console.warn(capLogLine(`  └─ AI output rejected: ${detail}`));
 }
 
 // ---------------------------------------------------------------------------
@@ -137,6 +231,8 @@ export type EngineExecutionLogParams = {
   provider: string;
   model: string;
   endpoint?: string;
+  /** Optional short label (e.g. email subject) shown in the 100-col header. */
+  contextLabel?: string;
   phase: "START" | "COMPLETE" | "RATE_LIMIT" | "ERROR";
   promptChars: number;
   outputChars?: number;
@@ -155,6 +251,7 @@ export function logEngineExecutionTable(params: EngineExecutionLogParams): void 
     engineType,
     provider,
     model,
+    contextLabel,
     phase,
     promptChars,
     outputChars = 0,
@@ -188,7 +285,16 @@ export function logEngineExecutionTable(params: EngineExecutionLogParams): void 
   }
 
   const title = engineType === "LOCAL_OLLAMA" ? "OLLAMA ENGINE" : "CLOUD ENGINE";
-  const header = `┌─ ${title} [${truncate(model, 40)}] `.padEnd(99, "─") + "┐";
+  let headerStart = `┌─ ${title} [${truncate(model, 36)}]`;
+  if (contextLabel?.trim()) {
+    const cleanLabel = contextLabel.replace(/[\r\n\t]+/g, " ").trim();
+    // Reserve space for ` · ""` (5 chars) + ` ` (1) + at least `──┐` (3) = 9 chars
+    const maxLabelLen = LOG_LINE_WIDTH - headerStart.length - 9;
+    if (maxLabelLen >= 8) {
+      headerStart += ` · "${truncate(cleanLabel, maxLabelLen)}"`;
+    }
+  }
+  const header = `${headerStart} `.padEnd(LOG_LINE_WIDTH - 1, "─") + "┐";
   const durSec = (durationMs / 1000).toFixed(1);
   const chunkRate =
     durationMs > 0 && chunks > 0 ? (chunks / (durationMs / 1000)).toFixed(1) : "0.0";
@@ -197,16 +303,25 @@ export function logEngineExecutionTable(params: EngineExecutionLogParams): void 
 
   if (phase === "START" && engineType === "LOCAL_OLLAMA") {
     console.log(`\n${header}`);
-    const line = `Payload : ${promptChars.toLocaleString()} chars (idle ${idleSec}s / cap ${hardSec}s)`.padEnd(96);
+    const line = truncate(
+      `Payload : ${promptChars.toLocaleString()} chars (idle ${idleSec}s / cap ${hardSec}s)`,
+      96
+    ).padEnd(96);
     console.log(`│ ${line} │`);
     console.log(`└${"─".repeat(98)}┘`);
   } else if (phase === "COMPLETE") {
     console.log(`\n${header}`);
     if (chunks > 0) {
-      const line = `Stream  : ${chunks} chunks │ ${outputChars.toLocaleString()} chars │ ${durSec}s (${chunkRate} chunks/s)`.padEnd(96);
+      const line = truncate(
+        `Stream  : ${chunks} chunks │ ${outputChars.toLocaleString()} chars │ ${durSec}s (${chunkRate} chunks/s)`,
+        96
+      ).padEnd(96);
       console.log(`│ ${line} │`);
     } else {
-      const line = `Result  : 200 OK │ Latency: ${durSec}s │ Output: ${outputChars.toLocaleString()} chars`.padEnd(96);
+      const line = truncate(
+        `Result  : 200 OK │ Latency: ${durSec}s │ Output: ${outputChars.toLocaleString()} chars`,
+        96
+      ).padEnd(96);
       console.log(`│ ${line} │`);
     }
     console.log(`└${"─".repeat(98)}┘`);
@@ -219,10 +334,7 @@ export function logEngineExecutionTable(params: EngineExecutionLogParams): void 
     console.log(`└${"─".repeat(98)}┘`);
   } else if (phase === "ERROR") {
     console.log(`\n${header}`);
-    const cleanError = (errorDetail || "Unknown error")
-      .replace(/\r?\n/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    const cleanError = formatPlainEngineError(errorDetail);
     const line = `Error   : ${truncate(cleanError, 86)}`.padEnd(96);
     console.log(`│ ${line} │`);
     console.log(`└${"─".repeat(98)}┘`);
@@ -255,6 +367,8 @@ export type CompactSyncLogEntry = {
 
 type ActiveBatchTracker = {
   startTime: number;
+  total?: number;
+  seenIndices: Set<number>;
   ollamaCount: number;
   cloudCount: number;
   createdCount: number;
@@ -274,6 +388,7 @@ export function initSyncBatchTelemetry(options?: {
 }): void {
   globalForTelemetry.__mailpilot_active_batch_tracker = {
     startTime: options?.startTime ?? Date.now(),
+    seenIndices: new Set<number>(),
     ollamaCount: 0,
     cloudCount: 0,
     createdCount: 0,
@@ -293,9 +408,15 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
   const effectiveStartTime =
     entry.syncStartedAt ?? tracker?.startTime ?? Date.now();
 
-  if (!tracker) {
+  if (
+    !tracker ||
+    (tracker.total !== undefined && tracker.total !== entry.total) ||
+    (entry.index === 1 && tracker.seenIndices.has(1))
+  ) {
     tracker = {
       startTime: effectiveStartTime,
+      total: entry.total,
+      seenIndices: new Set<number>(),
       ollamaCount: 0,
       cloudCount: 0,
       createdCount: 0,
@@ -304,18 +425,13 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
       touchedCount: 0,
     };
     globalForTelemetry.__mailpilot_active_batch_tracker = tracker;
-  } else if (entry.index === 1) {
-    const earliestStart = Math.min(effectiveStartTime, tracker.startTime);
-    tracker.startTime = earliestStart;
-    tracker.ollamaCount = 0;
-    tracker.cloudCount = 0;
-    tracker.createdCount = 0;
-    tracker.updatedCount = 0;
-    tracker.skippedCount = 0;
-    tracker.touchedCount = 0;
-  } else if (entry.syncStartedAt && entry.syncStartedAt < tracker.startTime) {
-    tracker.startTime = entry.syncStartedAt;
+  } else {
+    tracker.total = entry.total;
+    if (entry.syncStartedAt && entry.syncStartedAt < tracker.startTime) {
+      tracker.startTime = entry.syncStartedAt;
+    }
   }
+  tracker.seenIndices.add(entry.index);
 
   if (entry.routing.some((r) => r.includes("Tier 2: CLOUD"))) {
     tracker.cloudCount += 1;
@@ -349,7 +465,11 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
   }
 
   const maybeEmitAutoSummary = () => {
-    if (entry.index === entry.total && !process.env.VITEST && tracker) {
+    if (
+      tracker &&
+      tracker.seenIndices.size >= entry.total &&
+      !process.env.VITEST
+    ) {
       const start = Math.min(
         entry.syncStartedAt ?? tracker.startTime,
         tracker.startTime

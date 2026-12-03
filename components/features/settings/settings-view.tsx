@@ -118,14 +118,10 @@ export function SettingsView({
     () => fallbackTab
   );
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(
-    () => new Set([fallbackTab])
+    () => new Set([fallbackTab, tab])
   );
-  const [prevTab, setPrevTab] = useState(tab);
-  if (prevTab !== tab) {
-    setPrevTab(tab);
-    if (!visitedTabs.has(tab)) {
-      setVisitedTabs((prev) => new Set(prev).add(tab));
-    }
+  if (!visitedTabs.has(tab)) {
+    setVisitedTabs((prev) => new Set(prev).add(tab));
   }
 
   useEffect(() => {
@@ -293,6 +289,7 @@ export function SettingsView({
               llmProvider={llmProvider}
               localOllamaUrl={localOllamaUrl}
               ollamaModel={ollamaModel}
+              ollamaConcurrency={rules.ollamaConcurrency ?? 1}
               isDev={isDev}
               bridgeSecret={rules.bridgeSecret ?? ""}
               availableModels={rules.availableModels ?? []}

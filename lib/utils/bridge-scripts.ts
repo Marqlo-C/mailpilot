@@ -3,6 +3,8 @@
  * Scripts download a standalone cloudflared binary — no Node.js / npx required.
  */
 
+import { clampOllamaConcurrency } from "@/lib/ai/ollama-scheduler";
+
 const DEFAULT_HOST = "mailpilot-prod.vercel.app";
 
 export function resolveBridgeApiBase(request: Request): string {
@@ -39,10 +41,12 @@ export function buildMacBridgeScript(opts: {
   email: string;
   secret: string;
   apiBase: string;
+  ollamaConcurrency?: number;
 }): string {
   const email = escapeBashDoubleQuoted(opts.email);
   const secret = escapeBashDoubleQuoted(opts.secret);
   const apiBase = escapeBashDoubleQuoted(opts.apiBase);
+  const parallel = clampOllamaConcurrency(opts.ollamaConcurrency);
 
   return `#!/usr/bin/env bash
 set -euo pipefail
@@ -50,6 +54,7 @@ set -euo pipefail
 EMAIL="${email}"
 SECRET="${secret}"
 API_BASE="${apiBase}"
+OLLAMA_PARALLEL="${parallel}"
 CONFIG_FILE="$HOME/.mailpilot-bridge.json"
 
 if [ -z "$EMAIL" ] || [ -z "$SECRET" ]; then
@@ -384,14 +389,17 @@ export function buildWinBridgeScript(opts: {
   email: string;
   secret: string;
   apiBase: string;
+  ollamaConcurrency?: number;
 }): string {
   const email = escapePowerShellDoubleQuoted(opts.email);
   const secret = escapePowerShellDoubleQuoted(opts.secret);
   const apiBase = escapePowerShellDoubleQuoted(opts.apiBase);
+  const parallel = clampOllamaConcurrency(opts.ollamaConcurrency);
 
   return `$email = "${email}"
 $secret = "${secret}"
 $apiUrl = "${apiBase}/api/settings/ollama-bridge"
+$ollamaParallel = "${parallel}"
 $configPath = Join-Path $HOME ".mailpilot-bridge.json"
 
 if (-not $email -or -not $secret) {
@@ -519,6 +527,11 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
         Get-Process -Name "ollama*", "ollama app*" -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Seconds 1
         $env:OLLAMA_HOST = "0.0.0.0:11434"
+        $env:OLLAMA_NUM_PARALLEL = $ollamaParallel
+        if ([int]$ollamaParallel -gt 1) {
+            # Disable Flash Attention for parallel slots to avoid KV-cache corruption on multi-slot batches
+            $env:OLLAMA_FLASH_ATTENTION = "0"
+        }
         $ollamaProc = Start-Process -FilePath "ollama" -ArgumentList "serve" -NoNewWindow -PassThru
         $startedLanOllama = $true
         Start-Sleep -Seconds 2
@@ -594,8 +607,11 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
             if ($ollamaProc -and -not $ollamaProc.HasExited) { $ollamaProc.Kill() }
             Get-Process -Name "ollama*" -ErrorAction SilentlyContinue | Stop-Process -Force
             Remove-Item Env:OLLAMA_HOST -ErrorAction SilentlyContinue
-            $trayApp = "$env:LOCALAPPDATA\\Programs\\Ollama\\ollama app.exe"
-            if (Test-Path $trayApp) { Start-Process $trayApp }
+            Remove-Item Env:OLLAMA_NUM_PARALLEL -ErrorAction SilentlyContinue
+            Remove-Item Env:OLLAMA_FLASH_ATTENTION -ErrorAction SilentlyContinue
+            try {
+                Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden | Out-Null
+            } catch {}
         }
         if ($openedFirewall) {
             Remove-NetFirewallRule -DisplayName $lanRuleName -ErrorAction SilentlyContinue

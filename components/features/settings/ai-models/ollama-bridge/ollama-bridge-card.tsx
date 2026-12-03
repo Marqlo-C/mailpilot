@@ -37,9 +37,11 @@ export interface OllamaBridgeCardProps {
   models: string[];
   selectOptions: string[];
   selectedModel: string;
+  ollamaConcurrency: number;
   onCheckSignal: () => void;
   onRefreshModels: () => void;
   onSelectModel: (model: string) => void;
+  onSelectConcurrency: (concurrency: number) => void;
 }
 
 export function OllamaBridgeCard({
@@ -72,9 +74,11 @@ export function OllamaBridgeCard({
   models,
   selectOptions,
   selectedModel,
+  ollamaConcurrency,
   onCheckSignal,
   onRefreshModels,
   onSelectModel,
+  onSelectConcurrency,
 }: OllamaBridgeCardProps) {
   return (
     <SettingsFeatureCard
@@ -144,10 +148,12 @@ export function OllamaBridgeCard({
         models={models}
         selectOptions={selectOptions}
         selectedModel={selectedModel}
+        ollamaConcurrency={ollamaConcurrency}
         useOllama={useOllama}
         onCheckSignal={onCheckSignal}
         onRefreshModels={onRefreshModels}
         onSelectModel={onSelectModel}
+        onSelectConcurrency={onSelectConcurrency}
       />
     </SettingsFeatureCard>
   );

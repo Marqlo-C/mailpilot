@@ -1,3 +1,5 @@
+import { ZodError } from "zod";
+import { logClassificationRejected } from "@/lib/logging";
 import {
   buildClassifierUserPrompt,
   buildProfileAwareClassifierSystemPrompt,
@@ -8,6 +10,7 @@ import { shouldClassifyEmail } from "./prefilter";
 import { cleanEmailPayload } from "./email-cleaner";
 import { type AccountRules } from "@/lib/validations/rules.schema";
 import { callLLMWithFallback, MissingLlmKeyError } from "./dispatcher";
+import type { OllamaTaskPriority } from "./ollama-scheduler";
 import { type LlmProvider } from "./provider.schema";
 import {
   OllamaUnreachableError,
@@ -65,6 +68,8 @@ export type ClassifyOptions = {
   accountRules?: Partial<AccountRules> | null;
   cloudModel?: string | null;
   receivedAt?: Date | string | null;
+  /** Scheduling priority for local Ollama (`"low"` for background sync, `"high"` for interactive). */
+  priority?: OllamaTaskPriority;
   /** @deprecated Cloud inference targets explicitly configured model directly */
   openRouterModels?: string[];
 };
@@ -74,6 +79,18 @@ export type ClassifyEmailOutcome =
   | { status: "prefiltered" }
   | { status: "transient_failure"; reason: string }
   | { status: "parse_failure"; reason: string };
+
+function hasClassificationSignal(payload: Record<string, unknown>): boolean {
+  return (
+    payload.is_job_related !== undefined ||
+    payload.email_category !== undefined ||
+    Array.isArray(payload.jobs) ||
+    (typeof payload.company_name === "string" &&
+      payload.company_name.trim().length > 0) ||
+    (typeof payload.role_title === "string" &&
+      payload.role_title.trim().length > 0)
+  );
+}
 
 /**
  * Strips HTML/tracking while preserving link destinations for applyUrl extraction.
@@ -134,6 +151,13 @@ export async function classifyJobEmailWithOutcome(
       accountId: options.accountId,
       accountRules: options.accountRules,
       cloudModel: effectiveModel,
+      temperature: 0.1,
+      ollamaOptions: {
+        num_predict: 1536,
+        repeat_penalty: 1.1,
+      },
+      priority: options.priority,
+      contextLabel: options.subject,
     });
     if (result && typeof result === "object") {
       capturedRoutingLines = (result as Record<string, unknown>)
@@ -201,6 +225,12 @@ export async function classifyJobEmailWithOutcome(
 
   try {
     const normalizedPayload = coerceClassificationPayload(result);
+    if (!hasClassificationSignal(normalizedPayload)) {
+      const reason =
+        "Model returned a JSON object without any classification fields";
+      logClassificationRejected({ fallbackReason: reason });
+      return { status: "parse_failure", reason };
+    }
     const parsed = jobClassificationSchema.parse(normalizedPayload);
     const classification = normalizeClassification(parsed, {
       subject: options.subject,
@@ -215,11 +245,37 @@ export async function classifyJobEmailWithOutcome(
     return { status: "ok", classification };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.warn(
-      "Failed to parse job classification JSON",
-      reason,
-      JSON.stringify(result).slice(0, 300)
-    );
+    if (error instanceof ZodError && error.issues.length > 0) {
+      const firstIssue = error.issues[0];
+      const field = firstIssue.path.map(String).join(".") || undefined;
+      let invalidValue: unknown;
+      if (field && result && typeof result === "object") {
+        let cursor: unknown = result;
+        for (const key of firstIssue.path) {
+          if (cursor && typeof cursor === "object" && String(key) in cursor) {
+            cursor = (cursor as Record<string, unknown>)[String(key)];
+          } else {
+            cursor = undefined;
+            break;
+          }
+        }
+        invalidValue = cursor;
+      }
+      logClassificationRejected({
+        field,
+        invalidValue,
+        fallbackReason: firstIssue.message,
+      });
+    } else {
+      logClassificationRejected({ fallbackReason: reason });
+    }
+    if (process.env.DEBUG_VERBOSE === "1") {
+      console.warn(
+        "Failed to parse job classification JSON",
+        reason,
+        JSON.stringify(result).slice(0, 300)
+      );
+    }
     return { status: "parse_failure", reason };
   }
 }

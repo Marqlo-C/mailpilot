@@ -81,52 +81,62 @@ export function sortOpportunities(
   sort: string
 ): JobOpportunity[] {
   return [...items].sort((a, b) => {
+    let diff = 0;
     switch (sort) {
       case "applied-desc": {
         const dateA = new Date(a.appliedAt ?? a.receivedAt).getTime();
         const dateB = new Date(b.appliedAt ?? b.receivedAt).getTime();
-        return dateB - dateA;
+        diff = dateB - dateA;
+        break;
       }
       case "applied-asc": {
         const dateA = new Date(a.appliedAt ?? a.receivedAt).getTime();
         const dateB = new Date(b.appliedAt ?? b.receivedAt).getTime();
-        return dateA - dateB;
+        diff = dateA - dateB;
+        break;
       }
       case "dismissed-desc": {
         const dateA = new Date(a.dismissedAt ?? a.updatedAt).getTime();
         const dateB = new Date(b.dismissedAt ?? b.updatedAt).getTime();
-        return dateB - dateA;
+        diff = dateB - dateA;
+        break;
       }
       case "dismissed-asc": {
         const dateA = new Date(a.dismissedAt ?? a.updatedAt).getTime();
         const dateB = new Date(b.dismissedAt ?? b.updatedAt).getTime();
-        return dateA - dateB;
+        diff = dateA - dateB;
+        break;
       }
       case "salary-desc":
-        return (b.salaryMax ?? 0) - (a.salaryMax ?? 0);
+        diff = (b.salaryMax ?? 0) - (a.salaryMax ?? 0);
+        break;
       case "company-asc":
-        return a.company.localeCompare(b.company);
+        diff = a.company.localeCompare(b.company);
+        break;
       case "role-asc":
-        return a.title.localeCompare(b.title);
+        diff = a.title.localeCompare(b.title);
+        break;
       case "match-desc":
-        return (b.matchScore ?? 0) - (a.matchScore ?? 0);
+        diff = (b.matchScore ?? 0) - (a.matchScore ?? 0);
+        break;
       case "deadline-asc":
         // Opportunities have no deadline — newest received first as a stable fallback.
-        return (
-          new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
-        );
+        diff =
+          new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime();
+        break;
       case "received-asc":
       case "recent-asc":
-        return (
-          new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime()
-        );
+        diff =
+          new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime();
+        break;
       case "recent-desc":
       case "received-desc":
       default:
-        return (
-          new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
-        );
+        diff =
+          new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime();
+        break;
     }
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
   });
 }
 

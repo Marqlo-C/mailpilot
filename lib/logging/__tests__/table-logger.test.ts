@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  LOG_LINE_WIDTH,
+  capLogLine,
   truncate,
   isAsciiTableLoggingEnabled,
   logEngineExecutionTable,
+  logOllamaParseFailure,
+  logClassificationRejected,
   logCompactSyncCard,
   logSyncSummaryBanner,
   logStory,
@@ -557,6 +561,72 @@ describe("Compact 66-Col ASCII Terminal Telemetry", () => {
         expect(durationSec).toBeGreaterThanOrEqual(25);
       } finally {
         process.env.VITEST = originalVitest;
+      }
+    });
+  });
+
+  describe("plain-English 100-column diagnostics", () => {
+    it("caps lines to 100 chars while preserving tree indent and collapsing whitespace", () => {
+      const longLine = `  └─ Sample: ${"abc\t\ndef ".repeat(30)}`;
+      const capped = capLogLine(longLine);
+      expect(capped.startsWith("  └─ Sample: ")).toBe(true);
+      expect(capped.length).toBeLessThanOrEqual(LOG_LINE_WIDTH);
+      expect(capped).not.toContain("\n");
+      expect(capped).not.toContain("\t");
+    });
+
+    it("keeps engine header and 401 plain-English error strictly at 100 columns with contextLabel", () => {
+      process.env.LOG_ASCII_TABLES = "1";
+      const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+      logEngineExecutionTable({
+        engineType: "CLOUD_BYOK",
+        provider: "OPENROUTER",
+        model: "google/gemini-2.5-flash",
+        contextLabel:
+          "Very Long Email Subject That Would Overflow Without Careful Header Truncation In Parallel Sync",
+        phase: "ERROR",
+        promptChars: 12930,
+        durationMs: 420,
+        errorDetail: "OPENROUTER HTTP 401: User not found.",
+      });
+
+      const lines = consoleSpy.mock.calls
+        .map((c) => String(c[0]).replace(/^\n/, ""))
+        .filter(Boolean);
+      expect(lines.length).toBe(3);
+      for (const line of lines) {
+        expect(line.length).toBe(LOG_LINE_WIDTH);
+      }
+      expect(lines[0]).toContain('· "Very Long Email Subject');
+      expect(lines[1]).toContain(
+        "OpenRouter rejected API key (HTTP 401: User not found)"
+      );
+    });
+
+    it("formats Ollama parse failure and schema rejection in plain English under 100 columns", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      logOllamaParseFailure({
+        useJsonFormat: true,
+        doneReason: "length",
+        rawOutput: `{"W-Dear-well-known,\t\n${"comparative ".repeat(40)}`,
+      });
+      logClassificationRejected({
+        field: "email_category",
+        invalidValue: "DIRECT_RECRUDESCOUNT",
+      });
+
+      const lines = warnSpy.mock.calls.map((c) => String(c[0]));
+      expect(lines).toHaveLength(3);
+      expect(lines[0]).toContain("hit output limit (garbled/truncated)");
+      expect(lines[0]).toContain("retrying without strict JSON");
+      expect(lines[1]).toMatch(/^  └─ Sample: /);
+      expect(lines[2]).toBe(
+        '  └─ AI output rejected: invalid email_category ("DIRECT_RECRUDESCOUNT")'
+      );
+      for (const line of lines) {
+        expect(line.length).toBeLessThanOrEqual(LOG_LINE_WIDTH);
       }
     });
   });

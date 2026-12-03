@@ -35,3 +35,10 @@ export {
   type ToggleFeatureFlagInput,
 } from "./feature-flags.schema";
 
+export {
+  OLLAMA_CONCURRENCY_MIN,
+  OLLAMA_CONCURRENCY_MAX,
+  DEFAULT_OLLAMA_CONCURRENCY,
+  ollamaConcurrencySchema,
+} from "./rules.schema";
+

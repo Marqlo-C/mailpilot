@@ -5,6 +5,7 @@ import {
   isInsufficientScopeError,
 } from "@/lib/gmail/google";
 import {
+  clampOllamaConcurrency,
   isOllamaCircuitTripped,
   loadCandidateProfileSummary,
   type LlmProvider,
@@ -337,9 +338,12 @@ export async function runOpportunitySync(
       }
     }
 
-    // Bounded concurrency pool: 3 for Cloud LLM (significantly increases throughput safely),
-    // 1 for local Ollama (prevents GPU memory exhaustion and thread contention).
-    const concurrencyLimit = llmProvider === "LOCAL_OLLAMA" ? 1 : 3;
+    // Bounded concurrency pool: 3 for Cloud LLM; user-configured (1–4, default 1)
+    // for local Ollama so power users can utilize parallel slots while yielding to interactive drafts.
+    const concurrencyLimit =
+      llmProvider === "LOCAL_OLLAMA"
+        ? clampOllamaConcurrency(rules.ollamaConcurrency)
+        : 3;
 
     async function worker(): Promise<void> {
       while (nextIndex < targetIds.length && !isCancelled) {

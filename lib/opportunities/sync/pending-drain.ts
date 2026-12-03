@@ -11,6 +11,7 @@ import {
   isInsufficientScopeError,
 } from "@/lib/gmail/google";
 import {
+  clampOllamaConcurrency,
   isOllamaCircuitTripped,
   loadCandidateProfileSummary,
   type LlmProvider,
@@ -176,70 +177,93 @@ export async function runPendingAiQueueDrain(
     let opportunitiesUpserted = 0;
     let createdCount = 0;
     let updatedCount = 0;
+    let nextIndex = 0;
+    let completedCount = 0;
+    let isCancelled = false;
 
-    for (let i = 0; i < targetIds.length; i++) {
-      const messageId = targetIds[i];
+    const concurrencyLimit =
+      llmProvider === "LOCAL_OLLAMA"
+        ? clampOllamaConcurrency(rules.ollamaConcurrency)
+        : 3;
 
-      const currentState = await prisma.account.findUnique({
-        where: { id: accountId },
-        select: { isSyncing: true, syncError: true },
-      });
-      if (!currentState?.isSyncing) {
-        if (currentState?.syncError?.includes("Auto-reset")) {
-          await prisma.account.update({
-            where: { id: accountId },
-            data: { isSyncing: true, syncError: null, syncHeartbeatAt: new Date() },
-          });
-        } else {
-          logStory(
-            syncLog,
-            "Ace queue drain cancelled early.",
-            { "reviewed so far": `${i} / ${targetIds.length}` },
-            "warn"
-          );
-          break;
-        }
-      }
+    async function worker(): Promise<void> {
+      while (nextIndex < targetIds.length && !isCancelled) {
+        const currentIndex = nextIndex++;
+        if (currentIndex >= targetIds.length) break;
 
-      try {
-        const processResult = await processSyncMessage({
-          gmail,
-          account,
-          messageId,
-          index: i + 1,
-          total: targetIds.length,
-          rules,
-          candidateProfile,
-          ollamaDownForSync,
-          syncStartedAt: drainStartedAt,
+        const messageId = targetIds[currentIndex];
+
+        const currentState = await prisma.account.findUnique({
+          where: { id: accountId },
+          select: { isSyncing: true, syncError: true },
         });
-        opportunitiesUpserted += processResult.opportunitiesUpserted;
-        createdCount += processResult.createdCount;
-        updatedCount += processResult.updatedCount;
-        ollamaDownForSync = processResult.ollamaDownForSync;
-      } catch (error) {
-        syncLog.error(
-          { err: error, messageId },
-          "Ace queue drain failed for message"
-        );
-        if (isRateLimited(error)) {
-          await sleep(RATE_LIMIT_BASE_MS * 2);
+        if (!currentState?.isSyncing) {
+          if (currentState?.syncError?.includes("Auto-reset")) {
+            await prisma.account.update({
+              where: { id: accountId },
+              data: {
+                isSyncing: true,
+                syncError: null,
+                syncHeartbeatAt: new Date(),
+              },
+            });
+          } else {
+            isCancelled = true;
+            logStory(
+              syncLog,
+              "Ace queue drain cancelled early.",
+              { "reviewed so far": `${completedCount} / ${targetIds.length}` },
+              "warn"
+            );
+            break;
+          }
         }
-      }
 
-      await prisma.account.update({
-        where: { id: accountId },
-        data: {
-          syncHeartbeatAt: new Date(),
-          lastSyncProcessed: i + 1,
-          lastSyncPendingProcessed: i + 1,
-        },
-      });
+        try {
+          const processResult = await processSyncMessage({
+            gmail,
+            account: activeAccount,
+            messageId,
+            index: currentIndex + 1,
+            total: targetIds.length,
+            rules,
+            candidateProfile,
+            ollamaDownForSync,
+            syncStartedAt: drainStartedAt,
+          });
+          opportunitiesUpserted += processResult.opportunitiesUpserted;
+          createdCount += processResult.createdCount;
+          updatedCount += processResult.updatedCount;
+          ollamaDownForSync = processResult.ollamaDownForSync;
+        } catch (error) {
+          syncLog.error(
+            { err: error, messageId },
+            "Ace queue drain failed for message"
+          );
+          if (isRateLimited(error)) {
+            await sleep(RATE_LIMIT_BASE_MS * 2);
+          }
+        }
 
-      if (i < targetIds.length - 1) {
-        await sleep(350);
+        completedCount++;
+        await prisma.account.update({
+          where: { id: accountId },
+          data: {
+            syncHeartbeatAt: new Date(),
+            lastSyncProcessed: completedCount,
+            lastSyncPendingProcessed: completedCount,
+          },
+        });
+
+        if (nextIndex < targetIds.length && !isCancelled) {
+          await sleep(350);
+        }
       }
     }
+
+    const activeAccount = account;
+    const workerCount = Math.min(concurrencyLimit, targetIds.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
     await prisma.account.update({
       where: { id: accountId },

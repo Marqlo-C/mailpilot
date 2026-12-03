@@ -146,6 +146,11 @@ export const accountRulesSchema = z.object({
   /** Whether the last verify ping reached Ollama successfully. */
   bridgeConnected: z.boolean().default(false),
   /**
+   * Max parallel Ollama generation slots to dispatch concurrently (1–4).
+   * Defaults to 1 for VRAM safety; power users with 16–24GB+ GPUs can raise it.
+   */
+  ollamaConcurrency: z.number().int().min(1).max(4).default(1),
+  /**
    * When true and llmProvider is LOCAL_OLLAMA, failed/unreachable local calls
    * may fall back to OpenRouter. Active by default for seamless 2-tier failover.
    */
@@ -278,6 +283,17 @@ export const accountRulesSchema = z.object({
    */
   featureFlags: featureFlagsMapSchema.default({}),
 });
+
+export const OLLAMA_CONCURRENCY_MIN = 1;
+export const OLLAMA_CONCURRENCY_MAX = 4;
+export const DEFAULT_OLLAMA_CONCURRENCY = 1;
+
+/** SSOT validator for user-configured local Ollama concurrent request slots. */
+export const ollamaConcurrencySchema = z
+  .number()
+  .int()
+  .min(OLLAMA_CONCURRENCY_MIN)
+  .max(OLLAMA_CONCURRENCY_MAX);
 
 export type ScrapingAntUsage = z.infer<
   typeof accountRulesSchema

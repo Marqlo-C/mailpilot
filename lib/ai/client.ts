@@ -23,6 +23,7 @@ export type CloudLlmParams = {
   userPrompt: string;
   candidateModels?: string[];
   temperature?: number;
+  contextLabel?: string;
 };
 
 export class CloudLlmRateLimitError extends Error {
@@ -46,6 +47,7 @@ export async function callCloudLlmJson(
     systemPrompt,
     userPrompt,
     temperature = 0,
+    contextLabel,
   } = params;
 
   const endpoint = PROVIDER_ENDPOINTS[provider];
@@ -61,7 +63,8 @@ export async function callCloudLlmJson(
       selectedModel,
       systemPrompt,
       userPrompt,
-      temperature
+      temperature,
+      contextLabel
     );
   }
 
@@ -76,7 +79,8 @@ export async function callCloudLlmJson(
       targetModel,
       systemPrompt,
       userPrompt,
-      temperature
+      temperature,
+      contextLabel
     );
   } catch (error) {
     if (error instanceof CloudLlmRateLimitError) {
@@ -96,7 +100,8 @@ async function callOpenAiCompatibleModel(
   model: string,
   systemPrompt: string,
   userPrompt: string,
-  temperature: number
+  temperature: number,
+  contextLabel?: string
 ): Promise<Record<string, unknown> | null> {
   const startTime = Date.now();
   const promptChars = systemPrompt.length + userPrompt.length;
@@ -165,6 +170,7 @@ async function callOpenAiCompatibleModel(
         provider,
         model,
         endpoint: baseUrl,
+        contextLabel,
         phase: "RATE_LIMIT",
         promptChars,
         durationMs,
@@ -199,6 +205,7 @@ async function callOpenAiCompatibleModel(
       provider,
       model,
       endpoint: baseUrl,
+      contextLabel,
       phase: "COMPLETE",
       promptChars,
       outputChars,
@@ -220,6 +227,7 @@ async function callOpenAiCompatibleModel(
       provider,
       model,
       endpoint: baseUrl,
+      contextLabel,
       phase: "ERROR",
       promptChars,
       durationMs,
@@ -238,7 +246,8 @@ async function callAnthropicMessages(
   model: string,
   systemPrompt: string,
   userPrompt: string,
-  temperature: number
+  temperature: number,
+  contextLabel?: string
 ): Promise<Record<string, unknown> | null> {
   const startTime = Date.now();
   const promptChars = systemPrompt.length + userPrompt.length;
@@ -269,6 +278,7 @@ async function callAnthropicMessages(
         provider: "ANTHROPIC",
         model,
         endpoint: baseUrl,
+        contextLabel,
         phase: "RATE_LIMIT",
         promptChars,
         durationMs,
@@ -305,6 +315,7 @@ async function callAnthropicMessages(
       provider: "ANTHROPIC",
       model,
       endpoint: baseUrl,
+      contextLabel,
       phase: "COMPLETE",
       promptChars,
       outputChars,
@@ -326,6 +337,7 @@ async function callAnthropicMessages(
       provider: "ANTHROPIC",
       model,
       endpoint: baseUrl,
+      contextLabel,
       phase: "ERROR",
       promptChars,
       durationMs,

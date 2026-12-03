@@ -8,6 +8,7 @@ import {
 import { prisma } from "@/lib/core/prisma";
 import {
   accountRulesSchema,
+  ollamaConcurrencySchema,
   parseAccountRules,
   type AccountRules,
 } from "@/lib/validations/rules.schema";
@@ -487,6 +488,40 @@ export async function updateOllamaModel(
   });
 
   return { ok: true };
+}
+
+/**
+ * Updates the user-configured local Ollama concurrency limit (1–4) stored in
+ * `AccountSettings.rules.ollamaConcurrency`.
+ */
+export async function updateOllamaConcurrency(
+  accountId: string,
+  concurrency: number
+): Promise<ActionResult<{ ollamaConcurrency: number }>> {
+  const parsed = ollamaConcurrencySchema.safeParse(concurrency);
+  if (!parsed.success) {
+    return { ok: false, error: "Ollama concurrency must be between 1 and 4" };
+  }
+
+  const settings = await prisma.accountSettings.findUnique({
+    where: { accountId },
+  });
+  if (!settings) {
+    return { ok: false, error: "Account settings not found" };
+  }
+
+  const current = parseAccountRules(settings.rules);
+  const validated = accountRulesSchema.parse({
+    ...current,
+    ollamaConcurrency: parsed.data,
+  });
+
+  await prisma.accountSettings.update({
+    where: { accountId },
+    data: { rules: validated as Prisma.InputJsonValue },
+  });
+
+  return { ok: true, data: { ollamaConcurrency: parsed.data } };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { clampOllamaConcurrency } from "@/lib/ai/ollama-scheduler";
 import {
   buildMacBridgeScript,
   resolveBridgeApiBase,
@@ -12,9 +13,18 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const email = searchParams.get("email")?.trim() ?? "";
   const secret = searchParams.get("secret")?.trim() ?? "";
+  const parallelParam = Number(searchParams.get("parallel"));
+  const ollamaConcurrency = clampOllamaConcurrency(
+    Number.isFinite(parallelParam) ? parallelParam : undefined
+  );
   const apiBase = resolveBridgeApiBase(request);
 
-  const script = buildMacBridgeScript({ email, secret, apiBase });
+  const script = buildMacBridgeScript({
+    email,
+    secret,
+    apiBase,
+    ollamaConcurrency,
+  });
 
   return new NextResponse(script, {
     headers: {

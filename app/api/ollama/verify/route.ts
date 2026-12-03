@@ -50,39 +50,37 @@ export async function POST(request: Request) {
       targetUrl = clientSuppliedUrl;
     }
 
-    // In local dev, allow localhost fallback if no tunnel is registered
-    const isDev = process.env.NODE_ENV === "development";
-    if (!targetUrl && isDev) {
-      const devUrl =
-        (clientSuppliedUrl &&
-        (clientSuppliedUrl.includes("localhost") ||
-          clientSuppliedUrl.includes("127.0.0.1"))
-          ? clientSuppliedUrl
-          : null) ||
-        (account.settings?.localOllamaUrl?.trim() &&
-        (account.settings.localOllamaUrl.includes("localhost") ||
-          account.settings.localOllamaUrl.includes("127.0.0.1"))
-          ? account.settings.localOllamaUrl.trim()
-          : null) ||
-        "http://127.0.0.1:11434";
-      targetUrl = devUrl;
-    }
+    const currentRules = parseAccountRules(account.settings?.rules);
 
+    // Require an explicitly registered bridge URL (or manual URL) — never
+    // silently fall back to 127.0.0.1 in dev, which falsely marks a dead
+    // remote/disconnected bridge as connected if local Ollama is running.
     if (!targetUrl) {
+      if (currentRules.bridgeConnected && account.settings) {
+        const updatedRules = accountRulesSchema.parse({
+          ...currentRules,
+          bridgeConnected: false,
+        });
+        await prisma.accountSettings.update({
+          where: { accountId },
+          data: { rules: updatedRules as Prisma.InputJsonValue },
+        });
+      }
+
       return NextResponse.json(
         {
           connected: false,
           status: "waiting",
+          cleared: true,
           models: [],
           error:
-            "No active bridge tunnel found. Run the terminal command on your Ollama host first.",
+            "No active bridge found. Run the terminal command on your Ollama host first.",
         },
         { status: 200 }
       );
     }
 
     // Ping Ollama tags with snappy 2.5s timeout for fast UI feedback
-    const currentRules = parseAccountRules(account.settings?.rules);
     const registeredUrl = account.settings?.localOllamaUrl?.trim() ?? null;
     let tunnelToken: string | null = null;
 
@@ -148,13 +146,37 @@ export async function POST(request: Request) {
     }
 
     const data: unknown = await res.json().catch(() => null);
-    const modelsRaw =
+    const hasModelsArray =
       data &&
       typeof data === "object" &&
       "models" in data &&
-      Array.isArray((data as { models?: unknown }).models)
-        ? (data as { models: unknown[] }).models
-        : [];
+      Array.isArray((data as { models?: unknown }).models);
+
+    if (!hasModelsArray) {
+      if (currentRules.bridgeConnected && account.settings) {
+        const updatedRules = accountRulesSchema.parse({
+          ...currentRules,
+          bridgeConnected: false,
+        });
+        await prisma.accountSettings.update({
+          where: { accountId },
+          data: { rules: updatedRules as Prisma.InputJsonValue },
+        });
+      }
+
+      return NextResponse.json(
+        {
+          connected: false,
+          status: "error",
+          models: [],
+          error:
+            "Bridge URL responded, but did not return a valid Ollama /api/tags payload.",
+        },
+        { status: 200 }
+      );
+    }
+
+    const modelsRaw = (data as { models: unknown[] }).models;
     const models = modelsRaw
       .map((m: unknown) => {
         if (typeof m === "string") return m;

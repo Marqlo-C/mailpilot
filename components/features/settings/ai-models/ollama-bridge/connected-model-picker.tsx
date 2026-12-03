@@ -25,11 +25,13 @@ export interface ConnectedModelPickerProps {
   models: string[];
   selectOptions: string[];
   selectedModel: string;
+  ollamaConcurrency: number;
   useOllama: boolean;
   disabled: boolean;
   verifying: boolean;
   onRefreshModels: () => void;
   onSelectModel: (model: string) => void;
+  onSelectConcurrency: (concurrency: number) => void;
 }
 
 export function ConnectedModelPicker({
@@ -41,11 +43,13 @@ export function ConnectedModelPicker({
   models,
   selectOptions,
   selectedModel,
+  ollamaConcurrency,
   useOllama,
   disabled,
   verifying,
   onRefreshModels,
   onSelectModel,
+  onSelectConcurrency,
 }: ConnectedModelPickerProps) {
   const activeOption = selectOptions.includes(selectedModel)
     ? selectedModel
@@ -217,6 +221,40 @@ export function ConnectedModelPicker({
               <span>nomic-embed-text</span>
               <span className="text-[10px] font-sans text-muted-foreground">Default</span>
             </div>
+          </div>
+
+          <div className="space-y-1.5 pt-2 border-t border-border/40">
+            <div className="flex items-center justify-between gap-2">
+              <Label
+                htmlFor="ollama-concurrency"
+                className="text-xs font-semibold tracking-tight text-foreground"
+              >
+                Concurrent requests
+              </Label>
+              <span className="text-[10px] font-medium text-muted-foreground">
+                OLLAMA_NUM_PARALLEL
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-normal">
+              Interactive drafts always jump ahead of background sync. Raise this only on 16GB+ VRAM GPUs, then restart your bridge.
+            </p>
+            <AppMenuSelect
+              id="ollama-concurrency"
+              surface="light"
+              disabled={disabled}
+              value={String(ollamaConcurrency)}
+              options={[
+                { value: "1", label: "1 slot — Safe default (8GB+ VRAM)" },
+                { value: "2", label: "2 slots — Parallel sync + drafts (16GB+ VRAM)" },
+                { value: "3", label: "3 slots — High throughput (24GB+ VRAM)" },
+                { value: "4", label: "4 slots — Maximum parallel (24GB+ VRAM)" },
+              ]}
+              onChange={(val) => {
+                const parsed = Number(val);
+                if (!Number.isFinite(parsed) || parsed === ollamaConcurrency) return;
+                onSelectConcurrency(parsed);
+              }}
+            />
           </div>
         </div>
       ) : null}

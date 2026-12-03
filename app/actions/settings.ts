@@ -12,6 +12,7 @@ import {
   updateLlmProvider as updateLlmProviderService,
   updateOllamaUrl as updateOllamaUrlService,
   updateOllamaModel as updateOllamaModelService,
+  updateOllamaConcurrency as updateOllamaConcurrencyService,
   updateDismissedRetention as updateDismissedRetentionService,
   addExcludedTitle as addExcludedTitleService,
   removeExcludedTitle as removeExcludedTitleService,
@@ -38,6 +39,7 @@ import {
   updateCustomLlmKeyInputSchema,
   type UpdateCustomLlmKeyInput,
   toggleFeatureFlagSchema,
+  ollamaConcurrencySchema,
   type ToggleFeatureFlagInput,
 } from "@/lib/validations/settings.schema";
 import {
@@ -155,6 +157,33 @@ export async function updateOllamaModel(
   const result = await updateOllamaModelService(authCheck.data, modelParsed.data);
   if (result.ok) revalidatePath("/settings");
   return result.ok ? actionSuccess(undefined) : actionError(result.error ?? "Failed to update Ollama model");
+}
+
+/**
+ * Updates the user-configured local Ollama concurrency limit (1–4).
+ */
+export async function updateOllamaConcurrency(
+  accountId: string,
+  concurrency: number
+): Promise<ServerActionResult<{ ollamaConcurrency: number }>> {
+  const authCheck = await verifyAuthAndAccount(accountId);
+  if (!authCheck.success) return authCheck;
+
+  const parsed = ollamaConcurrencySchema.safeParse(concurrency);
+  if (!parsed.success) {
+    return actionError(
+      parsed.error.issues[0]?.message ?? "Ollama concurrency must be between 1 and 4"
+    );
+  }
+
+  const result = await updateOllamaConcurrencyService(authCheck.data, parsed.data);
+  if (result.ok && result.data) {
+    revalidatePath("/settings");
+    return actionSuccess(result.data);
+  }
+  return actionError(
+    !result.ok ? result.error : "Failed to update Ollama concurrency"
+  );
 }
 
 export async function updateDismissedRetention(days: number): Promise<ServerActionResult<void>> {

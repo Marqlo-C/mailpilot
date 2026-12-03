@@ -12,6 +12,7 @@ import {
   updateLlmProvider,
   updateOllamaModel,
   updateOllamaUrl,
+  updateOllamaConcurrency,
 } from "@/app/actions/settings";
 import type { CloudLlmProvider } from "@/lib/ai/provider.schema";
 import { SETTINGS_CARD_CLASSNAME } from "@/lib/utils/navigation/settings-chrome";
@@ -34,6 +35,7 @@ export type AiModelsCardProps = {
   llmProvider: string;
   localOllamaUrl: string;
   ollamaModel: string;
+  ollamaConcurrency?: number;
   isDev?: boolean;
   bridgeSecret: string;
   availableModels?: string[];
@@ -82,6 +84,7 @@ export function AiModelsCard({
   llmProvider,
   localOllamaUrl,
   ollamaModel,
+  ollamaConcurrency: initialOllamaConcurrency = 1,
   bridgeSecret: initialBridgeSecret,
   availableModels: initialModels = [],
   bridgeConnected: initialConnected = false,
@@ -102,6 +105,16 @@ export function AiModelsCard({
   const router = useRouter();
   const [url, setUrl] = useState(localOllamaUrl);
   const [selectedModel, setSelectedModel] = useState(ollamaModel);
+  const [ollamaConcurrency, setOllamaConcurrency] = useState(
+    initialOllamaConcurrency
+  );
+  const [prevOllamaConcurrency, setPrevOllamaConcurrency] = useState(
+    initialOllamaConcurrency
+  );
+  if (prevOllamaConcurrency !== initialOllamaConcurrency) {
+    setPrevOllamaConcurrency(initialOllamaConcurrency);
+    setOllamaConcurrency(initialOllamaConcurrency);
+  }
   const [models, setModels] = useState<string[]>(
     initialModels.length > 0
       ? initialModels
@@ -277,13 +290,15 @@ export function AiModelsCard({
 
   const emailForCommand = (accountEmail?.trim() ?? "").toLowerCase();
   const secretForCommand = bridgeSecret.trim();
+  const parallelQuery =
+    ollamaConcurrency > 1 ? `&parallel=${ollamaConcurrency}` : "";
   const macBridgeUrl =
     hasSecret && emailForCommand
-      ? `${origin}/api/bridge/mac?email=${encodeURIComponent(emailForCommand)}&secret=${encodeURIComponent(secretForCommand)}`
+      ? `${origin}/api/bridge/mac?email=${encodeURIComponent(emailForCommand)}&secret=${encodeURIComponent(secretForCommand)}${parallelQuery}`
       : null;
   const winBridgeUrl =
     hasSecret && emailForCommand
-      ? `${origin}/api/bridge/win?email=${encodeURIComponent(emailForCommand)}&secret=${encodeURIComponent(secretForCommand)}`
+      ? `${origin}/api/bridge/win?email=${encodeURIComponent(emailForCommand)}&secret=${encodeURIComponent(secretForCommand)}${parallelQuery}`
       : null;
   const macBridgeCommand = macBridgeUrl
     ? `curl -sSL "${macBridgeUrl}" | bash`
@@ -577,6 +592,24 @@ export function AiModelsCard({
           models={models}
           selectOptions={selectOptions}
           selectedModel={selectedModel}
+          ollamaConcurrency={ollamaConcurrency}
+          onSelectConcurrency={(next) => {
+            const prev = ollamaConcurrency;
+            setOllamaConcurrency(next);
+            if (!accountId) return;
+            startTransition(async () => {
+              const res = await updateOllamaConcurrency(accountId, next);
+              if (!res.success) {
+                setOllamaConcurrency(prev);
+                toast.error(res.error);
+                return;
+              }
+              toast.success(
+                `Ollama concurrency set to ${next}. Restart the bridge to apply OLLAMA_NUM_PARALLEL.`
+              );
+              router.refresh();
+            });
+          }}
           onCheckSignal={() => {
             void handleVerifyConnection().then((status) => {
               if (status === "connected") {

@@ -47,6 +47,11 @@ describe("Bridge Scripts Generator", () => {
       expect(script).toContain("Where is your local Mail Pilot server running?");
       expect(script).toContain("Auto-reconnect enabled if this computer sleeps.");
 
+      // Disables Flash Attention when parallel slots > 1 and cleans up on exit
+      expect(script).toContain('if ([int]$ollamaParallel -gt 1)');
+      expect(script).toContain('$env:OLLAMA_FLASH_ATTENTION = "0"');
+      expect(script).toContain('Remove-Item Env:OLLAMA_FLASH_ATTENTION');
+
       // Never call `exit` inside an iex-executed script (kills the user's PowerShell window)
       expect(script).not.toMatch(/^\s*exit\s+[01]/m);
     });

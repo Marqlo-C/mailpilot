@@ -22,6 +22,7 @@ import {
   toLocalOllamaError,
 } from "./local-ollama";
 import { callCloudLlmJson } from "./client";
+import type { OllamaTaskPriority } from "./ollama-scheduler";
 
 /**
  * ============================================================================
@@ -73,9 +74,14 @@ export type CallLLMOptions = {
     num_ctx?: number;
     num_predict?: number;
     temperature?: number;
+    repeat_penalty?: number;
   };
   /** Optional sampling temperature forwarded to both Cloud BYOK and Local Ollama. */
   temperature?: number;
+  /** Priority lane for local Ollama scheduling (`"high"` by default for interactive actions). */
+  priority?: OllamaTaskPriority;
+  /** Optional short label (e.g. email subject) shown in engine log headers. */
+  contextLabel?: string;
 
   /** Account identifier for BYOK credential resolution */
   accountId?: string | null;
@@ -301,6 +307,7 @@ export async function callLLMWithFallback(
               systemPrompt: options.systemPrompt,
               userPrompt: options.userPrompt,
               temperature: options.temperature ?? options.ollamaOptions?.temperature,
+              contextLabel: options.contextLabel,
             });
 
             if (cloudResult) {
@@ -343,11 +350,17 @@ export async function callLLMWithFallback(
     // 2. Circuit is closed: Attempt Ollama inference
     const start = Date.now();
     try {
-      const ollamaOpts =
+      const baseOllamaOpts =
         typeof options.temperature === "number" &&
         typeof options.ollamaOptions?.temperature !== "number"
           ? { ...options.ollamaOptions, temperature: options.temperature }
           : options.ollamaOptions;
+      const ollamaOpts = {
+        ...baseOllamaOpts,
+        priority: options.priority ?? "high",
+        concurrency: options.accountRules?.ollamaConcurrency,
+        contextLabel: options.contextLabel,
+      };
       const result = await callOllamaJson(
         baseUrl,
         options.systemPrompt,
@@ -403,6 +416,7 @@ export async function callLLMWithFallback(
               systemPrompt: options.systemPrompt,
               userPrompt: options.userPrompt,
               temperature: options.temperature ?? options.ollamaOptions?.temperature,
+              contextLabel: options.contextLabel,
             });
 
             if (cloudResult) {
@@ -474,6 +488,7 @@ export async function callLLMWithFallback(
       systemPrompt: options.systemPrompt,
       userPrompt: options.userPrompt,
       temperature: options.temperature ?? options.ollamaOptions?.temperature,
+      contextLabel: options.contextLabel,
     });
 
     const cloudLatencyMs = Date.now() - cloudStart;

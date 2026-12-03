@@ -7,6 +7,7 @@ import {
   OllamaUnreachableError,
   OllamaInvalidJsonError,
   parseJsonObject,
+  callOllamaJson,
   resolveOllamaModel,
   DEFAULT_OLLAMA_MODEL,
 } from "../local-ollama";
@@ -186,6 +187,14 @@ describe("Local Ollama Circuit Breaker & Offline Handling", () => {
         jobs: [{ title: "Principal Architect" }],
       });
     });
+
+    it("rejects empty JSON objects and lone opening braces as parse failures", () => {
+      expect(parseJsonObject("{}")).toBeNull();
+      expect(parseJsonObject("  {  }  ")).toBeNull();
+      expect(parseJsonObject("```json\n{}\n```")).toBeNull();
+      expect(parseJsonObject("Here is your JSON: {}")).toBeNull();
+      expect(parseJsonObject("{")).toBeNull();
+    });
   });
 
   describe("resolveOllamaModel Dynamic Configuration", () => {
@@ -213,6 +222,116 @@ describe("Local Ollama Circuit Breaker & Offline Handling", () => {
       delete process.env.OLLAMA_MODEL;
       const model = resolveOllamaModel(null, null);
       expect(model).toBe(DEFAULT_OLLAMA_MODEL);
+    });
+  });
+
+  describe("callOllamaJson Grammar-Crash Retry Bypass", () => {
+    it("retries without format: 'json' when attempt 1 returns an empty 200 stream", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        // 1. /api/tags health probe
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ models: [{ name: "llama3.1:8b" }] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        )
+        // 2. Attempt 1: empty 200 stream (llama.cpp empty grammar stack bug)
+        .mockResolvedValueOnce(new Response("", { status: 200 }))
+        // 3. Attempt 2: plain JSON response without grammar constraint
+        .mockResolvedValueOnce(
+          new Response(
+            `${JSON.stringify({
+              message: { content: '```json\n{"is_job_related":false}\n```' },
+              done: true,
+              done_reason: "stop",
+            })}\n`,
+            { status: 200, headers: { "Content-Type": "application/x-ndjson" } }
+          )
+        );
+
+      const result = await callOllamaJson(
+        "http://localhost:11434",
+        "Classify this email as JSON.",
+        "Subject: Weekly Update",
+        "llama3.1:8b"
+      );
+
+      expect(result).toEqual({ is_job_related: false });
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      expect(fetchSpy.mock.calls[1]?.[0]).toBe("http://localhost:11434/api/chat");
+
+      const attempt1Body = JSON.parse(
+        String(fetchSpy.mock.calls[1]?.[1]?.body ?? "{}")
+      ) as Record<string, unknown>;
+      const attempt2Body = JSON.parse(
+        String(fetchSpy.mock.calls[2]?.[1]?.body ?? "{}")
+      ) as Record<string, unknown>;
+
+      expect(attempt1Body.format).toBe("json");
+      expect(attempt1Body.messages).toEqual([
+        { role: "system", content: "Classify this email as JSON." },
+        { role: "user", content: "Subject: Weekly Update" },
+      ]);
+      expect(attempt2Body.format).toBeUndefined();
+    });
+
+    it("retries without format: 'json' when attempt 1 returns an empty 2-char '{}' object", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ models: [{ name: "llama3.1:8b" }] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            `${JSON.stringify({
+              message: { content: "{}" },
+              done: true,
+              done_reason: "stop",
+            })}\n`,
+            { status: 200, headers: { "Content-Type": "application/x-ndjson" } }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            `${JSON.stringify({
+              message: {
+                content:
+                  '{"is_job_related":true,"email_category":"JOB_BOARD_DIGEST","jobs":[{"company":"Acme","title":"Analyst"}]}',
+              },
+              done: true,
+              done_reason: "stop",
+            })}\n`,
+            { status: 200, headers: { "Content-Type": "application/x-ndjson" } }
+          )
+        );
+
+      const result = await callOllamaJson(
+        "http://localhost:11434",
+        "Classify this email as JSON.",
+        "Subject: New Role Opening",
+        "llama3.1:8b"
+      );
+
+      expect(result).toEqual({
+        is_job_related: true,
+        email_category: "JOB_BOARD_DIGEST",
+        jobs: [{ company: "Acme", title: "Analyst" }],
+      });
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+      const attempt1Body = JSON.parse(
+        String(fetchSpy.mock.calls[1]?.[1]?.body ?? "{}")
+      ) as Record<string, unknown>;
+      const attempt2Body = JSON.parse(
+        String(fetchSpy.mock.calls[2]?.[1]?.body ?? "{}")
+      ) as Record<string, unknown>;
+
+      expect(attempt1Body.format).toBe("json");
+      expect(attempt2Body.format).toBeUndefined();
     });
   });
 });

@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/core/auth";
 import { verifyAccountOwnership } from "@/lib/services/account-lifecycle.service";
-import { updateFeatureFlag as updateFeatureFlagService } from "@/lib/services/settings-rules.service";
-import { toggleFeatureFlagAction } from "../settings";
+import {
+  updateFeatureFlag as updateFeatureFlagService,
+  updateOllamaConcurrency as updateOllamaConcurrencyService,
+} from "@/lib/services/settings-rules.service";
+import { toggleFeatureFlagAction, updateOllamaConcurrency } from "../settings";
 import { DEFAULT_ACCOUNT_RULES } from "@/lib/validations/rules.schema";
 
 vi.mock("next/cache", () => ({
@@ -25,6 +28,7 @@ vi.mock("@/lib/services/settings-rules.service", () => ({
   updateLlmProvider: vi.fn(),
   updateOllamaUrl: vi.fn(),
   updateOllamaModel: vi.fn(),
+  updateOllamaConcurrency: vi.fn(),
   updateDismissedRetention: vi.fn(),
   addExcludedTitle: vi.fn(),
   removeExcludedTitle: vi.fn(),
@@ -318,5 +322,53 @@ describe("toggleFeatureFlagAction (Phase 4 Server Action Mutation Boundary)", ()
       expect(updateFeatureFlagService).not.toHaveBeenCalled();
       expect(revalidatePath).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("updateOllamaConcurrency Server Action", () => {
+  const sampleAccountId = "acc_user_123";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("rejects out-of-range concurrency values before invoking the service", async () => {
+    vi.mocked(auth).mockResolvedValueOnce({
+      accountId: sampleAccountId,
+      user: { id: sampleAccountId },
+    });
+    vi.mocked(verifyAccountOwnership).mockResolvedValueOnce({
+      ok: true,
+      accountId: sampleAccountId,
+    });
+
+    const result = await updateOllamaConcurrency(sampleAccountId, 8);
+    expect(result.success).toBe(false);
+    expect(updateOllamaConcurrencyService).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("delegates valid concurrency updates and revalidates /settings", async () => {
+    vi.mocked(auth).mockResolvedValueOnce({
+      accountId: sampleAccountId,
+      user: { id: sampleAccountId },
+    });
+    vi.mocked(verifyAccountOwnership).mockResolvedValueOnce({
+      ok: true,
+      accountId: sampleAccountId,
+    });
+    vi.mocked(updateOllamaConcurrencyService).mockResolvedValueOnce({
+      ok: true,
+      data: { ollamaConcurrency: 2 },
+    });
+
+    const result = await updateOllamaConcurrency(sampleAccountId, 2);
+    expect(result).toEqual({
+      success: true,
+      ok: true,
+      data: { ollamaConcurrency: 2 },
+    });
+    expect(updateOllamaConcurrencyService).toHaveBeenCalledWith(sampleAccountId, 2);
+    expect(revalidatePath).toHaveBeenCalledWith("/settings");
   });
 });

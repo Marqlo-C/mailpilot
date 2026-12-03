@@ -23,10 +23,12 @@ export interface StepConnectionCheckProps {
   models: string[];
   selectOptions: string[];
   selectedModel: string;
+  ollamaConcurrency: number;
   useOllama: boolean;
   onCheckSignal: () => void;
   onRefreshModels: () => void;
   onSelectModel: (model: string) => void;
+  onSelectConcurrency: (concurrency: number) => void;
 }
 
 export function StepConnectionCheck({
@@ -42,10 +44,12 @@ export function StepConnectionCheck({
   models,
   selectOptions,
   selectedModel,
+  ollamaConcurrency,
   useOllama,
   onCheckSignal,
   onRefreshModels,
   onSelectModel,
+  onSelectConcurrency,
 }: StepConnectionCheckProps) {
   return (
     <SettingsStepCard
@@ -98,11 +102,13 @@ export function StepConnectionCheck({
           models={models}
           selectOptions={selectOptions}
           selectedModel={selectedModel}
+          ollamaConcurrency={ollamaConcurrency}
           useOllama={useOllama}
           disabled={disabled}
           verifying={verifying}
           onRefreshModels={onRefreshModels}
           onSelectModel={onSelectModel}
+          onSelectConcurrency={onSelectConcurrency}
         />
       </div>
     </SettingsStepCard>

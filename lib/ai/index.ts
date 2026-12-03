@@ -10,6 +10,7 @@
 export * from "./provider.schema";
 export * from "./vault";
 export * from "./local-ollama";
+export * from "./ollama-scheduler";
 export * from "./client";
 export * from "./dispatcher";
 export * from "./classifier";

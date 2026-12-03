@@ -7,7 +7,11 @@
  * ============================================================================
  */
 
-import { logEngineExecutionTable } from "@/lib/logging";
+import { logEngineExecutionTable, logOllamaParseFailure } from "@/lib/logging";
+import {
+  scheduleOllamaTask,
+  type OllamaTaskPriority,
+} from "./ollama-scheduler";
 
 export const DEFAULT_OLLAMA_MODEL = "llama3.1:8b";
 
@@ -105,7 +109,14 @@ export type OllamaGenerationOptions = {
   num_ctx?: number;
   num_predict?: number;
   temperature?: number;
+  repeat_penalty?: number;
   authToken?: string | null;
+  /** Priority lane for the per-host scheduler (`"high"` for interactive UI, `"low"` for background sync). */
+  priority?: OllamaTaskPriority;
+  /** User-configured concurrent generation slot cap (1–4, default 1). */
+  concurrency?: number | null;
+  /** Optional short label (e.g. email subject) shown in engine log headers. */
+  contextLabel?: string;
 };
 
 /**
@@ -385,14 +396,23 @@ export async function callOllamaJson(
         await new Promise((resolve) => setTimeout(resolve, 800));
       }
 
-      const result = await callOllamaGenerateOnce(
+      // Attempt 1 uses Ollama's JSON grammar; retry omits `format: "json"` to
+      // bypass llama.cpp's empty-grammar-stack bug and rely on parseJsonObject().
+      const result = await scheduleOllamaTask(
         baseUrl,
-        resolvedModel,
-        systemPrompt,
-        userPrompt,
-        timeouts,
-        options,
-        effectiveAuthToken
+        options?.priority ?? "high",
+        options?.concurrency,
+        () =>
+          callOllamaGenerateOnce(
+            baseUrl,
+            resolvedModel,
+            systemPrompt,
+            userPrompt,
+            timeouts,
+            options,
+            effectiveAuthToken,
+            attempt === 1
+          )
       );
 
       if (result) {
@@ -421,7 +441,8 @@ async function callOllamaGenerateOnce(
   userPrompt: string,
   timeouts: { idleTimeoutMs: number; hardCapMs: number },
   options?: OllamaGenerationOptions,
-  authToken?: string | null
+  authToken?: string | null,
+  useJsonFormat = true
 ): Promise<Record<string, unknown> | null> {
   const startTime = Date.now();
   const promptChars = systemPrompt.length + userPrompt.length;
@@ -431,6 +452,7 @@ async function callOllamaGenerateOnce(
     provider: "LOCAL_OLLAMA",
     model,
     endpoint: baseUrl,
+    contextLabel: options?.contextLabel,
     phase: "START",
     promptChars,
     idleTimeoutMs: timeouts.idleTimeoutMs,
@@ -458,10 +480,11 @@ async function callOllamaGenerateOnce(
 
   let chunkCount = 0;
   let accumulated = "";
+  let doneReason: string | undefined;
   const cleanAuthToken = (authToken ?? options?.authToken)?.trim();
 
   try {
-    const response = await fetch(`${baseUrl}/api/generate`, {
+    const response = await fetch(`${baseUrl}/api/chat`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -470,15 +493,21 @@ async function callOllamaGenerateOnce(
       signal: controller.signal,
       body: JSON.stringify({
         model,
-        prompt: userPrompt,
-        system: systemPrompt,
-        format: "json",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        ...(useJsonFormat ? { format: "json" } : {}),
         stream: true,
         options: {
           temperature:
             typeof options?.temperature === "number"
               ? options.temperature
               : 0.5,
+          repeat_penalty:
+            typeof options?.repeat_penalty === "number"
+              ? options.repeat_penalty
+              : 1.1,
           num_ctx: options?.num_ctx ?? 8192,
           num_predict: options?.num_predict ?? 4096,
         },
@@ -514,9 +543,18 @@ async function callOllamaGenerateOnce(
         const trimmed = line.trim();
         if (!trimmed) continue;
         try {
-          const parsed = JSON.parse(trimmed) as { response?: string; done?: boolean };
-          if (parsed.response) {
-            accumulated += parsed.response;
+          const parsed = JSON.parse(trimmed) as {
+            message?: { content?: string };
+            response?: string;
+            done?: boolean;
+            done_reason?: string;
+          };
+          const piece = parsed.message?.content ?? parsed.response;
+          if (piece) {
+            accumulated += piece;
+          }
+          if (parsed.done_reason) {
+            doneReason = parsed.done_reason;
           }
         } catch {
           // Skip invalid stream chunks
@@ -528,9 +566,18 @@ async function callOllamaGenerateOnce(
     lineBuffer += decoder.decode();
     if (lineBuffer.trim()) {
       try {
-        const parsed = JSON.parse(lineBuffer.trim()) as { response?: string; done?: boolean };
-        if (parsed.response) {
-          accumulated += parsed.response;
+        const parsed = JSON.parse(lineBuffer.trim()) as {
+          message?: { content?: string };
+          response?: string;
+          done?: boolean;
+          done_reason?: string;
+        };
+        const piece = parsed.message?.content ?? parsed.response;
+        if (piece) {
+          accumulated += piece;
+        }
+        if (parsed.done_reason) {
+          doneReason = parsed.done_reason;
         }
       } catch {
         // Skip
@@ -543,6 +590,7 @@ async function callOllamaGenerateOnce(
       provider: "LOCAL_OLLAMA",
       model,
       endpoint: baseUrl,
+      contextLabel: options?.contextLabel,
       phase: "COMPLETE",
       promptChars,
       outputChars: accumulated.length,
@@ -550,7 +598,19 @@ async function callOllamaGenerateOnce(
       chunks: chunkCount,
     });
 
-    return parseJsonObject(accumulated);
+    const parsedObject = parseJsonObject(accumulated);
+    if (
+      !parsedObject &&
+      (process.env.NODE_ENV === "development" || process.env.DEBUG_VERBOSE)
+    ) {
+      logOllamaParseFailure({
+        useJsonFormat,
+        doneReason,
+        rawOutput: accumulated,
+      });
+    }
+
+    return parsedObject;
   } catch (error) {
     const durationMs = Date.now() - startTime;
     let errorDetail = error instanceof Error ? error.message : String(error);
@@ -565,6 +625,7 @@ async function callOllamaGenerateOnce(
       provider: "LOCAL_OLLAMA",
       model,
       endpoint: baseUrl,
+      contextLabel: options?.contextLabel,
       phase: "ERROR",
       promptChars,
       durationMs,
@@ -589,6 +650,17 @@ async function callOllamaGenerateOnce(
   }
 }
 
+function isNonEmptyPlainObject(
+  value: unknown
+): value is Record<string, unknown> {
+  return (
+    Boolean(value) &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.keys(value as Record<string, unknown>).length > 0
+  );
+}
+
 export function parseJsonObject(raw: string): Record<string, unknown> | null {
   const trimmed = raw.trim();
   const unfenced = trimmed
@@ -597,12 +669,15 @@ export function parseJsonObject(raw: string): Record<string, unknown> | null {
 
   try {
     const parsed: unknown = JSON.parse(unfenced);
-    if (parsed && typeof parsed === "object") {
-      if (!Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
+    if (Array.isArray(parsed)) {
       return { reframedBullets: parsed, items: parsed };
     }
+    if (isNonEmptyPlainObject(parsed)) {
+      return parsed;
+    }
+    // Reject empty `{}` or primitive JSON values so callers retry instead of
+    // treating a grammar-constrained empty object as a valid LLM payload.
+    return null;
   } catch {
     // Attempt best-effort brace extraction if output is surrounded by extra text
     const firstBrace = unfenced.indexOf("{");
@@ -611,12 +686,8 @@ export function parseJsonObject(raw: string): Record<string, unknown> | null {
       try {
         const sliced = unfenced.slice(firstBrace, lastBrace + 1);
         const parsedSliced: unknown = JSON.parse(sliced);
-        if (
-          parsedSliced &&
-          typeof parsedSliced === "object" &&
-          !Array.isArray(parsedSliced)
-        ) {
-          return parsedSliced as Record<string, unknown>;
+        if (isNonEmptyPlainObject(parsedSliced)) {
+          return parsedSliced;
         }
       } catch {
         // Fall through to repair attempts
@@ -656,12 +727,8 @@ export function parseJsonObject(raw: string): Record<string, unknown> | null {
         try {
           const repaired = candidate + repair;
           const parsedRepaired: unknown = JSON.parse(repaired);
-          if (
-            parsedRepaired &&
-            typeof parsedRepaired === "object" &&
-            !Array.isArray(parsedRepaired)
-          ) {
-            return parsedRepaired as Record<string, unknown>;
+          if (isNonEmptyPlainObject(parsedRepaired)) {
+            return parsedRepaired;
           }
         } catch {
           // Continue trying repairs
