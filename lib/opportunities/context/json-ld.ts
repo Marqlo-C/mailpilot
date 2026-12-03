@@ -251,9 +251,11 @@ export async function scrapeJobPostingJsonLd(
   if (domain && isDomainBotWalled(domain)) {
     const scrapingAntApiKey = resolveDecryptedScrapingAntKey(accountRules);
     if (scrapingAntApiKey) {
-      console.log(
-        `  ├─ LinkParser: Fast-path via ScrapingAnt (Known Bot Wall: ${domain})`
-      );
+      if (!scrapingAntOptions?.forceBrowser) {
+        console.log(
+          `  ├─ [LinkParser] Fast-path via ScrapingAnt (Known Bot Wall: ${domain})`
+        );
+      }
       const antResult = await fetchViaScrapingAnt(
         url,
         scrapingAntApiKey,
@@ -294,9 +296,12 @@ export async function scrapeJobPostingJsonLd(
       }
 
       const isTimeout = Boolean(antResult.errorMsg?.includes("Timeout"));
+      const effectiveTimeoutMs = scrapingAntOptions?.forceBrowser
+        ? Math.max(timeoutMs, 10_000)
+        : timeoutMs;
       let failureReason = "Skipped (ScrapingAnt timeout or bot wall)";
       if (isTimeout) {
-        failureReason = `Skipped (Timeout > ${Math.round(timeoutMs / 1000)}s - Likely offline)`;
+        failureReason = `Skipped (Timeout > ${Math.round(effectiveTimeoutMs / 1000)}s - Likely offline)`;
       } else if (antResult.status === 200) {
         failureReason = "Skipped (ScrapingAnt: No job spec on page)";
       }
@@ -553,9 +558,12 @@ export async function scrapeJobPostingJsonLd(
       }
 
       const isTimeout = Boolean(antResult.errorMsg?.includes("Timeout"));
+      const effectiveTimeoutMs = scrapingAntOptions?.forceBrowser
+        ? Math.max(timeoutMs, 10_000)
+        : timeoutMs;
       let failureReason = "Skipped (ScrapingAnt timeout or bot wall)";
       if (isTimeout) {
-        failureReason = `Skipped (Timeout > ${Math.round(timeoutMs / 1000)}s - Likely offline)`;
+        failureReason = `Skipped (Timeout > ${Math.round(effectiveTimeoutMs / 1000)}s - Likely offline)`;
       } else if (antResult.status === 200) {
         failureReason = "Skipped (ScrapingAnt: No job spec on page)";
       }

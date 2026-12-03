@@ -153,7 +153,7 @@ export async function processSyncMessage(
   } = params;
 
   const effectiveSyncStartedAt = syncStartedAt ?? Date.now();
-  if (index === 1) {
+  if (index === 1 && !deferred423Queue) {
     initSyncBatchTelemetry({ startTime: effectiveSyncStartedAt });
   }
 
@@ -655,6 +655,7 @@ export async function processSyncMessage(
 
   const enrichedUrls = new Set<string>();
   const deferred423Jobs: typeof thinJobs = [];
+  const linkParserEntries: string[] = [];
   let usedScrapingAnt = false;
   let parsedCount = 0;
 
@@ -908,16 +909,14 @@ export async function processSyncMessage(
           parsedCount += 1;
         }
 
-        const logLine = `  ├─ [LinkParser] ${targetLabel} -> ${outcome}`;
-        console.log(logLine.length > 90 ? `${logLine.slice(0, 87)}...` : logLine);
+        linkParserEntries.push(`[LinkParser] ${targetLabel} -> ${outcome}`);
       } catch {
         const targetLabel = (
           job.company && job.company !== "Unknown Company"
             ? job.company
             : job.title || "Job"
         ).slice(0, 28);
-        const logLine = `  ├─ [LinkParser] ${targetLabel} -> Skipped (Network Error)`;
-        console.log(logLine.length > 90 ? `${logLine.slice(0, 87)}...` : logLine);
+        linkParserEntries.push(`[LinkParser] ${targetLabel} -> Skipped (Network Error)`);
       }
     }
 
@@ -963,6 +962,14 @@ export async function processSyncMessage(
     total,
     syncStartedAt: effectiveSyncStartedAt,
   });
+
+  if (linkParserEntries.length > 0) {
+    linkParserEntries.forEach((entry, idx) => {
+      const branch = idx === linkParserEntries.length - 1 ? "└─" : "├─";
+      const logLine = `  ${branch} ${entry}`;
+      console.log(logLine.length > 98 ? `${logLine.slice(0, 95)}...` : logLine);
+    });
+  }
 
   // Hand off 423-deferred jobs to the cross-email background drainer AFTER rows are
   // persisted so this worker immediately moves on to the next email while browser=true

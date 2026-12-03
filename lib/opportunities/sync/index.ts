@@ -96,7 +96,10 @@ export async function runOpportunitySync(
     ? new Date(options.syncStartedAt)
     : new Date();
   let didFinalizeSyncState = false;
-  initSyncBatchTelemetry({ startTime: runStartedAt.getTime() });
+  initSyncBatchTelemetry({
+    startTime: runStartedAt.getTime(),
+    deferAutoSummary: true,
+  });
 
   try {
     const account = await prisma.account.findUnique({
@@ -443,30 +446,7 @@ export async function runOpportunitySync(
         }
         processedCount += 1;
 
-        // Emit summary banner only once every message in the batch has completed.
         const isFinalMessage = processedCount >= targetIds.length;
-
-        if (isFinalMessage && !summaryBannerRendered) {
-          summaryBannerRendered = true;
-          try {
-            logSyncSummaryBanner({
-              total: targetIds.length,
-              durationMs: Date.now() - batchStartTime,
-              ollamaCount,
-              cloudCount,
-              parserCount,
-              createdCount,
-              updatedCount,
-              skippedCount: (combinedCandidateIds.length - targetIds.length) + skippedCount,
-              parsedCount,
-              opportunitiesTouched: opportunitiesUpserted,
-              watermark: new Date().toISOString(),
-            });
-          } catch (bannerErr) {
-            console.error("Failed to render sync summary banner:", bannerErr);
-          }
-        }
-
         await flushProgressIfDue(isFinalMessage);
         if (isCancelled) break;
       }

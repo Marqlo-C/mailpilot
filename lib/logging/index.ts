@@ -376,6 +376,7 @@ type ActiveBatchTracker = {
   updatedCount: number;
   skippedCount: number;
   touchedCount: number;
+  deferAutoSummary?: boolean;
 };
 
 const globalForTelemetry = globalThis as unknown as {
@@ -386,6 +387,7 @@ const globalForTelemetry = globalThis as unknown as {
 
 export function initSyncBatchTelemetry(options?: {
   startTime?: number;
+  deferAutoSummary?: boolean;
 }): void {
   globalForTelemetry.__mailpilot_active_batch_tracker = {
     startTime: options?.startTime ?? Date.now(),
@@ -397,7 +399,39 @@ export function initSyncBatchTelemetry(options?: {
     updatedCount: 0,
     skippedCount: 0,
     touchedCount: 0,
+    deferAutoSummary: options?.deferAutoSummary ?? false,
   };
+}
+
+/**
+ * Emits the deferred `[SYNC COMPLETE]` banner once all background tasks
+ * (such as the ScrapingAnt 423 queue) have finished draining.
+ */
+export function flushSyncBatchSummary(extra?: {
+  parsedCount?: number;
+}): void {
+  const tracker = globalForTelemetry.__mailpilot_active_batch_tracker;
+  if (!tracker || tracker.seenIndices.size === 0 || process.env.VITEST) {
+    globalForTelemetry.__mailpilot_active_batch_tracker = null;
+    return;
+  }
+  const durationMs = Math.max(100, Date.now() - tracker.startTime);
+  logSyncSummaryBanner({
+    total: tracker.total ?? tracker.seenIndices.size,
+    durationMs,
+    ollamaCount: tracker.ollamaCount,
+    cloudCount: tracker.cloudCount,
+    parserCount: tracker.parserCount,
+    createdCount: tracker.createdCount,
+    updatedCount: tracker.updatedCount,
+    skippedCount: tracker.skippedCount,
+    opportunitiesTouched: tracker.touchedCount,
+    ...(typeof extra?.parsedCount === "number" && extra.parsedCount > 0
+      ? { parsedCount: extra.parsedCount }
+      : {}),
+    watermark: new Date().toISOString(),
+  });
+  globalForTelemetry.__mailpilot_active_batch_tracker = null;
 }
 
 export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
@@ -472,6 +506,7 @@ export function logCompactSyncCard(entry: CompactSyncLogEntry): void {
   const maybeEmitAutoSummary = () => {
     if (
       tracker &&
+      !tracker.deferAutoSummary &&
       tracker.seenIndices.size >= entry.total &&
       !process.env.VITEST
     ) {

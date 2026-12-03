@@ -132,7 +132,7 @@ export class Deferred423Queue {
 
           if (!hasRealDescription) {
             console.log(
-              `  ├─ [LinkParser:423-Queue] ${label} -> Skipped (No usable job description)`
+              `  ├─ [LinkParser: 423-Queue] ${label} -> Skipped (No usable job description)`
             );
             continue;
           }
@@ -153,7 +153,7 @@ export class Deferred423Queue {
           this.hydratedCount += 1;
           const kb = (Math.min(scrubbed.length, 4000) / 1000).toFixed(1);
           console.log(
-            `  ├─ [LinkParser:423-Queue] ${label} -> ScrapingAnt (${kb}k)`
+            `  ├─ [LinkParser: 423-Queue] ${label} -> ScrapingAnt (${kb}k)`
           );
         } else {
           const hitContentionOrTimeout =
@@ -169,7 +169,7 @@ export class Deferred423Queue {
             : telemetry.includes("409")
               ? "Skipped (ScrapingAnt: Concurrency Limit)"
               : telemetry;
-          console.log(`  ├─ [LinkParser:423-Queue] ${label} -> ${outcome}`);
+          console.log(`  ├─ [LinkParser: 423-Queue] ${label} -> ${outcome}`);
         }
       } catch {
         this.gapStepIndex = Math.min(
@@ -177,7 +177,7 @@ export class Deferred423Queue {
           this.gapStepsMs.length - 1
         );
         console.log(
-          `  ├─ [LinkParser:423-Queue] ${label} -> Skipped (Network Error)`
+          `  ├─ [LinkParser: 423-Queue] ${label} -> Skipped (Network Error)`
         );
       }
     }

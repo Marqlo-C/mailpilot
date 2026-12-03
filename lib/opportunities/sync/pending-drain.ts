@@ -17,7 +17,12 @@ import {
   type LlmProvider,
 } from "@/lib/ai";
 import { prisma } from "@/lib/core/prisma";
-import { initSyncBatchTelemetry, logStory, syncLog } from "@/lib/logging";
+import {
+  flushSyncBatchSummary,
+  initSyncBatchTelemetry,
+  logStory,
+  syncLog,
+} from "@/lib/logging";
 import { resolveIngestionRules } from "@/lib/gmail/sync";
 import { parseAccountRules } from "@/lib/validations/rules.schema";
 import { isRateLimited, sleep, RATE_LIMIT_BASE_MS } from "./candidates";
@@ -50,7 +55,10 @@ export async function runPendingAiQueueDrain(
 ): Promise<PendingAiDrainResult> {
   const drainStartedAt = options?.syncStartedAt ?? Date.now();
   let didFinalizeSyncState = false;
-  initSyncBatchTelemetry({ startTime: drainStartedAt });
+  initSyncBatchTelemetry({
+    startTime: drainStartedAt,
+    deferAutoSummary: true,
+  });
   try {
     const account = await prisma.account.findUnique({
       where: { id: accountId },
@@ -242,6 +250,7 @@ export async function runPendingAiQueueDrain(
     };
 
     const deferred423Queue = new Deferred423Queue();
+    let parsedCount = 0;
 
     const concurrencyLimit =
       llmProvider === "LOCAL_OLLAMA"
@@ -271,6 +280,7 @@ export async function runPendingAiQueueDrain(
           opportunitiesUpserted += processResult.opportunitiesUpserted;
           createdCount += processResult.createdCount;
           updatedCount += processResult.updatedCount;
+          parsedCount += processResult.parsedCount ?? 0;
           ollamaDownForSync = processResult.ollamaDownForSync;
         } catch (error) {
           syncLog.error(
@@ -291,7 +301,9 @@ export async function runPendingAiQueueDrain(
     const activeAccount = account;
     const workerCount = Math.min(concurrencyLimit, targetIds.length);
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
-    await deferred423Queue.waitUntilIdle();
+    const deferredHydrated = await deferred423Queue.waitUntilIdle();
+    parsedCount += deferredHydrated;
+    flushSyncBatchSummary({ parsedCount });
 
     await prisma.account.update({
       where: { id: accountId },
