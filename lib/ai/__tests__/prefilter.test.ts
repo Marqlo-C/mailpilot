@@ -355,5 +355,49 @@ describe("cleanEmailPayload Anchor Pre-filtering", () => {
       expect(triage.reason).toBe("LOGISTICS_NOISE");
       expect(shouldClassifyEmail(nonJobRejection)).toBe(false);
     });
+
+    it("preserves third-person 'is hiring' alerts even from social/newsletter senders with perks copy", () => {
+      const alerts = [
+        {
+          subject: "Northwind Health is hiring for a Clinical Coordinator role",
+          body: "100% remote, free meals on shift, employee discount, and connect with our hiring team: https://click.example.com/tracking/abc",
+          fromEmail: "notifications-noreply@linkedin.com",
+        },
+        {
+          subject: "Meridian Logistics is hiring for a Operations Manager role",
+          body: "20% travel, 5% 401(k) match, background clearance required. View role: https://click.example.com/tracking/xyz",
+          fromEmail: "updates@example.com",
+        },
+      ];
+
+      for (const email of alerts) {
+        const triage = evaluateEmailTriage(email);
+        expect(triage.isJobCandidate).toBe(true);
+        expect(shouldClassifyEmail(email)).toBe(true);
+      }
+    });
+
+    it("preserves job-board alerts containing percentages, clearance, or OTP terminology without salary ranges", () => {
+      const alert = {
+        subject: "Public Health Program Specialist at State Health Services",
+        body: "100% paid health benefits, background clearance required, supports OTP compliance clinics. Apply via https://www.indeed.com/rc/clk?jk=12345",
+        fromEmail: "alert@indeed.com",
+      };
+      const triage = evaluateEmailTriage(alert);
+      expect(triage.isJobCandidate).toBe(true);
+      expect(shouldClassifyEmail(alert)).toBe(true);
+    });
+
+    it("does not drop high-hiring-signal emails on a single weak body-only noise hit", () => {
+      const email = {
+        subject: "Regional Account Director - West at Global Corp",
+        body: "We have an exciting new position on our team with 20% travel and strong career growth. Join the conversation on our company blog.",
+        fromEmail: "talent@globalcorp.example.com",
+      };
+      const triage = evaluateEmailTriage(email);
+      expect(triage.noiseScore).toBe(1);
+      expect(triage.isJobCandidate).toBe(true);
+      expect(shouldClassifyEmail(email)).toBe(true);
+    });
   });
 });

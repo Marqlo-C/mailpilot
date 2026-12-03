@@ -243,7 +243,7 @@ export const COMMERCIAL_PROMOTION_PATTERNS = [
   /\b(?:save|discount)\s+(?:up\s+to\s+)?(?:\$\d+|\d{1,2}%)\b/i,
   /\b(?:coupon|promo|discount)\s+code\b/i,
   /\b(?:bogo|buy\s+one\s+get\s+one)\b/i,
-  /\bfree\s+(?:shipping|delivery|gift|sample|chips?|steaks?|meals?|treats?|food)\b/i,
+  /\bfree\s+(?:shipping|delivery|gift|sample|chips?|steaks?)\b/i,
   /\b(?:flash\s+sale|clearance\s+sale|limited\s+time\s+offer|daily\s+deals?|special\s+offer|exclusive\s+deal|mix\s*&\s*match)\b/i,
   /\b(?:pre-?order|shop\s+now|order\s+now|buy\s+now)\b/i,
   /\b(?:now\s+leasing|leasing\s+up|apartment\s+homes?|rent\s+specials?)\b/i,
@@ -270,18 +270,18 @@ export const NON_JOB_SUBJECT_PATTERNS = [
 export const PROMOTIONAL_MARKERS_PATTERN = new RegExp(
   "\\b(" +
     [
-      "\\d+%(?:\\s+off)?",
+      "\\d{1,2}%\\s+off",
       "%\\s+off",
       "free\\s+shipping",
       "special\\s+offer",
       "limited\\s+time\\s+offer",
       "flash\\s+sale",
-      "clearance(?:\\s+sale)?",
+      "clearance\\s+sale",
       "black\\s+friday",
       "cyber\\s+monday",
       "coupon(?:\\s+code)?",
-      "promo(?:\\s+code)?",
-      "discount(?:\\s+code)?",
+      "promo\\s+code",
+      "discount\\s+code",
       "save\\s+(?:\\$\\d+|up\\s+to|\\d+%)",
       "shop\\s+now",
       "buy\\s+now",
@@ -428,8 +428,15 @@ export function evaluateEmailTriage(input: {
 
   // Vector H1: Structural candidate reality proof
   const hasCareerTopology = CAREER_LINK_TOPOLOGY_PATTERN.test(fullText);
-  const hasAtsProof = ATS_DOMAIN_PATTERN.test(fullText);
-  const hasJobBoardProof = !isSocialSender && JOB_BOARD_DOMAIN_PATTERN.test(fullText);
+  const hasAtsProof =
+    ATS_DOMAIN_PATTERN.test(fullText) ||
+    Boolean(fromEmail && ATS_DOMAIN_PATTERN.test(fromEmail));
+  const hasJobBoardSenderProof = Boolean(
+    fromEmail && !isSocialSender && JOB_BOARD_DOMAIN_PATTERN.test(fromEmail)
+  );
+  const hasJobBoardProof =
+    hasJobBoardSenderProof ||
+    (!isSocialSender && JOB_BOARD_DOMAIN_PATTERN.test(fullText));
   const hasRecruiterProof = Boolean(
     fromEmail &&
       !/noreply|no-reply|alerts@|notifications@|news@|digest@/i.test(fromEmail) &&
@@ -440,26 +447,29 @@ export function evaluateEmailTriage(input: {
     /\b(?:\$\d{2,3}(?:,\d{3})*|\$\d{2,3}k)\s*(?:-|to)\s*(?:\$\d{2,3}(?:,\d{3})*|\$\d{2,3}k|\d{2,3}k)\b/i.test(
       fullText
     );
+  const hasExplicitHiringSubject =
+    HIRING_ANNOUNCEMENT_PATTERN.test(subject) ||
+    /\b(?:we(?:'re|\s+are)\s+hiring|now\s+hiring|(?:is|are)\s+hiring|join\s+our\s+team|job\s+opening|career\s+opportunity)\b/i.test(
+      subject
+    );
+  const hasJobDigestSubject =
+    /\b(?:job\s+alerts?|new\s+jobs?|more\s+(?:[\w-]+\s+){0,4}jobs?|recommended\s+jobs?|jobs?\s+for\s+you|jobs?\s+similar\s+to|job\s+matches?|top\s+job\s+picks?)\b/i.test(
+      subject
+    );
 
   if (hasCareerTopology) hiringScore += 3;
   if (hasAtsProof) hiringScore += 3;
   if (hasJobBoardProof) hiringScore += 2;
   if (hasRecruiterProof) hiringScore += 3;
   if (SOURCING_HOOK_PATTERN.test(fullText)) hiringScore += 2;
-  if (
-    HIRING_ANNOUNCEMENT_PATTERN.test(subject) ||
-    /\b(?:we(?:'re|\s+are)\s+hiring|now\s+hiring|join\s+our\s+team|job\s+opening|career\s+opportunity)\b/i.test(
-      subject
-    )
-  ) {
+  if (hasExplicitHiringSubject) {
     hiringScore += 2;
   }
   if (hasCompProof) hiringScore += 2;
   if (
     looksLikeDigest(subject, fromEmail) ||
-    /\b(?:top\s+picks?|recommended\s+jobs?|jobs?\s+for\s+you|jobs?\s+similar\s+to|job\s+matches?)\b/i.test(
-      subject
-    )
+    hasJobDigestSubject ||
+    /\btop\s+picks?\b/i.test(subject)
   ) {
     hiringScore += 2;
   }
@@ -498,7 +508,13 @@ export function evaluateEmailTriage(input: {
   // 2. Contested Arbitration: Email contains both noise and hiring cues
   if (noiseScore >= 2 && hiringScore > 0) {
     // Social notifications (likes, post reactions) without career URL topology are noise
-    if (socialNoiseScore >= 3 && !hasCareerTopology && !hasAtsProof) {
+    if (
+      socialNoiseScore >= 3 &&
+      !hasCareerTopology &&
+      !hasAtsProof &&
+      !hasExplicitHiringSubject &&
+      !hasJobDigestSubject
+    ) {
       return {
         isJobCandidate: false,
         reason: "SOCIAL_NOISE",
@@ -508,7 +524,14 @@ export function evaluateEmailTriage(input: {
     }
 
     // Delivery / grocery / logistics without career URL topology are noise
-    if (deliveryNoiseScore >= 3 && !hasCareerTopology && !hasAtsProof) {
+    if (
+      deliveryNoiseScore >= 3 &&
+      !hasCareerTopology &&
+      !hasAtsProof &&
+      !hasJobBoardSenderProof &&
+      !hasExplicitHiringSubject &&
+      !hasJobDigestSubject
+    ) {
       return {
         isJobCandidate: false,
         reason: "LOGISTICS_NOISE",
@@ -518,7 +541,14 @@ export function evaluateEmailTriage(input: {
     }
 
     // System security / alerts without ATS or career proof are noise
-    if (systemNoiseScore >= 3 && !hasAtsProof && !hasCareerTopology) {
+    if (
+      systemNoiseScore >= 3 &&
+      !hasAtsProof &&
+      !hasCareerTopology &&
+      !hasJobBoardSenderProof &&
+      !hasExplicitHiringSubject &&
+      !hasJobDigestSubject
+    ) {
       return {
         isJobCandidate: false,
         reason: "SYSTEM_ALERT",
@@ -532,8 +562,11 @@ export function evaluateEmailTriage(input: {
       commercialNoiseScore >= 2 &&
       !hasAtsProof &&
       !hasCareerTopology &&
+      !hasJobBoardSenderProof &&
       !hasRecruiterProof &&
-      !hasCompProof
+      !hasCompProof &&
+      !hasExplicitHiringSubject &&
+      !hasJobDigestSubject
     ) {
       return {
         isJobCandidate: false,
@@ -552,8 +585,8 @@ export function evaluateEmailTriage(input: {
     };
   }
 
-  // 3. High Hiring Signal (uncontested)
-  if (hiringScore >= 2 && noiseScore === 0) {
+  // 3. High Hiring Signal (uncontested or single weak body-only noise hit)
+  if (hiringScore >= 2 && noiseScore <= 1) {
     return {
       isJobCandidate: true,
       reason: "HIGH_HIRING_SIGNAL",

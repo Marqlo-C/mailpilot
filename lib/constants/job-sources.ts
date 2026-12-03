@@ -375,9 +375,9 @@ export const JOB_OPPORTUNITY_NOUN_PATTERN = boundedPhrasePattern(
 
 export const OPPORTUNITY_STEM_PATTERN = new RegExp(OPPORTUNITY_STEM, "i");
 
-/** Covers "we're hiring", "were hiring", "we are hiring", "now hiring", and "join our/the team". */
+/** Covers "we're hiring", "were hiring", "we are hiring", "now hiring", "is/are hiring", and "join our/the team". */
 export const HIRING_ANNOUNCEMENT_PATTERN =
-  /\b(?:we'?re hiring|we are hiring|now hiring|join (?:our|the) team)\b/i;
+  /\b(?:we'?re hiring|we are hiring|now hiring|(?:is|are) hiring|join (?:our|the) team)\b/i;
 
 export const OUTREACH_PHRASE_PATTERN = boundedPhrasePattern(OUTREACH_PHRASES);
 
@@ -495,14 +495,14 @@ export const SOCIAL_ENGAGEMENT_INTENT_PATTERNS = [
   /\b(?:reacted\s+to|commented\s+on|shared)\s+(?:a\s+|your\s+)?post\b/i,
   /\b👤\s*someone\s+at\s+.*you\s+may\s+know\b/i,
   /\bsomeone\s+you\s+may\s+know\b/i,
-  /\bdo\s+you\s+know\s+[A-Z][a-z]+\b/i,
-  /\b(?:congratulate|say\s+congrats\s+to)\s+[A-Z][a-z]+\b/i,
+  /\b[Dd]o\s+you\s+know\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/,
+  /\b(?:[Cc]ongratulate|[Ss]ay\s+congrats\s+to)\s+[A-Z][a-z]+\b/,
   /\bcelebrate\s+.*(?:work\s+anniversary|new\s+position|promotion)\b/i,
-  /\bendorse\s+[A-Z][a-z]+\s+for\b/i,
+  /\b[Ee]ndorse\s+[A-Z][a-z]+\s+for\b/,
   /\b(?:who|people|\d+)\s+viewed\s+your\s+profile\b/i,
   /\b(?:join|start)\s+the\s+conversation\b/i,
   /\baccept\s+(?:their|my)\s+invitation\b/i,
-  /\bconnect\s+with\s+[A-Z][a-z]+\b/i,
+  /\b[Cc]onnect\s+with\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/,
 ] as const;
 
 /**
@@ -520,7 +520,7 @@ export const DELIVERY_LOGISTICS_INTENT_PATTERNS = [
  * Operational security OTPs, storage quotas, and administrative account alerts.
  */
 export const ADMIN_SECURITY_INTENT_PATTERNS = [
-  /\b(?:verification\s+code|security\s+code|one-time\s+passcode|\botp\b|password\s+reset)\b/i,
+  /\b(?:verification\s+code|security\s+code|one-time\s+passcode|otp\s+code|your\s+otp|password\s+reset)\b/i,
   /\b(?:storage\s+is\s+full|account\s+will\s+be\s+deleted|library\s+card\s+has\s+expired)\b/i,
   /\b(?:terms\s+of\s+service\s+update|privacy\s+policy\s+update|mailing\s+address\s+change)\b/i,
   /\b(?:voter\s+file|voter\s+registration|ballot\s+status|who\s+has\s+your\s+voter)\b/i,
@@ -534,7 +534,7 @@ export const CAREER_LINK_TOPOLOGY_PATTERN =
   /\bhttps?:\/\/[^\s"'<>]+(?:\/(?:job|jobs|careers?|positions?|apply|requisitions?|viewjob|job-posting|posting)\b|\?(?:[^"'\s<>]*&(?:amp;)?)?(?:jobId|job_id|jobListingId|gh_jid|reqId|req_id|requisitionId)=\w+)/i;
 
 export const COMMERCE_LINK_TOPOLOGY_PATTERN =
-  /\bhttps?:\/\/[^\s"'<>]+(?:\/(?:cart|checkout|shopping-cart|basket|order-status|track-package|tracking|my-orders|promotions|deals)\b|\?(?:[^"'\s<>]*&(?:amp;)?)?(?:promo_code|discount_code|coupon|deal_id)=\w+)/i;
+  /\bhttps?:\/\/[^\s"'<>]+(?:\/(?:cart|checkout|shopping-cart|basket|order-status|track-package|my-orders|promotions|deals)\b|\?(?:[^"'\s<>]*&(?:amp;)?)?(?:promo_code|discount_code|coupon|deal_id)=\w+)/i;
 
 /**
  * Common commercial promotional mailbox senders
