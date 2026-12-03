@@ -92,6 +92,7 @@ export async function POST(request: Request) {
       bridgeSecret,
       tunnelToken,
       models: clientModels,
+      ollamaConcurrency,
     } = parsed.data;
 
     // Case-insensitive lookup — terminal email casing must match the same Account
@@ -229,6 +230,7 @@ export async function POST(request: Request) {
           ? "local_ollama"
           : rules.embeddingProvider,
       embeddingModel: rules.embeddingModel || "nomic-embed-text",
+      ...(ollamaConcurrency !== undefined ? { ollamaConcurrency } : {}),
     });
 
     await prisma.accountSettings.upsert({
@@ -252,6 +254,7 @@ export async function POST(request: Request) {
         connectedVia,
         url: normalizedUrl,
         modelsCount: models.length,
+        ollamaConcurrency: nextRules.ollamaConcurrency,
         accountId: account.id,
       });
     }
@@ -264,6 +267,7 @@ export async function POST(request: Request) {
       connected,
       connectedVia,
       models,
+      ollamaConcurrency: nextRules.ollamaConcurrency,
     });
   } catch (error) {
     console.error("[OLLAMA_BRIDGE_ERROR]", error);

@@ -15,6 +15,14 @@ import {
 
 export const DEFAULT_OLLAMA_MODEL = "llama3.1:8b";
 
+/**
+ * Default context window for local Ollama inference.
+ * Kept at 16,384 across classification, tailoring, and resume parsing so
+ * token-dense emails (URL/HTML-heavy ~13k char payloads) never silently truncate
+ * the system prompt and Ollama never reloads the model between tasks.
+ */
+export const DEFAULT_OLLAMA_NUM_CTX = 16384;
+
 interface CircuitBreakerEntry {
   trippedAt: number;
   reason?: string;
@@ -534,7 +542,7 @@ async function callOllamaGenerateOnce(
             typeof options?.repeat_penalty === "number"
               ? options.repeat_penalty
               : 1.1,
-          num_ctx: options?.num_ctx ?? 8192,
+          num_ctx: options?.num_ctx ?? DEFAULT_OLLAMA_NUM_CTX,
           num_predict: options?.num_predict ?? 4096,
         },
       }),

@@ -150,6 +150,26 @@ async function withScrapingAntLock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Max timeout for 1-credit ScrapingAnt fast proxy requests (`browser=false`). */
+export const SCRAPINGANT_FAST_TIMEOUT_MS = 5500;
+
+/** Max timeout for 10-credit ScrapingAnt headless browser / 423 requests (`browser=true`). */
+export const SCRAPINGANT_BROWSER_TIMEOUT_MS = 10500;
+
+/**
+ * Resolves the effective ScrapingAnt request timeout, capping 1-credit requests
+ * at 5500ms and 10-credit browser/423 requests at 10500ms.
+ */
+export function resolveScrapingAntTimeoutMs(
+  timeoutMs: number,
+  useBrowser: boolean
+): number {
+  if (useBrowser) {
+    return SCRAPINGANT_BROWSER_TIMEOUT_MS;
+  }
+  return Math.min(timeoutMs, SCRAPINGANT_FAST_TIMEOUT_MS);
+}
+
 /**
  * Fetches and enriches job postings via ScrapingAnt's fast proxy endpoint (browser=false, 1 credit, ~2.5s).
  * Passes HTML through Schema.org JSON-LD, Nuxt 3 SSR state, or direct semantic DOM.
@@ -157,7 +177,7 @@ async function withScrapingAntLock<T>(fn: () => Promise<T>): Promise<T> {
 export async function fetchViaScrapingAnt(
   url: string,
   apiKey: string,
-  timeoutMs: number = 6000,
+  timeoutMs: number = SCRAPINGANT_FAST_TIMEOUT_MS,
   opts?: { escalateOn423?: boolean; forceBrowser?: boolean }
 ): Promise<ScrapingAntResult> {
   if (!apiKey || !url) return { data: null };
@@ -172,9 +192,10 @@ export async function fetchViaScrapingAnt(
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const effectiveTimeoutMs = useBrowser
-          ? Math.max(timeoutMs, 10_000)
-          : timeoutMs;
+        const effectiveTimeoutMs = resolveScrapingAntTimeoutMs(
+          timeoutMs,
+          useBrowser
+        );
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
@@ -363,7 +384,7 @@ export async function fetchViaScrapingAnt(
           state.cooldownMs = 2000;
         }
         const errorMsg = isTimeout
-          ? `Timeout > ${useBrowser ? Math.max(timeoutMs, 10_000) : timeoutMs}ms`
+          ? `Timeout > ${resolveScrapingAntTimeoutMs(timeoutMs, useBrowser)}ms`
           : (err as Error)?.message || "Network Error";
         console.warn(formatLogLine(`[scrapingant] Error for ${displayUrl}: ${errorMsg}`));
         return { data: null, errorMsg };

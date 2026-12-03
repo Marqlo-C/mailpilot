@@ -191,13 +191,14 @@ except Exception:
 build_bridge_payload() {
   local url="\$1"
   local models_json="\$2"
-  EMAIL="\$EMAIL" TUNNEL_URL="\$url" SECRET="\$SECRET" MODELS_JSON="\$models_json" python3 - <<'PY'
+  EMAIL="\$EMAIL" TUNNEL_URL="\$url" SECRET="\$SECRET" MODELS_JSON="\$models_json" OLLAMA_PARALLEL="\$OLLAMA_PARALLEL" python3 - <<'PY'
 import json, os
 print(json.dumps({
   "email": os.environ["EMAIL"],
   "ollamaUrl": os.environ["TUNNEL_URL"],
   "bridgeSecret": os.environ["SECRET"],
   "models": json.loads(os.environ.get("MODELS_JSON") or "[]"),
+  "ollamaConcurrency": int(os.environ.get("OLLAMA_PARALLEL") or "1"),
 }))
 PY
 }
@@ -528,10 +529,8 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
         Start-Sleep -Seconds 1
         $env:OLLAMA_HOST = "0.0.0.0:11434"
         $env:OLLAMA_NUM_PARALLEL = $ollamaParallel
-        if ([int]$ollamaParallel -gt 1) {
-            # Disable Flash Attention for parallel slots to avoid KV-cache corruption on multi-slot batches
-            $env:OLLAMA_FLASH_ATTENTION = "0"
-        }
+        # Disable Flash Attention unconditionally to avoid KV-cache corruption on long prompts (even at parallel=1)
+        $env:OLLAMA_FLASH_ATTENTION = "0"
         $ollamaProc = Start-Process -FilePath "ollama" -ArgumentList "serve" -NoNewWindow -PassThru
         $startedLanOllama = $true
         Start-Sleep -Seconds 2
@@ -548,7 +547,7 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
 
     try {
         Write-Host "Connecting to $apiUrl ..." -ForegroundColor Cyan
-        $body = @{ email = $email; ollamaUrl = $activeUrl; bridgeSecret = $secret; models = $modelNames } | ConvertTo-Json
+        $body = @{ email = $email; ollamaUrl = $activeUrl; bridgeSecret = $secret; models = $modelNames; ollamaConcurrency = [int]$ollamaParallel } | ConvertTo-Json
         Invoke-RestMethod -Uri $apiUrl -Method Post -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
         Save-BridgeConfig
         Write-Host ""
@@ -570,7 +569,7 @@ if ($mode -eq "local-same" -or $mode -eq "local-wifi") {
                     if ($nextUrl -ne $activeUrl) {
                         Write-Host "[Wake] Wi-Fi IP changed — updating dev server to $nextUrl..." -ForegroundColor Yellow
                         try {
-                            $body = @{ email = $email; ollamaUrl = $nextUrl; bridgeSecret = $secret; models = $modelNames } | ConvertTo-Json
+                            $body = @{ email = $email; ollamaUrl = $nextUrl; bridgeSecret = $secret; models = $modelNames; ollamaConcurrency = [int]$ollamaParallel } | ConvertTo-Json
                             Invoke-RestMethod -Uri $apiUrl -Method Post -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
                             $activeUrl = $nextUrl
                         } catch {}
@@ -675,7 +674,7 @@ function Start-And-Register-Tunnel {
     Write-Host ""
 
     try {
-        $body = @{ email = $email; ollamaUrl = $tunnelUrl; bridgeSecret = $secret; models = $modelNames } | ConvertTo-Json
+        $body = @{ email = $email; ollamaUrl = $tunnelUrl; bridgeSecret = $secret; models = $modelNames; ollamaConcurrency = [int]$ollamaParallel } | ConvertTo-Json
         Invoke-RestMethod -Uri $apiUrl -Method Post -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
         Save-BridgeConfig
         Write-Host "Successfully linked! Your local GPU is handling requests." -ForegroundColor Green

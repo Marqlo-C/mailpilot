@@ -13,6 +13,7 @@ import { callLLMWithFallback, MissingLlmKeyError } from "./dispatcher";
 import type { OllamaTaskPriority } from "./ollama-scheduler";
 import { type LlmProvider } from "./provider.schema";
 import {
+  DEFAULT_OLLAMA_NUM_CTX,
   OllamaUnreachableError,
   OllamaInvalidJsonError,
 } from "./local-ollama";
@@ -153,6 +154,7 @@ export async function classifyJobEmailWithOutcome(
       cloudModel: effectiveModel,
       temperature: 0.1,
       ollamaOptions: {
+        num_ctx: DEFAULT_OLLAMA_NUM_CTX,
         num_predict: 1536,
         repeat_penalty: 1.1,
       },

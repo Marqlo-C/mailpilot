@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { cloudProviderSchema } from "@/lib/ai/provider.schema";
+import {
+  OLLAMA_CONCURRENCY_MIN,
+  OLLAMA_CONCURRENCY_MAX,
+  DEFAULT_OLLAMA_CONCURRENCY,
+  ollamaConcurrencySchema,
+} from "./rules.schema";
 
 export const updateCustomLlmKeyInputSchema = z.object({
   provider: cloudProviderSchema,
@@ -26,6 +32,12 @@ export const bridgeBodySchema = z.object({
    * Trusted when bridgeSecret matches — avoids relying on Vercel→Cloudflare.
    */
   models: z.array(z.string().min(1)).optional(),
+  /**
+   * Parallel slot count (`OLLAMA_NUM_PARALLEL`) configured by the bridge script.
+   * Synced into `AccountSettings.rules.ollamaConcurrency` so the UI and scheduler
+   * never drift from the running Ollama server.
+   */
+  ollamaConcurrency: ollamaConcurrencySchema.optional(),
 });
 
 export type BridgeBodyInput = z.infer<typeof bridgeBodySchema>;
@@ -40,5 +52,5 @@ export {
   OLLAMA_CONCURRENCY_MAX,
   DEFAULT_OLLAMA_CONCURRENCY,
   ollamaConcurrencySchema,
-} from "./rules.schema";
+};
 

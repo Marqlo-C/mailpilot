@@ -237,17 +237,25 @@ export function AiModelsCard({
     localOllamaUrl,
     initialConnected,
     initialModels,
+    initialOllamaConcurrency,
   });
   if (
     prevConnProps.localOllamaUrl !== localOllamaUrl ||
     prevConnProps.initialConnected !== initialConnected ||
-    prevConnProps.initialModels !== initialModels
+    prevConnProps.initialModels !== initialModels ||
+    prevConnProps.initialOllamaConcurrency !== initialOllamaConcurrency
   ) {
-    setPrevConnProps({ localOllamaUrl, initialConnected, initialModels });
+    setPrevConnProps({
+      localOllamaUrl,
+      initialConnected,
+      initialModels,
+      initialOllamaConcurrency,
+    });
     setUrl(localOllamaUrl);
     setConnectionStatus(
       deriveConnectionStatus(initialConnected, localOllamaUrl)
     );
+    setOllamaConcurrency(initialOllamaConcurrency);
     if (initialConnected && initialModels.length > 0) {
       setModels(initialModels);
     } else if (!initialConnected) {

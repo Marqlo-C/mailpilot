@@ -34,8 +34,9 @@ describe("Bridge Scripts Generator", () => {
       // Regex matching tunnel URL
       expect(script).toContain("trycloudflare");
 
-      // Registration with models
+      // Registration with models and synced concurrency
       expect(script).toContain("models = $modelNames");
+      expect(script).toContain("ollamaConcurrency = [int]$ollamaParallel");
 
       // Clean disconnect in finally block
       expect(script).toContain('action = "disconnect"');
@@ -47,8 +48,8 @@ describe("Bridge Scripts Generator", () => {
       expect(script).toContain("Where is your local Mail Pilot server running?");
       expect(script).toContain("Auto-reconnect enabled if this computer sleeps.");
 
-      // Disables Flash Attention when parallel slots > 1 and cleans up on exit
-      expect(script).toContain('if ([int]$ollamaParallel -gt 1)');
+      // Disables Flash Attention unconditionally (even at parallel=1) and cleans up on exit
+      expect(script).not.toContain('if ([int]$ollamaParallel -gt 1)');
       expect(script).toContain('$env:OLLAMA_FLASH_ATTENTION = "0"');
       expect(script).toContain('Remove-Item Env:OLLAMA_FLASH_ATTENTION');
 
@@ -67,6 +68,7 @@ describe("Bridge Scripts Generator", () => {
       expect(script).toContain("How are you running Mail Pilot?");
       expect(script).toContain("/dev/tty");
       expect(script).toContain("Auto-reconnect enabled if this computer sleeps.");
+      expect(script).toContain('"ollamaConcurrency": int(os.environ.get("OLLAMA_PARALLEL") or "1")');
 
       if (process.platform !== "win32") {
         expect(() => execFileSync("bash", ["-n"], { input: script })).not.toThrow();
