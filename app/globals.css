@@ -415,6 +415,26 @@ html[data-mp-toolbar="dark"] [data-mp-toolbar-field] [role="group"] button:hover
       infinite alternate;
     animation-delay: var(--mp-aurora-delay, 0s);
   }
+
+  /* Subtle woven diamond micro-dot matrix over the ambient aurora blobs. */
+  .mp-aurora-mesh {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle, rgba(15, 23, 42, 0.105) 0.95px, transparent 0.95px),
+      radial-gradient(circle, rgba(15, 23, 42, 0.105) 0.95px, transparent 0.95px);
+    background-size: 5px 5px;
+    background-position: 0 0, 2.5px 2.5px;
+    mix-blend-mode: multiply;
+  }
+
+  .dark .mp-aurora-mesh {
+    background-image:
+      radial-gradient(circle, rgba(255, 255, 255, 0.1) 0.95px, transparent 0.95px),
+      radial-gradient(circle, rgba(255, 255, 255, 0.1) 0.95px, transparent 0.95px);
+    mix-blend-mode: overlay;
+  }
 }
 
 @keyframes mp-aurora-drift-a {

@@ -70,6 +70,7 @@ export function AuroraBackground() {
           }
         />
       ))}
+      <div className="mp-aurora-mesh" />
     </div>
   );
 }
